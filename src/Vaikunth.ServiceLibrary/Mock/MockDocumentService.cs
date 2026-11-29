@@ -167,24 +167,39 @@ public sealed class MockDocumentService : IDocumentService
         C("F9", "=AVERAGE(F2:F6)", fmt: "currency");
         C("A10", "Best quarter", true);
         C("F10", "=MAX(B7:E7)", fmt: "currency");
+        sheet.ColW["0"] = 150;
+        sheet.FreezeRows = 1;
+        sheet.Charts.Add(new SheetChartDto { Id = "c1", Type = "column", Range = "A1:E6", Title = "Sales by quarter", X = 820, Y = 34, W = 460, H = 300 });
+        sheet.Rules.Add(new SheetRuleDto { Range = "G2:G6", Kind = "gt", Value = "0.35", Style = "green" });
         Add(SampleWorkbook, SuiteApp.Workbook, "Sales by region 2026", new WorkbookContent { Sheets = [sheet, new SheetDto { Name = "Notes" }] }, 3, starred: true);
 
         Add(SampleSlides, SuiteApp.Slides, "Quarterly review", new SlidesContent
         {
             Theme = "sunrise",
+            Footer = new SlideFooterDto { SlideNumber = true, Text = "Vaikunth Desk · Q4 2026" },
             Slides =
             [
-                new SlideDto { Layout = "title", Notes = "Welcome everyone. Keep this short.", Boxes =
+                new SlideDto { Layout = "title", Notes = "Welcome everyone. Keep this short.", Transition = new SlideTransitionDto { Type = "fade" }, Boxes =
                 [
                     new SlideBoxDto { X = 8, Y = 30, W = 84, H = 20, Html = "Quarterly review", FontSize = 54, Role = "title" },
-                    new SlideBoxDto { X = 8, Y = 52, W = 84, H = 12, Html = "Excellence in every action · Q4 2026", FontSize = 24, Role = "subtitle" },
+                    new SlideBoxDto { X = 8, Y = 52, W = 84, H = 12, Html = "Excellence in every action · Q4 2026", FontSize = 24, Role = "subtitle",
+                        Anim = new SlideAnimDto { Effect = "fade", Start = "after", Order = 1 } },
                 ]},
-                new SlideDto { Layout = "content", Notes = "Numbers come from the Sales by region workbook.", Boxes =
+                new SlideDto { Layout = "content", Notes = "Numbers come from the Sales by region workbook.", Transition = new SlideTransitionDto { Type = "push", Dir = "left" }, Boxes =
                 [
                     new SlideBoxDto { X = 6, Y = 6, W = 88, H = 14, Html = "What went well", FontSize = 40, Role = "title" },
                     new SlideBoxDto { X = 6, Y = 24, W = 56, H = 66, FontSize = 24, Role = "body",
                         Html = "<ul><li>Sales up 26% across all regions</li><li>North passed 58,000 in Q4</li><li>East grew fastest: 47%</li><li>Two new teams on board</li></ul>" },
-                    new SlideBoxDto { Kind = "shape", X = 66, Y = 28, W = 28, H = 50, Fill = "#E8A84A", Html = "<b>+26%</b><br>year on year", FontSize = 30, Color = "#ffffff" },
+                    new SlideBoxDto { Kind = "shape", Shape = "round", X = 66, Y = 28, W = 28, H = 50, Fill = "#E8A84A", Html = "<b>+26%</b><br>year on year", FontSize = 30, Color = "#ffffff", Shadow = true,
+                        Anim = new SlideAnimDto { Effect = "zoom", Start = "click", Order = 1 } },
+                ]},
+                new SlideDto { Layout = "titleOnly", Notes = "Q4 is the best quarter of the year.", Transition = new SlideTransitionDto { Type = "wipe", Dir = "up" }, Boxes =
+                [
+                    new SlideBoxDto { X = 6, Y = 6, W = 88, H = 14, Html = "Sales by quarter", FontSize = 40, Role = "title" },
+                    new SlideBoxDto { Kind = "chart", X = 10, Y = 24, W = 80, H = 66, FontSize = 16,
+                        Chart = new SlideChartDto { Type = "column", Labels = ["Q1", "Q2", "Q3", "Q4"],
+                            Series = [ new SlideSeriesDto { Name = "2025", Values = [ 41, 44, 47, 52 ] }, new SlideSeriesDto { Name = "2026", Values = [ 48, 53, 57, 66 ] } ] },
+                        Anim = new SlideAnimDto { Effect = "wipe", Start = "click", Order = 1 } },
                 ]},
                 new SlideDto { Layout = "content", Notes = "", Boxes =
                 [

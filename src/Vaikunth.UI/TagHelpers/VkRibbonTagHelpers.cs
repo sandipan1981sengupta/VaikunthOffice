@@ -175,3 +175,112 @@ public sealed class VkRibbonSepTagHelper : TagHelper
         output.Attributes.SetAttribute("class", "vk-rsep");
     }
 }
+
+/// <summary>
+/// A ribbon button with a drop-down (Margins, Bullets, Borders...). The items inside are &lt;vk-ribbon-item&gt; or any HTML
+/// (a table grid, a symbol grid). With Cmd set it is a split button: the left part runs Cmd, the arrow opens the list.
+/// </summary>
+[HtmlTargetElement("vk-ribbon-menu")]
+public sealed class VkRibbonMenuTagHelper : TagHelper
+{
+    public string? Cmd { get; set; }
+    public string? Arg { get; set; }
+    public string? Icon { get; set; }
+    public string? Text { get; set; }
+    public string? Tooltip { get; set; }
+    public string Size { get; set; } = "small";
+    public bool Toggle { get; set; }
+    /// <summary>Extra class on the list (e.g. "wide", "grid").</summary>
+    public string? MenuClass { get; set; }
+    public string? Id { get; set; }
+
+    public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
+    {
+        var inner = (await output.GetChildContentAsync()).GetContent();
+        var tip = E(Tooltip ?? Text ?? Cmd ?? "");
+        var large = Size == "large";
+        var face = (string.IsNullOrEmpty(Icon) ? "" : $"<i class='{Fa(Icon)}' aria-hidden='true'></i>") +
+                   (string.IsNullOrEmpty(Text) ? "" : $"<span>{E(Text)}</span>");
+        var caret = "<i class='fa fa-angle-down vk-rb-caret' aria-hidden='true'></i>";
+        string buttons;
+        if (!string.IsNullOrEmpty(Cmd))
+            buttons = $"<button type='button' class='{Cls("vk-rb", large ? "vk-rb-lg" : null, Toggle ? "vk-rb-toggle" : null, string.IsNullOrEmpty(Text) ? "vk-rb-icon" : null, "vk-rb-main")}' data-cmd='{E(Cmd)}'{(string.IsNullOrEmpty(Arg) ? "" : $" data-arg='{E(Arg)}'")} title='{tip}' aria-label='{tip}'>{face}</button>" +
+                      $"<button type='button' class='vk-rb vk-rb-arrow' data-rmenu title='More: {tip}' aria-label='More: {tip}' aria-haspopup='menu'>{caret}</button>";
+        else
+            buttons = $"<button type='button' class='{Cls("vk-rb", large ? "vk-rb-lg" : null, "vk-rb-drop")}' data-rmenu title='{tip}' aria-label='{tip}' aria-haspopup='menu'>{face}{caret}</button>";
+        output.TagName = "span";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("class", Cls("vk-rmenu", large ? "vk-rmenu-lg" : null, string.IsNullOrEmpty(Cmd) ? null : "vk-rmenu-split"));
+        if (!string.IsNullOrEmpty(Id)) output.Attributes.SetAttribute("id", Id);
+        output.Content.SetHtmlContent($"{buttons}<div class='{Cls("vk-rmenu-pop", MenuClass)}' role='menu' hidden>{inner}</div>");
+    }
+}
+
+/// <summary>One line in a ribbon drop-down: icon, text and an optional hint on the right (e.g. "Ctrl+Enter").</summary>
+[HtmlTargetElement("vk-ribbon-item", TagStructure = TagStructure.WithoutEndTag)]
+public sealed class VkRibbonItemTagHelper : TagHelper
+{
+    public string Cmd { get; set; } = "";
+    public string? Arg { get; set; }
+    public string? Icon { get; set; }
+    public string Text { get; set; } = "";
+    public string? Hint { get; set; }
+    /// <summary>Inline style for the text (to preview a style, e.g. "font-family:Georgia").</summary>
+    public string? Preview { get; set; }
+
+    public override void Process(TagHelperContext context, TagHelperOutput output)
+    {
+        output.TagName = "button";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("type", "button");
+        output.Attributes.SetAttribute("class", "vk-rmi");
+        output.Attributes.SetAttribute("role", "menuitem");
+        output.Attributes.SetAttribute("data-cmd", Cmd);
+        if (!string.IsNullOrEmpty(Arg)) output.Attributes.SetAttribute("data-arg", Arg);
+        output.Content.SetHtmlContent(
+            $"<i class='{(string.IsNullOrEmpty(Icon) ? "fa fa-fw" : Fa(Icon) + " fa-fw")}' aria-hidden='true'></i>" +
+            $"<span{(string.IsNullOrEmpty(Preview) ? "" : $" style='{E(Preview)}'")}>{E(Text)}</span>" +
+            (string.IsNullOrEmpty(Hint) ? "" : $"<small>{E(Hint)}</small>"));
+    }
+}
+
+/// <summary>A heading line inside a ribbon drop-down.</summary>
+[HtmlTargetElement("vk-ribbon-menu-head", TagStructure = TagStructure.WithoutEndTag)]
+public sealed class VkRibbonMenuHeadTagHelper : TagHelper
+{
+    public string Text { get; set; } = "";
+    public override void Process(TagHelperContext context, TagHelperOutput output)
+    {
+        output.TagName = "div";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("class", "vk-rmh");
+        output.Content.SetContent(Text);
+    }
+}
+
+/// <summary>A small number box with a label in the ribbon (Indent left 0", Spacing after 6 pt). Sends Cmd with the number on change.</summary>
+[HtmlTargetElement("vk-ribbon-num", TagStructure = TagStructure.WithoutEndTag)]
+public sealed class VkRibbonNumTagHelper : TagHelper
+{
+    public string Cmd { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string? Icon { get; set; }
+    public string? Unit { get; set; }
+    public double Value { get; set; }
+    public double Step { get; set; } = 1;
+    public double Min { get; set; }
+    public double Max { get; set; } = 999;
+    public string? Id { get; set; }
+
+    public override void Process(TagHelperContext context, TagHelperOutput output)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        output.TagName = "label";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("class", "vk-rnum");
+        output.Content.SetHtmlContent(
+            (string.IsNullOrEmpty(Icon) ? "" : $"<i class='{Fa(Icon)}' aria-hidden='true'></i>") +
+            $"<span>{E(Label)}</span><input type='number' data-cmd='{E(Cmd)}'{(string.IsNullOrEmpty(Id) ? "" : $" id='{E(Id)}'")} value='{Value.ToString(inv)}' step='{Step.ToString(inv)}' min='{Min.ToString(inv)}' max='{Max.ToString(inv)}' />" +
+            (string.IsNullOrEmpty(Unit) ? "" : $"<em>{E(Unit)}</em>"));
+    }
+}

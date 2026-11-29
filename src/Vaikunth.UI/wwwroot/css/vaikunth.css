@@ -582,3 +582,50 @@ html[data-theme=dark] .vk-maker-hero { background: rgba(28,31,66,.6); border-col
 .vk-who-role { align-self: flex-start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
     color: #0E7C7A; background: rgba(20, 163, 160, .12); border: 1px solid rgba(20, 163, 160, .22); white-space: nowrap; }
 html[data-theme=dark] .vk-who-role { color: #5FE0DB; background: rgba(20, 163, 160, .16); border-color: rgba(95, 224, 219, .25); }
+
+/* =====================================================================
+   Windows, second edition: calm frosted card, a tight round close button in the corner,
+   a coloured icon tile, the brand line across the top, and a soft blurred room behind.
+   ===================================================================== */
+:root { --pop-bg: rgba(255, 255, 255, .9); --pop-blur: blur(26px) saturate(180%); --pop-foot: rgba(246, 247, 251, .75); --pop-line: rgba(30, 32, 96, .08); }
+html body .vk-dialog {
+    background:
+        radial-gradient(520px 240px at 0% 0%, color-mix(in srgb, var(--app, #2B2F86) 9%, transparent), transparent 65%),
+        radial-gradient(420px 240px at 100% 100%, rgba(224, 138, 46, .07), transparent 60%),
+        var(--pop-bg);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 20px;
+    box-shadow: 0 0 0 1px rgba(20, 22, 52, .06), 0 40px 80px -28px rgba(20, 22, 52, .45), 0 12px 24px -12px rgba(20, 22, 52, .18), inset 0 1px 0 #fff;
+}
+html body .vk-dialog::backdrop { background: rgba(14, 16, 38, .3); backdrop-filter: blur(5px) saturate(120%); -webkit-backdrop-filter: blur(5px) saturate(120%); }
+.vk-dialog .vk-dialog-head { gap: 14px; padding: 20px 18px 16px 22px; align-items: center; }
+.vk-dialog .vk-dialog-head::before { left: 0; right: 0; top: 0; height: 3px; border-radius: 0; opacity: .95; }
+.vk-dialog-titles { flex: 1; min-width: 0; }
+.vk-dialog-titles h3 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.01em; color: var(--vk-ink); }
+.vk-dialog .vk-dialog-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; font-size: 17px; color: #fff;
+    background: linear-gradient(135deg, var(--app, var(--vk-navy, #2B2F86)), color-mix(in srgb, var(--app, #2B2F86) 68%, #E8B04B));
+    box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--app, #2B2F86) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.vk-dialog .vk-dialog-x, .vk-about-head .vk-dialog-x { flex: none; align-self: flex-start; width: 30px; height: 30px; margin: -4px -2px 0 auto; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px;
+    background: rgba(30, 32, 96, .06); color: #6B6F8C; transition: background .2s, color .2s, transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+.vk-dialog .vk-dialog-x:hover { background: rgba(192, 57, 43, .12); color: #C0392B; transform: rotate(90deg); }
+.vk-dialog .vk-dialog-x:focus { outline: none; }
+.vk-dialog .vk-dialog-x:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--app, #2B2F86) 28%, transparent); }
+.vk-about-head .vk-dialog-x { position: absolute; right: 14px; top: 14px; margin: 0; }
+.vk-dialog .vk-dialog-body { padding: 18px 22px; }
+.vk-dialog .vk-dialog-foot { padding: 12px 18px 14px 22px; }
+.vk-dialog .vk-btn { transition: transform .15s, box-shadow .2s, background .2s; }
+.vk-dialog .vk-btn:active { transform: scale(.97); }
+.vk-dialog .vk-btn-primary { box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--app, #2B2F86) 90%, transparent); }
+html[data-theme=dark] .vk-dialog, .vk-dark .vk-dialog { --pop-bg: rgba(26, 28, 46, .92); --pop-foot: rgba(255, 255, 255, .03); --pop-line: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .08); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 40px 80px -28px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06); }
+html[data-theme=dark] .vk-dialog .vk-dialog-ic, .vk-dark .vk-dialog .vk-dialog-ic { color: #fff; background: linear-gradient(135deg, var(--app, #2B2F86), color-mix(in srgb, var(--app, #2B2F86) 68%, #E8B04B)); }
+html[data-theme=dark] .vk-dialog .vk-dialog-x, .vk-dark .vk-dialog .vk-dialog-x { background: rgba(255, 255, 255, .07); color: #B9BDD6; }
+html[data-theme=dark] .vk-dialog .vk-dialog-x:hover, .vk-dark .vk-dialog .vk-dialog-x:hover { background: rgba(231, 76, 60, .2); color: #FF8A7A; }
+html[data-theme=dark] .vk-dialog::backdrop, .vk-dark .vk-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.vk-file-act { transition: transform .18s, box-shadow .2s, border-color .2s, background .2s; }
+.vk-file-act:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--app, #2B2F86) 70%, transparent); }
+.vk-file-act > i { background: linear-gradient(135deg, var(--app, var(--vk-navy, #2B2F86)), color-mix(in srgb, var(--app, #2B2F86) 72%, #E8B04B)) !important; color: #fff !important; }
+html[data-theme=dark] .vk-file-act, .vk-dark .vk-file-act { background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .08); color: var(--vk-ink); }
+html[data-theme=dark] .vk-file-act:hover, .vk-dark .vk-file-act:hover { background: rgba(255, 255, 255, .08); border-color: color-mix(in srgb, var(--app, #2B2F86) 60%, #fff); }
+html[data-theme=dark] .vk-file-act b, .vk-dark .vk-file-act b { color: #EEF0FF; }
+html[data-theme=dark] .vk-file-act small, .vk-dark .vk-file-act small { color: #9DA2C8; }

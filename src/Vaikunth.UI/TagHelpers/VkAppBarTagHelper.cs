@@ -34,7 +34,7 @@ public sealed class VkAppBarTagHelper : TagHelper
             <input class="vk-doc-title" id="docTitle" value="{E(DocTitle)}" aria-label="File name" spellcheck="false" />
             <span class="vk-save-state" id="saveState"><i class="fa fa-cloud"></i> Saved</span>
             <span class="vk-appbar-fill"></span>
-            <label class="vk-appbar-search"><i class="fa fa-search"></i><input placeholder="Search (Alt+Q)" /></label>
+            <label class="vk-appbar-search vk-tellme"><i class="fa fa-lightbulb-o"></i><input id="vkTellMe" placeholder="Tell me what you want to do (Alt+Q)" autocomplete="off" spellcheck="false" aria-label="Tell me what you want to do" aria-controls="vkTellPop" /><div class="vk-tellme-pop" id="vkTellPop" role="listbox" hidden></div></label>
             <span class="vk-appbar-fill"></span>
             <button type="button" class="vk-appbar-btn" data-cmd="present" hidden><i class="fa fa-play"></i> Present</button>
             <button type="button" class="vk-appbar-btn vk-appbar-about" data-open-dialog="aboutDialog" title="About Vaikunth Desk" aria-label="About Vaikunth Desk"><i class="fa fa-info-circle"></i></button>

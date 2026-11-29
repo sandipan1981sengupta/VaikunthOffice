@@ -22,8 +22,8 @@ public sealed class EditorController : EditorControllerBase
                     Layout = "title",
                     Boxes =
                     [
-                        new SlideBoxDto { X = 8, Y = 30, W = 84, H = 20, Html = "Click to add a title", FontSize = 54, Role = "title" },
-                        new SlideBoxDto { X = 8, Y = 52, W = 84, H = 12, Html = "Click to add a subtitle", FontSize = 24, Role = "subtitle" },
+                        new SlideBoxDto { X = 8, Y = 30, W = 84, H = 20, Html = "", FontSize = 54, Role = "title" },
+                        new SlideBoxDto { X = 8, Y = 52, W = 84, H = 12, Html = "", FontSize = 24, Role = "subtitle" },
                     ]
                 }
             ]

@@ -30,6 +30,8 @@ public static class WebRegistration
         var suite = builder.Configuration.GetSection("Suite").Get<SuiteOptions>() ?? new SuiteOptions();
         services.Configure<SuiteOptions>(builder.Configuration.GetSection("Suite"));
         services.AddVaikunthBundles();
+        // big saves arrive gzip-compressed (Content-Encoding: gzip) from the editors
+        services.AddRequestDecompression();
         services.AddResponseCompression(o =>
         {
             o.EnableForHttps = true;   // only scripts, styles and pictures that are the same for everyone (no page carries a secret)
@@ -107,6 +109,7 @@ public static class WebRegistration
                 limit.MaxRequestBodySize = maxSave;
             return next(ctx);
         });
+        app.UseRequestDecompression();
         // the bundles (jQuery, the controls, the suite's scripts and styles) go out compressed; pages stay as they are
         app.UseResponseCompression();
         app.UseStaticFiles();

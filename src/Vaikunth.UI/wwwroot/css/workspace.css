@@ -322,9 +322,7 @@ html[data-theme=dark] .vk-menu-pop button, html[data-theme=dark] .vk-menu-pop a 
 html[data-theme=dark] .vk-menu-pop .vk-menu-out { color: #FF9B8A; }
 html[data-theme=dark] .vk-insp-link, html[data-theme=dark] .vk-link { color: #8FE0DE; }
 html[data-theme=dark] .vk-dialog { color: var(--vk-text); }
-html[data-theme=dark] .vk-dialog { --vk-ink: #EEF0FF; --vk-text: #D5D8F0; --vk-text-2: #9DA2C8; --pop-bg: rgba(28, 31, 66, .82); --pop-edge: rgba(255, 255, 255, .12); --pop-shine: rgba(255, 255, 255, .08); --pop-foot: rgba(255, 255, 255, .04); --pop-line: rgba(255, 255, 255, .08); }
-html[data-theme=dark] .vk-dialog .vk-dialog-ic { background: rgba(255, 255, 255, .08); color: #A9AEFF; }
-html[data-theme=dark] .vk-dialog-x { color: var(--vk-text-2); }
+html[data-theme=dark] .vk-dialog { --vk-ink: #EEF0FF; --vk-text: #D5D8F0; --vk-text-2: #9DA2C8; --pop-bg: rgba(26, 28, 46, .92); --pop-edge: rgba(255, 255, 255, .12); --pop-shine: rgba(255, 255, 255, .08); --pop-foot: rgba(255, 255, 255, .04); --pop-line: rgba(255, 255, 255, .08); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 1200px) {

@@ -30,21 +30,72 @@ public sealed class PagesContent
 {
     public string Html { get; set; } = "";
     public string PageSize { get; set; } = "A4";
+    /// <summary>portrait or landscape.</summary>
+    public string Orientation { get; set; } = "portrait";
+    /// <summary>normal, narrow, moderate, wide or none.</summary>
+    public string Margins { get; set; } = "normal";
+    public int Columns { get; set; } = 1;
+    public string Header { get; set; } = "";
+    public string Footer { get; set; } = "";
+    public bool ShowHeader { get; set; } = true;
+    /// <summary>none, bottom-center, bottom-right, top-right or bottom-ofn (Page X of Y).</summary>
+    public string PageNumbers { get; set; } = "none";
+    public string Watermark { get; set; } = "";
 }
 
 /// <summary>Hrishikesha Workbook: sheets of sparse cells. A cell holds what was typed (a value or a =formula).</summary>
 public sealed class WorkbookContent
 {
     public List<SheetDto> Sheets { get; set; } = new();
+    /// <summary>Defined names, e.g. "Rate" → "Sheet1!$B$2" (Formulas › Name manager).</summary>
+    public Dictionary<string, string> Names { get; set; } = new();
+    /// <summary>Earlier versions kept with the file (File › Versions), newest first.</summary>
+    public List<WorkbookVersionDto> Versions { get; set; } = new();
+}
+
+public sealed class WorkbookVersionDto
+{
+    public DateTime At { get; set; }
+    public string? By { get; set; }
+    /// <summary>The sheets as they were, as JSON.</summary>
+    public string Sheets { get; set; } = "[]";
 }
 
 public sealed class SheetDto
 {
     public string Name { get; set; } = "Sheet1";
-    public int Rows { get; set; } = 40;
-    public int Cols { get; set; } = 14;
+    public int Rows { get; set; } = 100;
+    public int Cols { get; set; } = 26;
     /// <summary>Key is the address, e.g. "B3".</summary>
     public Dictionary<string, CellDto> Cells { get; set; } = new();
+    /// <summary>Column widths in pixels, by column index (0 = A).</summary>
+    public Dictionary<string, double> ColW { get; set; } = new();
+    /// <summary>Row heights in pixels, by row number (1-based).</summary>
+    public Dictionary<string, double> RowH { get; set; } = new();
+    public List<int> HiddenRows { get; set; } = new();
+    public List<int> HiddenCols { get; set; } = new();
+    /// <summary>Merged ranges, e.g. "A1:D1".</summary>
+    public List<string> Merges { get; set; } = new();
+    public int FreezeRows { get; set; }
+    public int FreezeCols { get; set; }
+    public string? TabColor { get; set; }
+    public bool Gridlines { get; set; } = true;
+    public bool Headings { get; set; } = true;
+    public bool Protected { get; set; }
+    public Dictionary<string, SheetCommentDto> Comments { get; set; } = new();
+    public List<SheetTableDto> Tables { get; set; } = new();
+    public List<SheetChartDto> Charts { get; set; } = new();
+    public List<SheetImageDto> Images { get; set; } = new();
+    /// <summary>Conditional formatting rules.</summary>
+    public List<SheetRuleDto> Rules { get; set; } = new();
+    public List<SheetValidationDto> Validations { get; set; } = new();
+    /// <summary>The range with filter buttons on its first row, e.g. "A1:D20".</summary>
+    public string? Filter { get; set; }
+    /// <summary>Values hidden by the filter, by column index (0 = A).</summary>
+    public Dictionary<string, List<string>> FilterOut { get; set; } = new();
+    public SheetPageDto Page { get; set; } = new();
+    /// <summary>Pen drawing over the sheet (Draw tab), a PNG data URL.</summary>
+    public string? Ink { get; set; }
 }
 
 public sealed class CellDto
@@ -52,42 +103,258 @@ public sealed class CellDto
     public string Input { get; set; } = "";
     public bool Bold { get; set; }
     public bool Italic { get; set; }
+    public bool Underline { get; set; }
+    public bool Strike { get; set; }
+    public string? Font { get; set; }
+    /// <summary>Font size in points.</summary>
+    public double? Size { get; set; }
     public string? Fill { get; set; }
     public string? Color { get; set; }
+    /// <summary>left | center | right</summary>
     public string? Align { get; set; }
-    /// <summary>general | number | currency | percent</summary>
+    /// <summary>top | middle | bottom</summary>
+    public string? VAlign { get; set; }
+    public bool Wrap { get; set; }
+    public int Indent { get; set; }
+    /// <summary>Text orientation: degrees counterclockwise (1 to 90), clockwise (-1 to -90), or 255 for stacked letters.</summary>
+    public int Rot { get; set; }
+    /// <summary>general | number | currency | accounting | date | longdate | time | percent | fraction | scientific | text | comma</summary>
     public string? Format { get; set; }
+    /// <summary>Decimal places for number formats; null means the format's own.</summary>
+    public int? Decimals { get; set; }
+    /// <summary>Borders: any of t, r, b, l (thin) or T, R, B, L (thick), e.g. "tblr".</summary>
+    public string? Border { get; set; }
+    public string? Link { get; set; }
 }
 
-/// <summary>Vishwaroopa Slides: a deck of slides, each with positioned boxes.</summary>
+public sealed class SheetCommentDto
+{
+    public string Text { get; set; } = "";
+    public string? By { get; set; }
+    public DateTime? At { get; set; }
+    public bool Resolved { get; set; }
+}
+
+public sealed class SheetTableDto
+{
+    public string Name { get; set; } = "Table1";
+    public string Range { get; set; } = "A1:A1";
+    /// <summary>green | blue | gold | grey | rose | plain</summary>
+    public string Style { get; set; } = "green";
+    public bool Banded { get; set; } = true;
+    public bool TotalRow { get; set; }
+}
+
+public sealed class SheetChartDto
+{
+    public string Id { get; set; } = "";
+    /// <summary>column | bar | line | area | pie | doughnut</summary>
+    public string Type { get; set; } = "column";
+    public string Range { get; set; } = "A1:B2";
+    public string Title { get; set; } = "";
+    public double X { get; set; } = 40;
+    public double Y { get; set; } = 40;
+    public double W { get; set; } = 440;
+    public double H { get; set; } = 280;
+    public bool Legend { get; set; } = true;
+}
+
+public sealed class SheetImageDto
+{
+    public string Id { get; set; } = "";
+    public string Src { get; set; } = "";
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; } = 240;
+    public double H { get; set; } = 160;
+}
+
+public sealed class SheetRuleDto
+{
+    public string Range { get; set; } = "A1";
+    /// <summary>gt | lt | between | eq | text | dup | top | bottom | above | below | bars | scale | blank</summary>
+    public string Kind { get; set; } = "gt";
+    public string? Value { get; set; }
+    public string? Value2 { get; set; }
+    /// <summary>red | green | gold | blue (the highlight), or the bar / scale colour.</summary>
+    public string Style { get; set; } = "red";
+}
+
+public sealed class SheetValidationDto
+{
+    public string Range { get; set; } = "A1";
+    /// <summary>list | whole | decimal | date | length</summary>
+    public string Kind { get; set; } = "list";
+    /// <summary>For list: the choices separated by commas. Otherwise the lowest allowed.</summary>
+    public string? Value { get; set; }
+    public string? Value2 { get; set; }
+    public string? Message { get; set; }
+}
+
+public sealed class SheetPageDto
+{
+    /// <summary>portrait | landscape</summary>
+    public string Orientation { get; set; } = "portrait";
+    /// <summary>A4 | A3 | A5 | Letter | Legal</summary>
+    public string Size { get; set; } = "A4";
+    /// <summary>normal | narrow | wide</summary>
+    public string Margins { get; set; } = "normal";
+    public string? PrintArea { get; set; }
+    public bool PrintGridlines { get; set; }
+    public bool PrintHeadings { get; set; }
+    /// <summary>Repeat the first row on every printed page.</summary>
+    public bool RepeatHeader { get; set; }
+    /// <summary>none | width | page</summary>
+    public string Fit { get; set; } = "none";
+}
+
+/// <summary>Vishwaroopa Slides: a deck of slides, each with positioned boxes.
+/// The editor keeps the whole deck as JSON, so new fields travel with the file.</summary>
 public sealed class SlidesContent
 {
     public string Theme { get; set; } = "sunrise";
+    /// <summary>0..3: the theme's colour variant.</summary>
+    public int Variant { get; set; }
+    /// <summary>"16:9" or "4:3".</summary>
+    public string Size { get; set; } = "16:9";
+    public SlideFooterDto Footer { get; set; } = new();
+    /// <summary>Slide show: start again after the last slide until Esc.</summary>
+    public bool Loop { get; set; }
     public List<SlideDto> Slides { get; set; } = new();
+    /// <summary>Earlier versions (JSON of Slides), newest first.</summary>
+    public List<SlidesVersionDto> Versions { get; set; } = new();
+}
+
+public sealed class SlideFooterDto
+{
+    public bool SlideNumber { get; set; }
+    public bool Date { get; set; }
+    public string? Text { get; set; }
+    public bool NotOnTitle { get; set; } = true;
+}
+
+public sealed class SlidesVersionDto
+{
+    public DateTime At { get; set; }
+    public string By { get; set; } = "";
+    public string Slides { get; set; } = "[]";
 }
 
 public sealed class SlideDto
 {
+    public string? Id { get; set; }
+    /// <summary>title | content | section | two | compare | titleOnly | blank | picture</summary>
     public string Layout { get; set; } = "title";
+    /// <summary>A CSS background (colour, gradient or url(...)) that replaces the theme's.</summary>
     public string? Background { get; set; }
     public string Notes { get; set; } = "";
+    /// <summary>Skipped in the slide show.</summary>
+    public bool Hidden { get; set; }
+    public SlideTransitionDto? Transition { get; set; }
+    /// <summary>Seconds before the show moves on by itself; null = on click.</summary>
+    public double? AdvanceAfter { get; set; }
+    public List<SlideCommentDto> Comments { get; set; } = new();
+    /// <summary>Pen strokes: [{c: colour, w: width, m: "pen"|"marker", p: [x,y,...] in % of the slide}]</summary>
+    public List<SlideInkDto> Ink { get; set; } = new();
     public List<SlideBoxDto> Boxes { get; set; } = new();
+}
+
+public sealed class SlideTransitionDto
+{
+    /// <summary>none | fade | push | wipe | split | reveal | cover | zoom | flip</summary>
+    public string Type { get; set; } = "none";
+    /// <summary>left | right | up | down</summary>
+    public string Dir { get; set; } = "left";
+    /// <summary>Seconds.</summary>
+    public double Dur { get; set; } = 0.7;
+}
+
+public sealed class SlideCommentDto
+{
+    public string Text { get; set; } = "";
+    public string By { get; set; } = "";
+    public DateTime At { get; set; }
+    public bool Resolved { get; set; }
+}
+
+public sealed class SlideInkDto
+{
+    public string C { get; set; } = "#1F2238";
+    public double W { get; set; } = 4;
+    public string M { get; set; } = "pen";
+    public List<double> P { get; set; } = new();
 }
 
 public sealed class SlideBoxDto
 {
-    /// <summary>text | shape</summary>
+    public string? Id { get; set; }
+    /// <summary>text | shape | image | table | chart | icon | video</summary>
     public string Kind { get; set; } = "text";
+    /// <summary>For shapes: rect, round, ellipse, triangle, diamond, arrowR, star5, heart, callout, line ...</summary>
+    public string? Shape { get; set; }
     /// <summary>Position and size in percent of the slide, so it scales to any screen.</summary>
     public double X { get; set; }
     public double Y { get; set; }
     public double W { get; set; }
     public double H { get; set; }
+    /// <summary>Rotation in degrees.</summary>
+    public double Rot { get; set; }
     public string Html { get; set; } = "";
     public double FontSize { get; set; } = 24;
+    public string? Font { get; set; }
     public string? Color { get; set; }
     public string? Fill { get; set; }
+    /// <summary>Outline colour and width (px).</summary>
+    public string? Line { get; set; }
+    public double LineW { get; set; }
+    public bool Shadow { get; set; }
+    /// <summary>0..1</summary>
+    public double Opacity { get; set; } = 1;
+    /// <summary>left | center | right | justify</summary>
+    public string? Align { get; set; }
+    /// <summary>top | middle | bottom</summary>
+    public string? VAlign { get; set; }
+    public double LineSpacing { get; set; }
+    /// <summary>title | subtitle | body | body2 | caption | picture: a layout placeholder.</summary>
     public string? Role { get; set; }
+    /// <summary>Image data (data: URL), icon name, or video address.</summary>
+    public string? Src { get; set; }
+    public string? Alt { get; set; }
+    public string? Link { get; set; }
+    /// <summary>WordArt look: fire | gold | outline | shadow | glow</summary>
+    public string? Art { get; set; }
+    public SlideAnimDto? Anim { get; set; }
+    public SlideChartDto? Chart { get; set; }
+    /// <summary>Table style: green | blue | gold | rose | grey | plain</summary>
+    public string? TableStyle { get; set; }
+}
+
+public sealed class SlideAnimDto
+{
+    /// <summary>appear | fade | fly | float | zoom | wipe | grow | spin | pulse | fadeOut | flyOut | zoomOut</summary>
+    public string Effect { get; set; } = "fade";
+    /// <summary>click | with | after</summary>
+    public string Start { get; set; } = "click";
+    public string Dir { get; set; } = "up";
+    public double Dur { get; set; } = 0.5;
+    public double Delay { get; set; }
+    public int Order { get; set; }
+}
+
+public sealed class SlideChartDto
+{
+    /// <summary>column | bar | line | pie | doughnut | area</summary>
+    public string Type { get; set; } = "column";
+    public string? Title { get; set; }
+    public List<string> Labels { get; set; } = new();
+    public List<SlideSeriesDto> Series { get; set; } = new();
+    public bool Legend { get; set; } = true;
+}
+
+public sealed class SlideSeriesDto
+{
+    public string Name { get; set; } = "";
+    public List<double> Values { get; set; } = new();
 }
 
 /// <summary>Shashvata Reader: one PDF (kept as base64 inside the file on the server) with the reader's notes and bookmarks.</summary>

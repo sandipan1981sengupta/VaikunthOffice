@@ -19,8 +19,76 @@
         var tab = e.target.closest(".vk-ribbon-tab");
         if (!tab) return;
         var ribbon = tab.closest(".vk-ribbon");
+        closeRMenus(null);
+        if (VK.onRibbonTab) VK.onRibbonTab(tab.getAttribute("data-tab"));
         ribbon.querySelectorAll(".vk-ribbon-tab").forEach(function (t) { t.classList.toggle("active", t === tab); });
         ribbon.querySelectorAll(".vk-ribbon-panel").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== tab.getAttribute("data-tab"); });
+        placeInk(ribbon);
+    });
+    // the glowing pill that slides to the chosen tab
+    function placeInk(ribbon) {
+        var strip = ribbon && ribbon.querySelector(".vk-ribbon-tabs"); if (!strip) return;
+        var ink = strip.querySelector(".vk-ribbon-ink");
+        if (!ink) { ink = document.createElement("span"); ink.className = "vk-ribbon-ink"; ink.setAttribute("aria-hidden", "true"); strip.insertBefore(ink, strip.firstChild); }
+        var tab = strip.querySelector(".vk-ribbon-tab.active:not([hidden])");
+        if (!tab || !tab.offsetWidth) { ink.classList.remove("ready"); return; }
+        ink.style.left = tab.offsetLeft + "px"; ink.style.top = tab.offsetTop + "px";
+        ink.style.width = tab.offsetWidth + "px"; ink.style.height = tab.offsetHeight + "px";
+        if (!ink.classList.contains("ready")) requestAnimationFrame(function () { ink.classList.add("ready"); });
+    }
+    VK.placeInk = function () { document.querySelectorAll(".vk-ribbon").forEach(placeInk); };
+    function watchInk() {
+        document.querySelectorAll(".vk-ribbon").forEach(function (r) {
+            placeInk(r);
+            var strip = r.querySelector(".vk-ribbon-tabs");
+            if (strip && window.MutationObserver) new MutationObserver(function (ms) { if (ms.some(function (m) { return !m.target.classList.contains("vk-ribbon-ink"); })) placeInk(r); }).observe(strip, { attributes: true, subtree: true, attributeFilter: ["hidden", "class"] });
+        });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchInk); else watchInk();
+    window.addEventListener("resize", function () { VK.placeInk(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { VK.placeInk(); });
+
+    // ---- ribbon drop-downs (vk-ribbon-menu): open under their button, close on a choice, outside click or Esc ----
+    function closeRMenus(except) {
+        document.querySelectorAll(".vk-rmenu-pop:not([hidden])").forEach(function (p) {
+            if (p === except) return;
+            p.hidden = true;
+            var m = p.closest(".vk-rmenu"); if (m) m.classList.remove("open");
+        });
+    }
+    VK.closeRibbonMenus = function () { closeRMenus(null); };
+    document.addEventListener("click", function (e) {
+        var opener = e.target.closest("[data-rmenu]");
+        var inPop = e.target.closest(".vk-rmenu-pop");
+        if (opener) {
+            var wrap = opener.closest(".vk-rmenu"), pop = wrap.querySelector(".vk-rmenu-pop");
+            var show = pop.hidden;
+            closeRMenus(pop);
+            pop.hidden = !show;
+            wrap.classList.toggle("open", show);
+            if (show) {
+                var r = wrap.getBoundingClientRect();
+                pop.style.left = "0px"; pop.style.top = (r.bottom + 4) + "px";
+                var w = pop.offsetWidth, left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+                pop.style.left = left + "px";
+                var h = pop.offsetHeight;
+                if (r.bottom + 4 + h > window.innerHeight - 8) pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 14) + "px";
+                if (VK.onMenuOpen) VK.onMenuOpen(wrap, pop);
+            }
+            return;
+        }
+        if (inPop) {
+            if (e.target.closest("button[data-cmd], [data-close-menu]")) setTimeout(function () { closeRMenus(null); }, 0);
+            return;
+        }
+        closeRMenus(null);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRMenus(null); });
+    window.addEventListener("resize", function () { closeRMenus(null); });
+    // the ribbon can fold to its tab names (double-click a tab, or the arrow at its end) to give the page more room
+    document.addEventListener("dblclick", function (e) {
+        var tab = e.target.closest(".vk-ribbon-tab");
+        if (tab) tab.closest(".vk-ribbon").classList.toggle("vk-ribbon-folded");
     });
 
     // ---- menus and dialogs ----
@@ -110,7 +178,7 @@
     }
     document.addEventListener("mousedown", function (e) {
         // keep the text selection in the editor while clicking ribbon buttons
-        if (e.target.closest(".vk-ribbon button, .vk-rb")) e.preventDefault();
+        if (e.target.closest(".vk-ribbon button, .vk-rb, .vk-rmenu-pop button")) e.preventDefault();
     });
     document.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-cmd]");
@@ -120,6 +188,7 @@
     document.addEventListener("change", function (e) {
         var el = e.target;
         if (el.matches("select[data-cmd]")) run(el.getAttribute("data-cmd"), el.value, el);
+        if (el.matches("input[data-cmd]:not([type=range]):not([type=color])")) run(el.getAttribute("data-cmd"), el.value, el);
         if (el.matches("input[type=color][data-color-for]")) {
             var wrap = el.closest(".vk-rcolor"), btn = wrap.querySelector("button[data-cmd]");
             wrap.style.setProperty("--swatch", el.value);
@@ -212,26 +281,113 @@
 
     // ---- saving (the three editors call VK.save(getContent)) ----
     VK.docId = null;
+    VK.saving = false;
     VK.save = function (content) {
         var state = document.getElementById("saveState"), title = document.getElementById("docTitle");
         if (state) state.innerHTML = '<i class="fa fa-refresh fa-spin"></i> Saving…';
         var token = document.querySelector('input[name="__RequestVerificationToken"]');
-        return fetch("/" + (document.body.dataset.app || "pages") + "/editor/save", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
-            body: JSON.stringify({ documentId: VK.docId, title: title ? title.value : "Untitled", content: content })
+        var json = JSON.stringify({ documentId: VK.docId, title: title ? title.value : "Untitled", content: content });
+        var headers = { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" };
+        // a big file goes compressed (a sheet of numbers shrinks to about a tenth), so saving stays quick on a slow line
+        var body = Promise.resolve(json);
+        if (json.length > 65536 && window.CompressionStream && window.Response) {
+            body = new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob()
+                .then(function (b) { headers["Content-Encoding"] = "gzip"; return b; }, function () { return json; });
+        }
+        VK.saving = true;
+        return body.then(function (b) {
+            return fetch("/" + (document.body.dataset.app || "pages") + "/editor/save", { method: "POST", headers: headers, body: b });
         }).then(function (r) { return r.json(); }).then(function (res) {
+            VK.saving = false;
             if (state) state.innerHTML = res.ok ? '<i class="fa fa-cloud"></i> Saved at ' + res.savedAt : '<i class="fa fa-exclamation-triangle"></i> Not saved';
             if (res.ok) VK.docId = res.id;
             return res;
-        }).catch(function () { if (state) state.innerHTML = '<i class="fa fa-exclamation-triangle"></i> Offline'; });
+        }).catch(function () { VK.saving = false; if (state) state.innerHTML = '<i class="fa fa-exclamation-triangle"></i> Offline'; });
     };
-    // Autosave a little after the last change.
+    // Autosave a little after the last change (never two saves at once: a new one waits for the one on its way).
     var dirtyTimer;
     VK.changed = function (getContent) {
         var state = document.getElementById("saveState");
         if (state) state.innerHTML = '<i class="fa fa-pencil"></i> Editing';
         clearTimeout(dirtyTimer);
-        dirtyTimer = setTimeout(function () { VK.save(getContent()); }, 1500);
+        dirtyTimer = setTimeout(function go() {
+            if (VK.saving) { dirtyTimer = setTimeout(go, 700); return; }
+            VK.save(getContent());
+        }, 1500);
     };
+})();
+
+/* ---- "Tell me what you want to do" (Alt+Q): finds any ribbon command by its words and runs it ---- */
+(function () {
+    "use strict";
+    var box = document.getElementById("vkTellMe"), pop = document.getElementById("vkTellPop");
+    if (!box || !pop) return;
+    var index = null, hits = [], on = 0;
+    function words(s) { return String(s || "").replace(/\s+/g, " ").replace(/[…▾]/g, "").trim(); }
+    function build() {
+        index = []; var seen = {};
+        document.querySelectorAll(".vk-ribbon-panel").forEach(function (panel) {
+            var key = panel.getAttribute("data-panel"), tabBtn = document.querySelector('.vk-ribbon-tab[data-tab="' + key + '"]');
+            var tab = tabBtn ? words(tabBtn.textContent) : "";
+            panel.querySelectorAll("button[data-cmd], select[data-cmd], .vk-rmi[data-cmd]").forEach(function (el) {
+                var cmd = el.getAttribute("data-cmd"); if (!cmd || cmd === "fileMenu") return;
+                var label = el.tagName === "SELECT" ? (el.getAttribute("title") || el.getAttribute("aria-label") || cmd) : words((el.querySelector("span") || el).textContent) || el.getAttribute("title") || el.getAttribute("aria-label") || "";
+                label = words(label); if (!label || label.charAt(0) === "#" || label.length > 60) return;
+                var tip = words(el.getAttribute("title") || el.getAttribute("aria-label") || "");
+                var grp = el.closest(".vk-ribbon-group"), group = grp ? words((grp.querySelector(".vk-ribbon-group-label") || {}).textContent) : "";
+                var menu = el.closest(".vk-rmenu"), menuName = "";
+                if (menu && el.closest(".vk-rmenu-pop")) { var mb = menu.querySelector(".vk-rb"); menuName = mb ? words(mb.textContent) || words(mb.getAttribute("title")) : ""; }
+                var k = (label + "|" + cmd + "|" + el.getAttribute("data-arg")).toLowerCase(); if (seen[k]) return; seen[k] = 1;
+                var ic = el.querySelector("i[class*='fa-']");
+                index.push({ el: el, label: label, tip: tip === label ? "" : tip, path: [tab, group, menuName].filter(Boolean).join(" › "), tab: key,
+                    icon: ic ? ic.className.replace(/\bvk-rb-caret\b/, "") : "fa fa-bolt", hay: (label + " " + tip + " " + menuName + " " + group + " " + tab + " " + cmd).toLowerCase() });
+            });
+        });
+    }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function find(q) {
+        if (!index) build();
+        var ws = q.toLowerCase().split(/\s+/).filter(Boolean); if (!ws.length) return [];
+        return index.map(function (x) {
+            if (!ws.every(function (w) { return x.hay.indexOf(w) >= 0; })) return null;
+            var l = x.label.toLowerCase(), sc = 0;
+            if (l === q.toLowerCase()) sc += 100; if (l.indexOf(ws[0]) === 0) sc += 40; if (l.indexOf(q.toLowerCase()) >= 0) sc += 25;
+            ws.forEach(function (w) { if (l.indexOf(w) >= 0) sc += 10; if (new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(l)) sc += 5; });
+            return { x: x, sc: sc - l.length / 40 };
+        }).filter(Boolean).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 9).map(function (h) { return h.x; });
+    }
+    function draw() {
+        var q = box.value.trim();
+        hits = find(q); on = 0;
+        if (!q) { pop.hidden = true; return; }
+        pop.innerHTML = hits.length ? "<div class='vk-tellme-head'>Actions</div>" + hits.map(function (h, i) {
+            return "<button type='button' role='option' class='vk-tellme-item" + (i === on ? " on" : "") + "' data-i='" + i + "'><i class='" + esc(h.icon) + "'></i><span><b>" + esc(h.label) + "</b><small>" + esc(h.path || h.tip) + "</small></span><kbd>↵</kbd></button>";
+        }).join("") : "<div class='vk-tellme-none'><i class='fa fa-search'></i> Nothing found for “" + esc(q) + "”. Try a word like border, sort, chart or colour.</div>";
+        pop.hidden = false;
+    }
+    function mark() { pop.querySelectorAll(".vk-tellme-item").forEach(function (b, i) { b.classList.toggle("on", i === on); if (i === on) b.scrollIntoView({ block: "nearest" }); }); }
+    function run(h) {
+        if (!h) return;
+        pop.hidden = true; box.value = ""; box.blur();
+        var tab = document.querySelector('.vk-ribbon-tab[data-tab="' + h.tab + '"]');
+        if (tab && !tab.classList.contains("active") && !tab.hidden) tab.click();
+        var rb = tab && tab.closest(".vk-ribbon"); if (rb) rb.classList.remove("vk-ribbon-folded");
+        setTimeout(function () {
+            if (h.el.tagName === "SELECT") { h.el.focus(); return; }
+            h.el.classList.add("vk-tellme-flash"); setTimeout(function () { h.el.classList.remove("vk-tellme-flash"); }, 1200);
+            h.el.click();
+        }, 60);
+    }
+    box.addEventListener("input", draw);
+    box.addEventListener("focus", function () { index = null; if (box.value.trim()) draw(); });
+    box.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown") { e.preventDefault(); on = Math.min(hits.length - 1, on + 1); mark(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); on = Math.max(0, on - 1); mark(); }
+        else if (e.key === "Enter") { e.preventDefault(); run(hits[on]); }
+        else if (e.key === "Escape") { e.preventDefault(); box.value = ""; pop.hidden = true; box.blur(); }
+        e.stopPropagation();
+    });
+    pop.addEventListener("mousedown", function (e) { var b = e.target.closest("[data-i]"); if (b) { e.preventDefault(); run(hits[+b.getAttribute("data-i")]); } });
+    box.addEventListener("blur", function () { setTimeout(function () { pop.hidden = true; }, 120); });
+    document.addEventListener("keydown", function (e) { if (e.altKey && (e.key === "q" || e.key === "Q")) { e.preventDefault(); box.focus(); box.select(); } });
 })();

@@ -72,7 +72,7 @@ last and wins, and it is never in the zip, so a new version never overwrites you
 |---|---|---|
 | Akshara Pages | `.docx` | On the server with `HtmlToOpenXml` (headings, lists, tables, bold/italic, colours, pasted pictures; A4 or Letter). |
 | Hrishikesha Workbook | `.xlsx` | On the server with `ClosedXML`: every sheet, values, live formulas (`=SUM(B2:B6)`), bold/italic, fills, colours, alignment, ₹ / % / number formats. |
-| Vishwaroopa Slides | `.pptx` | In the browser with PptxGenJS 4.0.1 (MIT, in `wwwroot/lib/pptxgenjs`, loaded only when someone downloads): 16:9 slides, theme colours, text boxes with bullets, shapes, pictures, speaker notes. |
+| Vishwaroopa Slides | `.pptx` | In the browser with PptxGenJS 4.0.1 (MIT, in `wwwroot/lib/pptxgenjs`, loaded only when someone downloads): 16:9 or 4:3 slides, theme backgrounds, text with bullets, shapes, pictures, icons, tables, native charts, ink, speaker notes, hidden slides, transitions and animations. |
 
 The download uses what is on screen, saved or not, and never changes the copy on the server.
 
@@ -293,8 +293,39 @@ in Vaikunth colours, light and dark (css/Theme/vaikunth-controls.css): `modern-t
 columns, sorting, paging, badges), `modern-input`, `modern-dropdown-with-label`, `modern-datepicker-with-label`,
 `modern-month-year-picker`, `modern-radio-group`, `modern-checkbox` and `modern-column-chart`. The super admin screen uses them everywhere.
 
-## What the editors do today (mock, basic features)
+## What the editors do today
 
-- **Pages**: fonts, sizes, bold/italic/underline/strike, colours, highlight, lists, indent, alignment, heading styles, tables, links, pictures, date, find, word count, page size and margins, zoom, autosave.
-- **Workbook**: cell editing, formula bar, `+ - * /`, `SUM AVERAGE MIN MAX COUNT ROUND` over ranges, number formats (₹, %, number), bold/italic/fill/colour/alignment, AutoSum, sort, insert/delete row, copy/paste, column chart, multiple sheets, selection sum/average in the status bar.
-- **Slides**: thumbnails, new/duplicate/delete slide, layouts, four themes, text boxes and shapes you can move and resize, text formatting, pictures, speaker notes, full-screen slide show.
+Each of the three Office-style editors has its own full ribbon. The ribbon is a floating card under a gradient app bar; a glowing pill slides to the chosen tab and big commands have icon tiles
+(editor.css, vaikunth.js placeInk). Windows (vk-dialog) are a frosted card with a round close button in the corner. The layout and wording are our own design (not a copy of
+Microsoft's), built from the `vk-ribbon-*` tag helpers, in light and dark.
+
+- **Akshara Pages** (Word-style): File, Home, Insert, Layout, References, Review, View and Help tabs.
+  Pages show as separate sheets of paper (pages-flow.js moves a block that would cross the bottom margin to the next sheet,
+  using screen-only CSS, so the saved document never changes). View › Page movement: Vertical, or Side to side like an open book.
+- **Hrishikesha Workbook** (Excel-style): File, Home, Insert, Share, Page Layout, Formulas, Data, Review, View, Draw and Help tabs,
+  with readable cell text in dark mode (text colour follows the fill).
+  Sheets are as big as Excel's: 1,048,576 rows × 16,384 columns (A to XFD). The grid draws only the rows and columns in
+  view (workbook.js: geometry + spacer cells), and grows as you scroll, type, paste or jump (Ctrl+arrow, name box).
+  Speed for big sheets: formulas remember which cells and ranges they read (workbook-engine.js: E.dirty), so typing or
+  pasting works out again only the formulas that use the changed cells (RAND, NOW and TODAY always run again). Undo for
+  typing keeps only the changed cells. A workbook holds up to 5,000,000 filled cells (WB.CAP); a change past that is taken
+  back with a message. Big sorts (over 20,000 rows) and CSV files up to 100 MB run on a helper thread (WB.work) in steps
+  (WB.steps) with a progress bar (WB.busy). Saves over 64 KB go gzip-compressed (UseRequestDecompression on the server),
+  one at a time, and the version history kept in the file is held to about 12 million characters.
+  Home also has the cell styles gallery (Normal, Bad, Good, Neutral, Calculation, Check cell, Explanatory, Input,
+  Linked cell, Note), Orientation (turned and stacked text, kept in .xlsx) and Add-ins (tidy spaces, case, amount in
+  words in Indian rupees, random and serial numbers, formulas to values).
+- **All three editors**: the app bar box is "Tell me what you want to do" (Alt+Q): it finds any ribbon command by its words and runs it.
+- **Vishwaroopa Slides** (PowerPoint-style): File, Home, Insert, Draw, Design, Transitions, Animations, Slide Show, Review,
+  View and Help, plus a Shape Format tab that appears when a shape is selected.
+  - Slides: thumbnail rail with drag to reorder, sections, 8 layouts with placeholders, hide slide, speaker notes, outline,
+    slide sorter and notes page views, ruler, gridlines, guides, zoom.
+  - Content: text with bullets and levels, 22 shapes, WordArt, tables, charts (column, bar, line, pie, doughnut, area),
+    pictures and photo albums, icons, diagrams, links, video and audio, symbols, equations, header and footer.
+  - Draw: pen, highlighter, eraser and ink-to-shape.
+  - Design: 8 themes with 4 variants each, 16:9 or 4:3, backgrounds, design ideas.
+  - Motion: 8 slide transitions and 13 animation effects (entrance, emphasis, exit) with an animation pane, timing and order.
+  - Slide Show: from start or current slide, presenter view with next slide, notes and timer, pen, laser, captions,
+    rehearse timings, loop, custom shows and reading view.
+  - Review: spelling, comments, accessibility check, read aloud and statistics.
+  - File: versions, export as .pptx (with transitions and animations), PNG, HTML, outline .txt, and print.

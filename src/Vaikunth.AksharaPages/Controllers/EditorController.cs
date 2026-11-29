@@ -13,7 +13,7 @@ public sealed class EditorController : EditorControllerBase
     public EditorController(IDocumentService documents, CurrentApp current) : base(documents, current) { }
 
     protected override string BlankContent() =>
-        JsonSerializer.Serialize(new PagesContent { Html = "<h1>Untitled document</h1><p>Start writing here.</p>" }, JsonSerializerOptions.Web);
+        JsonSerializer.Serialize(new PagesContent { Html = "<h1 class=\"pg-title\">Untitled document</h1><p>Start writing here.</p>" }, JsonSerializerOptions.Web);
 
     protected override async Task<ExportedFile?> ExportAsync(string content, string title, CancellationToken ct)
     {
