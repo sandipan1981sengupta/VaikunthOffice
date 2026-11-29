@@ -130,11 +130,13 @@
 
     /** One box as HTML. mode: edit | thumb | show */
     SL.boxHtml = function (b, i, mode, s) {
-        var W = SL.W(), cls = "sl-box k-" + b.kind + (b.role ? " r-" + b.role : "") + (b.art ? " art-" + b.art : "") + (b.shadow ? " shadow" : "") + (b.tshadow ? " tshadow" : "") + (b.flipH ? " flipH" : "");
+        var W = SL.W(), cls = "sl-box k-" + b.kind + (b.role ? " r-" + b.role : "") + (b.art ? " art-" + b.art : "") + (b.shadow ? " shadow" : "") + (b.tshadow ? " tshadow" : "") + (b.flipH ? " flipH" : "") + (b.bullet ? " bl-" + b.bullet : "") + (b.numStyle ? " nl-" + b.numStyle : "");
         var st = "left:" + b.x + "%;top:" + b.y + "%;width:" + b.w + "%;height:" + b.h + "%;" + (b.rot ? "transform:rotate(" + b.rot + "deg);" : "") + (b.opacity < 1 ? "opacity:" + b.opacity + ";" : "");
         var inner = "", tst = "font-size:" + b.fontSize + "px;" + (b.color ? "color:" + b.color + ";" : "") + (b.font ? "font-family:&quot;" + esc(b.font) + "&quot;,Inter,sans-serif;" : "") +
             (b.align ? "text-align:" + b.align + ";" : "") + (b.valign ? "justify-content:" + ({ top: "flex-start", middle: "center", bottom: "flex-end" }[b.valign]) + ";" : "") +
-            (b.lineSpacing ? "line-height:" + b.lineSpacing + ";" : "") + (b.bold ? "font-weight:700;" : "");
+            (b.lineSpacing ? "line-height:" + b.lineSpacing + ";" : "") + (b.bold ? "font-weight:700;" : "") +
+            (b.charSp ? "letter-spacing:" + b.charSp + "px;" : "") + (b.cols > 1 ? "display:block;column-count:" + b.cols + ";column-gap:1.4em;" : "") +
+            ({ rot90: "writing-mode:vertical-rl;", rot270: "writing-mode:vertical-rl;transform:rotate(180deg);", stacked: "writing-mode:vertical-rl;text-orientation:upright;" }[b.textDir] || "");
         var ph = b.role && SL.PH[b.role] && mode === "edit" ? " data-ph='" + esc(SL.PH[b.role]) + "'" : "";
         var uidp = (mode === "thumb" ? "t" : mode === "show" ? "s" : "e") + (s ? s.id : "") + b.id;
         if (b.kind === "shape") {

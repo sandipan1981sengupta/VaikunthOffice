@@ -15,10 +15,7 @@
     string New(SuiteApp app) => CurrentApp.NewUrl(app);
     var mine = User.Apps();
     var recent = Model.Recent;
-    var today = DateTime.UtcNow.Date;
-    var editedToday = recent.Count(f => f.ModifiedUtc.Date == today);
-    var editedWeek = recent.Count(f => f.ModifiedUtc >= DateTime.UtcNow.AddDays(-7));
-    var starred = recent.Count(f => f.IsStarred);
+    var (editedToday, editedWeek, _, starred) = LauncherFiles.Figures(recent);
     var appsOn = SuiteApps.All.Count(a => mine.Has(a.App));
     var newLabels = new Dictionary<SuiteApp, (string Text, string Icon)>
     {
@@ -26,18 +23,7 @@
         [SuiteApp.Workbook] = ("Blank workbook", "table"), [SuiteApp.Reader] = ("Open a PDF", "file-pdf-o"), [SuiteApp.Planner] = ("New project", "tasks"),
         [SuiteApp.Days] = ("New event", "calendar-plus-o"), [SuiteApp.Inbox] = ("New email", "envelope-o")
     };
-    var rows = recent.Select(f =>
-    {
-        var a = SuiteApps.For(f.App);
-        return new Dictionary<string, object?>
-        {
-            ["Id"] = f.DocumentId.ToString(), ["Icon"] = a.IconUrl, ["Name"] = f.Title, ["App"] = a.Kind, ["AppName"] = a.Name,
-            ["Owner"] = f.OwnerName, ["Modified"] = UserExtensions.Ago(f.ModifiedUtc),
-            ["When"] = f.ModifiedUtc.ToString("yyyy-MM-dd", inv), ["Star"] = f.IsStarred ? "★ Starred" : "",
-            ["url"] = Open(f.App, f.DocumentId), ["download"] = $"/{a.Key}/editor/download?id={f.DocumentId}",
-            ["title"] = f.Title, ["starred"] = f.IsStarred, ["ext"] = SuiteApps.DownloadExt(f.App), ["color"] = a.Color
-        };
-    }).ToList();
+    var rows = LauncherFiles.Rows(recent);
 }
 
 <div class="vk-admin-ws vk-hub">
@@ -52,7 +38,7 @@
                 @foreach (var a in SuiteApps.All.Where(a => mine.Has(a.App)))
                 {
                     var n = newLabels[a.App];
-                    <a class="vk-hub-newbtn" href="@New(a.App)" target="@(a.InWorkspace ? null : "_blank")" style="--app:@a.Color;--app-tint:@a.Tint">
+                    <a class="vk-hub-newbtn" href="@New(a.App)" target="@(a.InWorkspace ? null : "_blank")" style="--app:@a.Color;--app-tint:@a.Tint" data-new-app="@(a.HasFiles ? a.Key : null)" data-app-name="@a.Name" data-app-icon="@a.IconUrl" data-app-color="@a.Color">
                         <img src="@a.IconUrl" width="22" height="22" alt="" /> <span>@n.Text</span> <i class="fa fa-plus" aria-hidden="true"></i>
                     </a>
                 }
@@ -106,7 +92,7 @@
         {
             var on = mine.Has(a.App);
             <article class="vk-hub-app vk-glass-card @(on ? "" : "is-locked")" style="--app:@a.Color;--app-tint:@a.Tint">
-                <a class="vk-hub-app-main" href="@(on ? Open(a.App) : "#")" target="@(on && !a.InWorkspace ? "_blank" : null)" aria-disabled="@(on ? null : "true")">
+                <a class="vk-hub-app-main" href="@(on ? (a.HasFiles ? New(a.App) : Open(a.App)) : "#")" target="@(on && !a.InWorkspace ? "_blank" : null)" aria-disabled="@(on ? null : "true")" data-new-app="@(on && a.HasFiles ? a.Key : null)" data-app-name="@a.Name" data-app-icon="@a.IconUrl" data-app-color="@a.Color" title="@(a.HasFiles ? $"New {a.Name} file" : $"Open {a.Name}")">
                     <span class="vk-hub-app-glow" aria-hidden="true"></span>
                     <span class="vk-hub-app-ic"><img src="@a.IconUrl" alt="" /></span>
                     <b>@a.Name</b>
@@ -116,8 +102,8 @@
                 <div class="vk-hub-app-foot">
                     @if (on)
                     {
-                        <a href="@Open(a.App)" target="@(a.InWorkspace ? null : "_blank")"><i class="fa fa-@(a.InWorkspace ? "arrow-right" : "external-link")" aria-hidden="true"></i> Open</a>
-                        <a href="@New(a.App)" target="@(a.InWorkspace ? null : "_blank")" class="vk-hub-app-new"><i class="fa fa-plus" aria-hidden="true"></i> New</a>
+                        <a href="@Open(a.App)" target="@(a.InWorkspace ? null : "_blank")" data-open-app="@(a.HasFiles ? a.Key : null)" title="@(a.HasFiles ? $"Open the {a.Kind.ToLowerInvariant()} file picked in the list, or your latest one" : $"Open {a.Name}")"><i class="fa fa-@(a.InWorkspace ? "arrow-right" : "external-link")" aria-hidden="true"></i> Open</a>
+                        <a href="@New(a.App)" target="@(a.InWorkspace ? null : "_blank")" class="vk-hub-app-new" data-new-app="@(a.HasFiles ? a.Key : null)" data-app-name="@a.Name" data-app-icon="@a.IconUrl" data-app-color="@a.Color"><i class="fa fa-plus" aria-hidden="true"></i> New</a>
                     }
                     else
                     {
@@ -126,6 +112,21 @@
                 </div>
             </article>
         }
+        @* fills the space left after the seven apps when they wrap onto a second row (only shown then) *@
+        <article class="vk-hub-cont vk-glass-card" aria-label="Pick up where you left off">
+            <div class="vk-hub-cont-head"><i class="fa fa-history" aria-hidden="true"></i><span><b>Pick up where you left off</b><small>Your latest files, one click away</small></span></div>
+            <div class="vk-hub-cont-list" id="hubContinue">
+                @foreach (var f in recent.Take(3))
+                {
+                    var fa = SuiteApps.For(f.App);
+                    <a class="vk-hub-cont-item" href="@Open(f.App, f.DocumentId)" target="_blank" style="--app:@fa.Color"><img src="@fa.IconUrl" alt="" /><span><b>@f.Title</b><small>@fa.Kind · @UserExtensions.Ago(f.ModifiedUtc)</small></span><i class="fa fa-external-link" aria-hidden="true"></i></a>
+                }
+                @if (recent.Count == 0)
+                {
+                    <p class="vk-hub-cont-empty">No files yet. Start one with <b>New</b> on any app, or press <kbd>Alt</kbd>+<kbd>Q</kbd> inside an app to find any command.</p>
+                }
+            </div>
+        </article>
     </section>
 
     @* ---- key figures ---- *@
@@ -152,6 +153,7 @@
             <vk-action-btn text="Rename" icon="i-cursor" cmd="fileRename" tone="amber" tooltip="Give the file a new name" />
             <vk-action-btn text="Star" icon="star-o" cmd="fileStar" tone="violet" tooltip="Keep the file close: starred files are easy to find" />
             <vk-action-btn text="Delete" icon="trash" cmd="fileDelete" tone="red" tooltip="Delete the file" />
+            <vk-action-btn text="Refresh" icon="refresh" cmd="fileRefresh" tone="teal" tooltip="Load the list again (new files from other tabs show up)" />
         </div>
     </section>
 
@@ -184,6 +186,13 @@
     <input type="hidden" name="documentId" id="renameId" />
     <modern-input id="renameTitle" name="title" label="File name" mandatory="true" max-length="200" label-font-size="13.5px"></modern-input>
     <p class="vk-group-note" id="renameNote"></p>
+</vk-dialog>
+
+@* ---- New file: the name first, then it opens ---- *@
+<vk-dialog id="newFileDialog" tip="The file opens in its own tab and shows up in your list straight away." title="New file" title-id="newFileTitle" subtitle="Give it a name now; you can change it later." icon="plus" ok-text="Create and open" ok-icon="external-link" ok-cmd="fileCreate" ok-id="newFileOk" cancel-text="Cancel" width="500px">
+    <input type="hidden" id="newFileApp" />
+    <div class="vk-newfile-app" id="newFileAppRow"></div>
+    <modern-input id="newFileName" name="title" label="File name" mandatory="true" max-length="200" label-font-size="13.5px" placeholder="For example: Sales plan 2027"></modern-input>
 </vk-dialog>
 
 @section Scripts {

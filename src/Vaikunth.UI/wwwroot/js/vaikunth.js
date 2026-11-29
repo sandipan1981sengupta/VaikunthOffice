@@ -23,7 +23,7 @@
         if (VK.onRibbonTab) VK.onRibbonTab(tab.getAttribute("data-tab"));
         ribbon.querySelectorAll(".vk-ribbon-tab").forEach(function (t) { t.classList.toggle("active", t === tab); });
         ribbon.querySelectorAll(".vk-ribbon-panel").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== tab.getAttribute("data-tab"); });
-        placeInk(ribbon);
+        placeInk(ribbon); VK.fitRibbon();
     });
     // the glowing pill that slides to the chosen tab
     function placeInk(ribbon) {
@@ -36,13 +36,23 @@
         ink.style.width = tab.offsetWidth + "px"; ink.style.height = tab.offsetHeight + "px";
         if (!ink.classList.contains("ready")) requestAnimationFrame(function () { ink.classList.add("ready"); });
     }
-    VK.placeInk = function () { document.querySelectorAll(".vk-ribbon").forEach(placeInk); };
+    VK.placeInk = function () { document.querySelectorAll(".vk-ribbon").forEach(placeInk); VK.fitRibbon(); };
+    // a narrow window: groups on the right drop the words beside their small buttons (icons and tooltips stay), one by one, until the tab fits
+    VK.fitRibbon = function () {
+        document.querySelectorAll(".vk-ribbon-panel:not([hidden])").forEach(function (panel) {
+            var groups = Array.prototype.slice.call(panel.querySelectorAll(".vk-ribbon-group"));
+            groups.forEach(function (g) { g.classList.remove("vk-rg-tight"); });
+            for (var i = groups.length - 1; i >= 0 && panel.scrollWidth > panel.clientWidth + 1; i--) groups[i].classList.add("vk-rg-tight");
+        });
+    };
     function watchInk() {
         document.querySelectorAll(".vk-ribbon").forEach(function (r) {
             placeInk(r);
             var strip = r.querySelector(".vk-ribbon-tabs");
             if (strip && window.MutationObserver) new MutationObserver(function (ms) { if (ms.some(function (m) { return !m.target.classList.contains("vk-ribbon-ink"); })) placeInk(r); }).observe(strip, { attributes: true, subtree: true, attributeFilter: ["hidden", "class"] });
         });
+        VK.fitRibbon();
+        window.addEventListener("load", function () { VK.fitRibbon(); });
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchInk); else watchInk();
     window.addEventListener("resize", function () { VK.placeInk(); });
@@ -112,12 +122,56 @@
     VK.closeDialog = function (d) {
         if (!d || !d.open || d.classList.contains("vk-closing")) return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { d.close(); return; }
-        d.classList.add("vk-closing");
+        d.style.animation = ""; d.classList.add("vk-closing");
         setTimeout(function () { d.classList.remove("vk-closing"); d.close(); }, 190);
     };
     document.addEventListener("cancel", function (e) {
         if (e.target.classList && e.target.classList.contains("vk-dialog")) { e.preventDefault(); VK.closeDialog(e.target); }
     }, true);
+
+    // ---- every window can be moved by its title band; it opens centred again next time ----
+    (function () {
+        var drag = null;
+        document.addEventListener("pointerdown", function (e) {
+            if (e.button !== 0 || window.matchMedia("(max-width: 640px)").matches) return;
+            var head = e.target.closest && e.target.closest(".vk-dialog .vk-dialog-head, .vk-dialog .vk-about-head");
+            if (!head || e.target.closest("button, a, input, select, textarea, label, [contenteditable]")) return;
+            var d = head.closest("dialog"); if (!d || !d.open) return;
+            var r = d.getBoundingClientRect();
+            d.style.animation = "none";        // the opening slide would fight the move
+            d.classList.add("vk-moved", "vk-dragging");
+            d.style.left = r.left + "px"; d.style.top = r.top + "px";
+            drag = { d: d, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, id: e.pointerId };
+            try { head.setPointerCapture(e.pointerId); } catch (x) { }
+            e.preventDefault();
+        });
+        document.addEventListener("pointermove", function (e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var vw = window.innerWidth, vh = window.innerHeight;
+            var x = Math.min(vw - 80, Math.max(80 - drag.w, e.clientX - drag.dx)), y = Math.min(vh - 60, Math.max(0, e.clientY - drag.dy));
+            drag.d.style.left = x + "px"; drag.d.style.top = y + "px";
+        });
+        function end() { if (!drag) return; drag.d.classList.remove("vk-dragging"); drag = null; }
+        document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+        // double-click the title band: back to the middle
+        document.addEventListener("dblclick", function (e) {
+            var head = e.target.closest && e.target.closest(".vk-dialog .vk-dialog-head, .vk-dialog .vk-about-head");
+            if (head && !e.target.closest("button, input, select, textarea")) reset(head.closest("dialog"));
+        });
+        function reset(d) { if (!d) return; d.classList.remove("vk-moved", "vk-dragging"); d.style.left = d.style.top = ""; d.style.animation = ""; }
+        document.addEventListener("close", function (e) { if (e.target.classList && e.target.classList.contains("vk-dialog")) reset(e.target); }, true);
+        // a window opens with the cursor in its first box (not on the ×), so you can type straight away
+        var show = HTMLDialogElement.prototype.showModal;
+        HTMLDialogElement.prototype.showModal = function () {
+            show.apply(this, arguments);
+            var d = this;
+            if (d.classList.contains("vk-dialog") && (!document.activeElement || document.activeElement.classList.contains("vk-dialog-x") || document.activeElement === d)) {
+                var f = d.querySelector(".vk-dialog-body input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([disabled]), .vk-dialog-body select:not([disabled]), .vk-dialog-body textarea:not([disabled])");
+                if (f && f.offsetParent !== null) f.focus({ preventScroll: true });
+                else if (document.activeElement && document.activeElement.classList.contains("vk-dialog-x")) document.activeElement.blur();
+            }
+        };
+    })();
 
     // ---- profile photo: crop to a square and shrink to 256 × 256 in the browser, so only a few KB is stored ----
     document.addEventListener("change", function (e) {
@@ -278,6 +332,25 @@
             })();
         });
     }
+
+    // ---- amounts in Indian words (Add-ins in all three editors) ----
+    var ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    var TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+    function two(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : ""); }
+    function three(n) { return (n >= 100 ? ONES[Math.floor(n / 100)] + " Hundred" + (n % 100 ? " " : "") : "") + (n % 100 ? two(n % 100) : ""); }
+    /** 1234567.5 → "Rupees Twelve Lakh Thirty Four Thousand Five Hundred Sixty Seven and Fifty Paise Only" (Indian grouping). */
+    VK.inWords = function (v) {
+        var neg = v < 0; v = Math.abs(v);
+        var rupees = Math.floor(v), paise = Math.round((v - rupees) * 100); if (paise === 100) { rupees++; paise = 0; }
+        var parts = [], crore = Math.floor(rupees / 10000000), rest = rupees % 10000000;
+        if (crore) parts.push((crore > 999 ? VK.inWords(crore).replace(/^Rupees |\s*Only$/g, "") : three(crore)) + " Crore");
+        var lakh = Math.floor(rest / 100000); rest %= 100000; if (lakh) parts.push(two(lakh) + " Lakh");
+        var th = Math.floor(rest / 1000); rest %= 1000; if (th) parts.push(two(th) + " Thousand");
+        if (rest) parts.push(three(rest));
+        var w = (neg ? "Minus " : "") + "Rupees " + (parts.length ? parts.join(" ") : "Zero");
+        if (paise) w += " and " + two(paise) + " Paise";
+        return w + " Only";
+    };
 
     // ---- saving (the three editors call VK.save(getContent)) ----
     VK.docId = null;

@@ -61,11 +61,11 @@ public static class BundleConfig
         ["admin.js"] = [UI + "js/admin.js"],
         // each editor: the shared editor styles + the app's own, and the app's script
         ["pages.css"] = [UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.AksharaPages/css/pages.css"],
-        ["pages.js"] = ["_content/Vaikunth.AksharaPages/js/pages.js", "_content/Vaikunth.AksharaPages/js/pages-insert.js", "_content/Vaikunth.AksharaPages/js/pages-review.js", "_content/Vaikunth.AksharaPages/js/pages-flow.js"],
+        ["pages.js"] = ["_content/Vaikunth.AksharaPages/js/pages.js", "_content/Vaikunth.AksharaPages/js/pages-insert.js", "_content/Vaikunth.AksharaPages/js/pages-review.js", "_content/Vaikunth.AksharaPages/js/pages-flow.js", "_content/Vaikunth.AksharaPages/js/pages-home.js"],
         ["workbook.css"] = [UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook.css"],
         ["workbook.js"] = ["_content/Vaikunth.HrishikeshaWorkbook/js/workbook-engine.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-cmds.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-more.js"],
         ["slides.css"] = [UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.VishwaroopaSlides/css/slides.css"],
-        ["slides.js"] = ["_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js"],
+        ["slides.js"] = ["_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-home.js"],
         ["reader.css"] = [UI + "css/editor.css", "_content/Vaikunth.ShashvataReader/css/reader.css"],
         // pdf.js's worker (pdf.worker.min.js) is started by pdf.js itself, so it stays a file of its own
         ["reader.js"] = ["_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js"],

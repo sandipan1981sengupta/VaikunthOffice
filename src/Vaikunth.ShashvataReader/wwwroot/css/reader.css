@@ -104,3 +104,15 @@
     .rd-view { overflow: visible; }
     .rd-page { box-shadow: none; break-after: page; }
 }
+
+/* side tabs: three equal tabs that always fit the panel, icon (with its count) over the label, the underline under the whole tab */
+.rd-side-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 6px 6px 0; }
+.rd-side-tabs button { min-width: 0; flex-direction: column; gap: 3px; padding: 8px 2px 9px; font-size: 11.5px; border-radius: 10px 10px 0 0; transition: background .15s, color .15s; }
+.rd-side-tabs button > i { position: relative; font-size: 14px; height: 16px; line-height: 16px; }
+.rd-side-tabs button { display: grid; grid-template-areas: "ic" "lb"; justify-items: center; }
+.rd-side-tabs button b { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 16px; height: 15px; padding: 0 4px; font-size: 10px; box-shadow: 0 0 0 2px #fff; }
+.rd-side-tabs button:hover { background: color-mix(in srgb, var(--app) 6%, transparent); }
+.rd-side-tabs button.on { background: color-mix(in srgb, var(--app) 8%, transparent); }
+.rd-side-tabs button.on b { background: var(--app); color: #fff; }
+.rd-side-tabs button.on::after { left: 0; right: 0; height: 3px; border-radius: 3px 3px 0 0; }
+html[data-theme=dark] .rd-side-tabs button b { box-shadow: 0 0 0 2px #1B1E3A; }

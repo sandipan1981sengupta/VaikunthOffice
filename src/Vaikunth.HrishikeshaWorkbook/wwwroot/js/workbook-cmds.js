@@ -973,23 +973,7 @@
     });
 
     // ------------------------------------------------------------ Add-ins: small built-in tools
-    var ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
-    var TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
-    function two(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : ""); }
-    function three(n) { return (n >= 100 ? ONES[Math.floor(n / 100)] + " Hundred" + (n % 100 ? " " : "") : "") + (n % 100 ? two(n % 100) : ""); }
-    /** 1234567.5 → "Rupees Twelve Lakh Thirty Four Thousand Five Hundred Sixty Seven and Fifty Paise Only" (Indian grouping). */
-    WB.inWords = function (v) {
-        var neg = v < 0; v = Math.abs(v);
-        var rupees = Math.floor(v), paise = Math.round((v - rupees) * 100); if (paise === 100) { rupees++; paise = 0; }
-        var parts = [], crore = Math.floor(rupees / 10000000), rest = rupees % 10000000;
-        if (crore) parts.push((crore > 999 ? WB.inWords(crore).replace(/^Rupees |\s*Only$/g, "") : three(crore)) + " Crore");
-        var lakh = Math.floor(rest / 100000); rest %= 100000; if (lakh) parts.push(two(lakh) + " Lakh");
-        var th = Math.floor(rest / 1000); rest %= 1000; if (th) parts.push(two(th) + " Thousand");
-        if (rest) parts.push(three(rest));
-        var w = (neg ? "Minus " : "") + "Rupees " + (parts.length ? parts.join(" ") : "Zero");
-        if (paise) w += " and " + two(paise) + " Paise";
-        return w + " Only";
-    };
+    WB.inWords = VK.inWords;   // shared with Pages and Slides (vaikunth.js)
     on("addins", function () { dlg("addinsDialog"); });
     on("addinRun", function (kind) {
         close("addinsDialog");

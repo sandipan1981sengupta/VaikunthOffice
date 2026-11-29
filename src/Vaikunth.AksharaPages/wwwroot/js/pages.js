@@ -380,13 +380,13 @@
             else if (kind === "gold") { b.style.border = "2px solid #E8B04B"; b.style.padding = "8px 12px"; b.style.borderRadius = "10px"; }
         });
     });
-    var STYLE = { p: ["P", ""], title: ["H1", "pg-title"], subtitle: ["P", "pg-subtitle"], h1: ["H1", ""], h2: ["H2", ""], h3: ["H3", ""], quote: ["BLOCKQUOTE", ""], note: ["P", "pg-note"], code: ["PRE", ""] };
+    var STYLE = { p: ["P", ""], nospace: ["P", "pg-nospace"], title: ["H1", "pg-title"], subtitle: ["P", "pg-subtitle"], h1: ["H1", ""], h2: ["H2", ""], h3: ["H3", ""], quote: ["BLOCKQUOTE", ""], iquote: ["BLOCKQUOTE", "pg-iquote"], listpara: ["P", "pg-listpara"], note: ["P", "pg-note"], code: ["PRE", ""] };
     VK.on("blockStyle", function (key) {
         var st = STYLE[key] || STYLE.p;
         PG.restore();
         document.execCommand("formatBlock", false, "<" + st[0] + ">");
         PG.blocks().forEach(function (b) {
-            b.classList.remove("pg-title", "pg-subtitle", "pg-note");
+            b.classList.remove("pg-title", "pg-subtitle", "pg-note", "pg-nospace", "pg-iquote", "pg-listpara");
             if (st[1]) b.classList.add(st[1]);
             if (!b.className) b.removeAttribute("class");
         });
@@ -774,7 +774,8 @@
             num("numIndR", Math.round(parseFloat(b.style.marginRight || 0) * 100) / 100 || 0);
             num("numSpB", Math.round(parseFloat(bs2.marginTop) * 0.75));
             num("numSpA", Math.round(parseFloat(bs2.marginBottom) * 0.75));
-            var key = b.classList.contains("pg-title") ? "title" : b.tagName.toLowerCase();
+            var key = b.classList.contains("pg-title") ? "title" : b.classList.contains("pg-subtitle") ? "subtitle" : b.classList.contains("pg-nospace") ? "nospace" : b.classList.contains("pg-iquote") ? "iquote" :
+                b.tagName === "BLOCKQUOTE" ? "quote" : b.tagName === "P" ? "p" : b.tagName.toLowerCase();
             document.querySelectorAll("#styleGallery .pg-style").forEach(function (g) { g.classList.toggle("on", g.getAttribute("data-arg") === key); });
         }
         if (PG.onCaret) PG.onCaret(el);

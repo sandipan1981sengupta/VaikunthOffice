@@ -108,18 +108,9 @@
 </vk-dialog>
 
 @* ---- one event, opened ---- *@
-<dialog id="eventView" class="vk-dialog vk-ev-view" style="width:min(520px, calc(100vw - 32px))">
-    <form method="dialog" class="vk-dialog-inner">
-        <div class="vk-ev-view-band" id="evvBand"></div>
-        <div class="vk-dialog-head">
-            <span class="vk-dialog-ic"><i class="fa fa-calendar-check-o"></i></span>
-            <div class="vk-dialog-titles"><h3 id="evvTitle"></h3><p class="vk-dialog-sub" id="evvWhen"></p></div>
-            <button class="vk-dialog-x" value="cancel" aria-label="Close"><i class="fa fa-times"></i></button>
-        </div>
-        <div class="vk-dialog-body" id="evvBody"></div>
-        <div class="vk-dialog-foot" id="evvFoot"></div>
-    </form>
-</dialog>
+<vk-dialog id="eventView" css-class="vk-ev-view" title="" icon="calendar-check-o" title-id="evvTitle" subtitle-id="evvWhen" body-id="evvBody" foot-id="evvFoot" band-id="evvBand" width="520px">
+    <vk-dialog-foot></vk-dialog-foot>
+</vk-dialog>
 
 <script type="application/json" id="daysCfg">@Html.Raw(JsonSerializer.Serialize(new
 {

@@ -316,6 +316,21 @@ Microsoft's), built from the `vk-ribbon-*` tag helpers, in light and dark.
   Linked cell, Note), Orientation (turned and stacked text, kept in .xlsx) and Add-ins (tidy spaces, case, amount in
   words in Indian rupees, random and serial numbers, formulas to values).
 - **All three editors**: the app bar box is "Tell me what you want to do" (Alt+Q): it finds any ribbon command by its words and runs it.
+  Each Home tab has an Add-ins group (Pages: amount in words, tidy spaces, curly quotes, empty paragraphs, filler text,
+  date, time, reading ease; Slides: agenda and thank-you slides, Title Case titles, tidy spaces, empty boxes, amount in
+  words, presenting time). A ribbon tab that is too wide for the window drops the words beside small buttons on its
+  right-hand groups (VK.fitRibbon).
+  Pages Home (pages-home.js): styles gallery with paragraph and word styles (No spacing, Intense quote, Strong, Emphasis,
+  references, Book title …), text effects, multilevel lists (1.1.1, 1.a.i, Article/Section, bullets) and sort A to Z.
+  Slides Home (slides-home.js): character spacing, text direction, columns, bullet and number styles, and
+  Convert to SmartArt (process, blocks, list, steps, cycle), all kept in the .pptx where PowerPoint supports them.
+- **Launcher file list**: delete, rename and star post with fetch and reload only the list (GET /files/list), never the
+  page. New (hero buttons and app cards) asks for the file name first (POST /{app}/editor/create), adds it to the list
+  and opens it in a new tab. A Refresh button reloads the list, and it also refreshes when you come back to the tab.
+  An app card's Open opens the file picked in the list when it belongs to that app, otherwise that app's newest file.
+- **Windows (all apps)**: every window is a vk-dialog tag helper (vk-dialog-foot for your own buttons, vk-dialog-hero
+  for the About heading). a tinted title band with a handle; drag it to move the window (double-click puts it back in the
+  middle), the cursor starts in the first box, roomier fields with custom drop-downs, and an Esc hint in the footer.
 - **Vishwaroopa Slides** (PowerPoint-style): File, Home, Insert, Draw, Design, Transitions, Animations, Slide Show, Review,
   View and Help, plus a Shape Format tab that appears when a shape is selected.
   - Slides: thumbnail rail with drag to reorder, sections, 8 layouts with placeholders, hide slide, speaker notes, outline,

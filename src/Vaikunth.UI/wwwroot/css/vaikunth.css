@@ -518,7 +518,7 @@ html body .vk-dialog::backdrop { background: rgba(20, 22, 52, .14); backdrop-fil
 .vk-about-head .vk-dialog-x { position: absolute; right: 14px; top: 14px; }
 .vk-about-head img { border-radius: 22px; box-shadow: 0 18px 34px -16px rgba(30, 32, 96, .55); }
 .vk-about-head .vk-about-title { margin: 8px 0 0; font-size: 22px; letter-spacing: .14em; }
-.vk-about-body { gap: 8px !important; }
+.vk-about-body { display: flex; flex-direction: column; gap: 8px; } .vk-about-dialog .vk-dialog-body { gap: 8px !important; }
 .vk-about-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 4px; }
 .vk-about-apps span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 14px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .8); text-align: center; }
 .vk-about-apps span.on { border-color: var(--vk-peacock); box-shadow: 0 0 0 3px rgba(20, 163, 160, .14); }
@@ -629,3 +629,213 @@ html[data-theme=dark] .vk-file-act, .vk-dark .vk-file-act { background: rgba(255
 html[data-theme=dark] .vk-file-act:hover, .vk-dark .vk-file-act:hover { background: rgba(255, 255, 255, .08); border-color: color-mix(in srgb, var(--app, #2B2F86) 60%, #fff); }
 html[data-theme=dark] .vk-file-act b, .vk-dark .vk-file-act b { color: #EEF0FF; }
 html[data-theme=dark] .vk-file-act small, .vk-dark .vk-file-act small { color: #9DA2C8; }
+
+/* =====================================================================
+   Windows, third edition (all apps): a tinted title band you can drag, a handle that shows it moves,
+   roomier fields with a soft focus glow, custom drop-downs, toggles in the app colour,
+   and a footer with a short keyboard hint. Dark mode follows.
+   ===================================================================== */
+html body .vk-dialog { border-radius: 24px; overflow: auto; overscroll-behavior: contain; }
+html body .vk-dialog.vk-moved { margin: 0; inset: auto; }
+.vk-dialog .vk-dialog-head, .vk-dialog .vk-about-head { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vk-dialog.vk-dragging { box-shadow: 0 0 0 1px rgba(20,22,52,.08), 0 60px 120px -30px rgba(20,22,52,.6), 0 18px 36px -14px rgba(20,22,52,.25) !important; transition: none; }
+.vk-dialog.vk-dragging .vk-dialog-head, .vk-dialog.vk-dragging .vk-about-head { cursor: grabbing; }
+.vk-dialog .vk-dialog-head {
+    padding: 22px 18px 18px 22px; border-bottom: 1px solid var(--pop-line);
+    background:
+        radial-gradient(160px 90px at 100% 0%, color-mix(in srgb, var(--app, #2B2F86) 16%, transparent), transparent 70%),
+        radial-gradient(220px 120px at 85% 120%, rgba(232, 176, 75, .14), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--app, #2B2F86) 7%, transparent), transparent);
+}
+/* the handle: a small pill at the top that says "you can move me" */
+.vk-dialog .vk-dialog-head::after, .vk-dialog .vk-about-head::after {
+    content: ""; position: absolute; left: 50%; top: 8px; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px;
+    background: color-mix(in srgb, var(--app, #2B2F86) 28%, transparent); opacity: .45; transition: opacity .2s, width .2s, margin .2s;
+}
+.vk-dialog .vk-dialog-head:hover::after, .vk-dialog .vk-about-head:hover::after, .vk-dialog.vk-dragging .vk-dialog-head::after { opacity: 1; width: 54px; margin-left: -27px; }
+.vk-dialog .vk-dialog-ic { width: 44px; height: 44px; border-radius: 14px; font-size: 18px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #2B2F86) 10%, transparent), 0 12px 22px -10px color-mix(in srgb, var(--app, #2B2F86) 90%, transparent), inset 0 1px 0 rgba(255,255,255,.35); }
+.vk-dialog-titles h3 { font-size: 17.5px; }
+.vk-dialog .vk-dialog-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--vk-text-2, #5F6383); line-height: 1.4; }
+.vk-dialog .vk-dialog-x, .vk-about-head .vk-dialog-x { width: 32px; height: 32px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(30,32,96,.08), 0 4px 10px -6px rgba(30,32,96,.4); cursor: pointer; }
+.vk-dialog .vk-dialog-body { padding: 20px 22px; gap: 14px; }
+/* fields */
+.vk-dialog .vk-field { gap: 6px; font-size: 12px; font-weight: 650; letter-spacing: .01em; color: var(--vk-text-2, #5F6383); }
+.vk-dialog .vk-field select, .vk-dialog .vk-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), .vk-dialog .vk-field textarea {
+    height: 40px; border-radius: 12px; border: 1px solid rgba(30,32,96,.13); background-color: #fff; padding: 0 12px; font-size: 13.5px; font-weight: 500;
+    box-shadow: 0 1px 2px rgba(30,32,96,.05); transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.vk-dialog .vk-field textarea { height: 96px; padding: 10px 12px; line-height: 1.45; }
+.vk-dialog .vk-field select:hover, .vk-dialog .vk-field input:hover, .vk-dialog .vk-field textarea:hover { border-color: color-mix(in srgb, var(--app, #2B2F86) 35%, rgba(30,32,96,.13)); }
+.vk-dialog select:focus, .vk-dialog input:focus, .vk-dialog textarea:focus { outline: none; border-color: var(--app, #4F55C8) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #4F55C8) 16%, transparent) !important; }
+.vk-dialog .vk-field select, .vk-dialog select.vk-dlg-select {
+    appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%236B6F8C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+}
+.vk-dialog input[type=checkbox], .vk-dialog input[type=radio], .vk-dialog input[type=range] { accent-color: var(--app, #2B2F86); }
+.vk-dialog .vk-checks label { display: inline-flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--app, #2B2F86) 5%, #fff); border: 1px solid color-mix(in srgb, var(--app, #2B2F86) 12%, transparent); font-size: 13px; color: var(--vk-ink, #1F2238); cursor: pointer; transition: background .15s, border-color .15s; }
+.vk-dialog .vk-checks label:hover { background: color-mix(in srgb, var(--app, #2B2F86) 9%, #fff); border-color: color-mix(in srgb, var(--app, #2B2F86) 25%, transparent); }
+.vk-dialog .vk-checks input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
+/* footer */
+.vk-dialog .vk-dialog-foot { gap: 10px; padding: 14px 18px 16px 22px; }
+.vk-dialog-hint { margin-right: auto; font-size: 11.5px; color: var(--vk-text-2, #7A7E99); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.vk-dialog-hint kbd { font: 600 10.5px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; background: #fff; border: 1px solid rgba(30,32,96,.14); box-shadow: 0 1px 0 rgba(30,32,96,.12); color: var(--vk-ink, #1F2238); }
+.vk-dialog .vk-dialog-foot .vk-btn { height: 40px; border-radius: 12px; padding: 0 18px; font-size: 13.5px; }
+.vk-dialog .vk-dialog-foot .vk-btn-light { background: #fff; border-color: rgba(30,32,96,.12); box-shadow: 0 1px 2px rgba(30,32,96,.06); }
+.vk-dialog .vk-dialog-foot .vk-btn-light:hover { background: color-mix(in srgb, var(--app, #2B2F86) 6%, #fff); border-color: color-mix(in srgb, var(--app, #2B2F86) 25%, transparent); }
+.vk-dialog .vk-dialog-foot .vk-btn-primary { min-width: 96px; background: linear-gradient(135deg, var(--app, #2B2F86), color-mix(in srgb, var(--app, #2B2F86) 72%, #000)); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--app, #2B2F86) 95%, transparent), inset 0 1px 0 rgba(255,255,255,.22); }
+.vk-dialog .vk-dialog-foot .vk-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--app, #2B2F86) 95%, transparent), inset 0 1px 0 rgba(255,255,255,.22); }
+@media (max-width: 640px) { .vk-dialog-hint { display: none; } .vk-dialog .vk-dialog-head, .vk-dialog .vk-about-head { cursor: default; } }
+/* dark */
+html[data-theme=dark] .vk-dialog .vk-dialog-head, .vk-dark .vk-dialog .vk-dialog-head { background: radial-gradient(160px 90px at 100% 0%, color-mix(in srgb, var(--app, #2B2F86) 30%, transparent), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.04), transparent); }
+html[data-theme=dark] .vk-dialog .vk-dialog-head::after, .vk-dark .vk-dialog .vk-dialog-head::after { background: rgba(255,255,255,.3); }
+html[data-theme=dark] .vk-dialog .vk-dialog-x, .vk-dark .vk-dialog .vk-dialog-x { box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+html[data-theme=dark] .vk-dialog .vk-field select, html[data-theme=dark] .vk-dialog .vk-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), html[data-theme=dark] .vk-dialog .vk-field textarea,
+.vk-dark .vk-dialog .vk-field select, .vk-dark .vk-dialog .vk-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), .vk-dark .vk-dialog .vk-field textarea { background-color: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); color: #E8E9F6; box-shadow: none; }
+html[data-theme=dark] .vk-dialog .vk-field select, .vk-dark .vk-dialog .vk-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23AEB2D0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; }
+html[data-theme=dark] .vk-dialog select option, .vk-dark .vk-dialog select option { background: #1E2036; color: #E8E9F6; }
+html[data-theme=dark] .vk-dialog .vk-field, .vk-dark .vk-dialog .vk-field { color: #AEB2D0; }
+html[data-theme=dark] .vk-dialog .vk-checks label, .vk-dark .vk-dialog .vk-checks label { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); color: #E8E9F6; }
+html[data-theme=dark] .vk-dialog .vk-checks label:hover, .vk-dark .vk-dialog .vk-checks label:hover { background: rgba(255,255,255,.07); }
+html[data-theme=dark] .vk-dialog-hint, .vk-dark .vk-dialog-hint { color: #9AA0C0; }
+html[data-theme=dark] .vk-dialog-hint kbd, .vk-dark .vk-dialog-hint kbd { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); box-shadow: none; color: #E8E9F6; }
+html[data-theme=dark] .vk-dialog .vk-dialog-foot .vk-btn-light, .vk-dark .vk-dialog .vk-dialog-foot .vk-btn-light { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #E8E9F6; box-shadow: none; }
+html[data-theme=dark] .vk-dialog .vk-dialog-foot .vk-btn-light:hover, .vk-dark .vk-dialog .vk-dialog-foot .vk-btn-light:hover { background: rgba(255,255,255,.1); }
+
+/* ---------- windows: the page behind stays sharp; only the window is frosted glass, like the sign-in card ---------- */
+html body .vk-dialog::backdrop { background: rgba(20, 22, 52, .12); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html body .vk-dialog {
+    --pop-foot: rgba(255, 255, 255, .28); --pop-line: rgba(30, 32, 96, .08);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .5) 55%, rgba(255, 255, 255, .64) 100%);
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 40px 90px -30px rgba(30, 32, 96, .45), 0 0 0 1px rgba(20, 22, 52, .05); }
+html[data-theme=dark] body .vk-dialog::backdrop, .vk-dark .vk-dialog::backdrop { background: rgba(0, 0, 0, .28); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme=dark] body .vk-dialog, .vk-dark .vk-dialog {
+    --pop-foot: rgba(255, 255, 255, .03); --pop-line: rgba(255, 255, 255, .08);
+    background: linear-gradient(150deg, rgba(40, 43, 80, .72) 0%, rgba(24, 26, 50, .6) 55%, rgba(34, 37, 70, .7) 100%);
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 40px 90px -28px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .3); }
+
+/* =====================================================================
+   Windows, fourth edition: the split glass window (user's pick "B").
+   A panel in the app's colour on the left (icon, app name, a tip and a big faint icon of the window),
+   the form on the right, all on subtle frosted glass with three soft orbs of the suite colours behind it.
+   The <dialog> itself is only a frame: the glass is the form inside, so the orbs show through it.
+   ===================================================================== */
+html body .vk-dialog.vk-split { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; max-height: none; border-radius: 26px; padding: 0; }
+.vk-dialog.vk-split > .vk-dialog-inner {
+    position: relative; z-index: 1; display: grid; grid-template-columns: 210px minmax(0, 1fr); border-radius: 26px; overflow: hidden;
+    max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .62) 55%, rgba(255, 255, 255, .72) 100%);
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 50px 100px -30px rgba(30, 32, 96, .5), 0 0 0 1px rgba(20, 22, 52, .05); }
+.vk-dialog.vk-split.vk-dragging { box-shadow: none !important; }
+.vk-dialog.vk-split.vk-dragging > .vk-dialog-inner { box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 64px 120px -30px rgba(20, 22, 52, .6), 0 0 0 1px rgba(20, 22, 52, .08); }
+
+/* soft orbs behind the glass */
+.vk-dlg-orb { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; opacity: .55; filter: blur(1px) saturate(.9); }
+.vk-dlg-orb1 { width: 150px; height: 150px; left: -48px; top: -42px; background: radial-gradient(circle at 35% 30%, #A5ABF5 0%, #2B2F86 60%, #1E2060 100%); }
+.vk-dlg-orb2 { width: 170px; height: 170px; right: -54px; bottom: -50px; background: radial-gradient(circle at 35% 30%, #FAD3B8 0%, #E8956A 50%, #C24A1C 100%); }
+.vk-dlg-orb3 { width: 84px; height: 84px; right: 22%; top: -30px; background: radial-gradient(circle at 35% 30%, #fff 0%, color-mix(in srgb, var(--app, #22A37A) 70%, #fff) 30%, var(--app, #22A37A) 75%); }
+
+/* the coloured panel */
+.vk-dlg-side { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px 20px; color: #fff; min-height: 0;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--app, #2B2F86) 82%, #fff) 0%, var(--app, #2B2F86) 50%, color-mix(in srgb, var(--app, #2B2F86) 72%, #000) 100%); }
+.vk-dlg-side::before { content: ""; position: absolute; inset: 0; opacity: .16; pointer-events: none;
+    background-image: linear-gradient(rgba(255, 255, 255, .8) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .8) 1px, transparent 1px); background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%); }
+.vk-dlg-side::after { content: ""; position: absolute; left: -40px; top: -60px; width: 220px; height: 180px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 255, 255, .28), transparent); }
+.vk-dlg-side > * { position: relative; z-index: 1; }
+.vk-dlg-side-ic { width: 54px; height: 54px; border-radius: 17px; display: grid; place-items: center; background: rgba(255, 255, 255, .96); box-shadow: 0 14px 26px -12px rgba(0, 0, 0, .55), 0 0 0 5px rgba(255, 255, 255, .14); }
+.vk-dlg-side-ic img { width: 38px; height: 38px; }
+.vk-dlg-side-eb { margin-top: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .78; }
+.vk-dlg-side-name { font-size: 17.5px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+.vk-dlg-side-mark { position: absolute !important; z-index: 0 !important; right: -18px; bottom: 58px; font-size: 120px; opacity: .1; transform: rotate(-12deg); }
+.vk-dlg-side-tip { margin-top: auto; font-size: 12px; line-height: 1.5; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .2); backdrop-filter: blur(6px); }
+.vk-dlg-side-tip kbd { font: 700 10.5px Inter, system-ui, sans-serif; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .3); color: #fff; }
+
+/* the form column */
+.vk-dlg-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.vk-dialog.vk-split .vk-dlg-main > .vk-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 24px 18px; }
+.vk-dialog.vk-split .vk-dialog-head { background: none; border-bottom: 0; padding: 24px 18px 14px 24px; }
+.vk-dialog.vk-split .vk-dialog-head::before { display: none; }
+.vk-dialog.vk-split .vk-dialog-head > .vk-dialog-ic { display: none; }
+.vk-dialog.vk-split .vk-dialog-titles h3 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.vk-dialog.vk-split .vk-dialog-sub { font-size: 13px; }
+.vk-dialog.vk-split .vk-dialog-foot { background: none; border-top: 0; padding: 6px 24px 22px; }
+.vk-dialog.vk-split .vk-dialog-foot > .vk-dialog-hint { visibility: hidden; }
+.vk-dialog.vk-split .vk-dialog-foot .vk-btn { height: 42px; border-radius: 13px; padding: 0 18px; }
+.vk-dialog.vk-split .vk-dialog-foot .vk-btn-light { background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .85); }
+.vk-dialog.vk-split .vk-dialog-foot .vk-btn-primary { background: linear-gradient(135deg, var(--app, #2B2F86), color-mix(in srgb, var(--app, #2B2F86) 72%, #14A3A0)); border-color: transparent; color: #fff;
+    box-shadow: 0 12px 24px -12px var(--app, #2B2F86), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.vk-dialog.vk-split .vk-dialog-foot .vk-btn-danger { border-radius: 13px; }
+/* fields: white on the glass, with a soft ring in the app colour when typing */
+.vk-dialog.vk-split .vk-dialog-body input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):focus,
+.vk-dialog.vk-split .vk-dialog-body select:focus, .vk-dialog.vk-split .vk-dialog-body textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #2B2F86) 14%, transparent); }
+.vk-dialog.vk-split .vk-ev-view-band { position: absolute; left: 0; right: 0; top: 0; height: 4px; z-index: 2; }
+
+/* dark */
+html[data-theme=dark] .vk-dialog.vk-split > .vk-dialog-inner, .vk-dark .vk-dialog.vk-split > .vk-dialog-inner {
+    background: linear-gradient(150deg, rgba(44, 47, 88, .78) 0%, rgba(28, 30, 58, .66) 55%, rgba(40, 43, 80, .74) 100%);
+    border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 50px 100px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .3); }
+html[data-theme=dark] .vk-dlg-orb, .vk-dark .vk-dlg-orb { opacity: .42; }
+html[data-theme=dark] .vk-dlg-side, .vk-dark .vk-dlg-side { background: linear-gradient(160deg, color-mix(in srgb, var(--app, #2B2F86) 85%, #fff) 0%, var(--app, #2B2F86) 45%, color-mix(in srgb, var(--app, #2B2F86) 55%, #000) 100%); }
+html[data-theme=dark] .vk-dialog.vk-split .vk-dialog-foot .vk-btn-light { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); color: #E8E9F6; }
+
+/* small screens: the panel becomes a strip on top, the window a bottom sheet */
+@media (max-width: 640px) {
+    .vk-dialog.vk-split > .vk-dialog-inner { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); border-radius: 24px 24px 0 0; max-height: 92dvh; }
+    .vk-dlg-side { flex-direction: row; align-items: center; gap: 12px; padding: 12px 18px; }
+    .vk-dlg-side-ic { width: 40px; height: 40px; border-radius: 13px; } .vk-dlg-side-ic img { width: 28px; height: 28px; }
+    .vk-dlg-side-eb, .vk-dlg-side-tip, .vk-dlg-side-mark, .vk-dlg-orb { display: none; }
+    .vk-dlg-side-name { font-size: 15px; }
+}
+
+/* ---------- the person's menu (and the log-out item): the same subtle glass ---------- */
+.vk-menu-pop {
+    background: linear-gradient(150deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .64) 55%, rgba(255, 255, 255, .76) 100%),
+        radial-gradient(200px 140px at 100% 0%, color-mix(in srgb, var(--app, #2B2F86) 14%, transparent), transparent 70%);
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .85); border-radius: 18px;
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 30px 70px -24px rgba(30, 32, 96, .45), 0 0 0 1px rgba(20, 22, 52, .05); }
+html[data-theme=dark] .vk-menu-pop, .vk-dark .vk-menu-pop {
+    background: linear-gradient(150deg, rgba(44, 47, 88, .82) 0%, rgba(28, 30, 58, .7) 55%, rgba(40, 43, 80, .78) 100%);
+    border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 30px 70px -24px rgba(0, 0, 0, .8); }
+
+/* ---------- message boxes (Delete? / Are you sure?): glass too, page behind stays sharp ---------- */
+.mb-overlay { --mb-backdrop: rgba(20, 22, 52, .14); backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-theme=dark] .mb-overlay { --mb-backdrop: rgba(0, 0, 0, .3); }
+.mb-dialog { background: linear-gradient(150deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .62) 55%, rgba(255, 255, 255, .72) 100%) !important;
+    backdrop-filter: blur(30px) saturate(180%) !important; -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, .8) !important; border-radius: 24px !important;
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 50px 100px -30px rgba(30, 32, 96, .5) !important; }
+.mb-body { background: transparent !important; }
+.mb-footer { background: rgba(255, 255, 255, .3) !important; border-top: 1px solid rgba(30, 32, 96, .07) !important; }
+.mb-header { border-radius: 16px; }
+html[data-theme=dark] .mb-dialog { background: linear-gradient(150deg, rgba(44, 47, 88, .82) 0%, rgba(28, 30, 58, .7) 55%, rgba(40, 43, 80, .78) 100%) !important; border-color: rgba(255, 255, 255, .12) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 50px 100px -30px rgba(0, 0, 0, .8) !important; }
+html[data-theme=dark] .mb-footer { background: rgba(255, 255, 255, .03) !important; border-top-color: rgba(255, 255, 255, .08) !important; }
+.vk-dialog.vk-split .vk-newfile-app { display: none; }
+
+/* ---------- sign-in (user, 2026-11-29): no coloured border round the glass card; email and password boxes rounder ---------- */
+.vk-window-glow::before { display: none !important; animation: none !important; }
+.vk-auth-body .vk-window.glass { border: 1px solid rgba(255, 255, 255, .75); }
+html[data-theme=dark] .vk-auth-body .vk-window.glass { border-color: rgba(255, 255, 255, .14); }
+.vk-auth-body .vk-window .vk-input { border-radius: 20px; }
+
+/* About: the seven apps as 4 + 3, the short row centred, every card the same size */
+.vk-about-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.vk-about-apps span { flex: 0 0 calc((100% - 30px) / 4); box-sizing: border-box; height: 120px; justify-content: center; text-align: center; padding: 14px 8px; }
+@media (max-width: 560px) { .vk-about-apps span { flex-basis: calc((100% - 10px) / 2); } }
+/* the opening animation must not stay applied once it ends: a held opacity/transform animation makes the window a
+   "backdrop root", and then the glass inside it can no longer blur the page behind */
+html body .vk-dialog[open]:not(.vk-closing) { animation-fill-mode: backwards; }
+
+/* (user, 2026-11-29) no orbs behind the windows; short windows get a little more height so they look balanced */
+.vk-dlg-orb { display: none !important; }
+.vk-dialog.vk-split > .vk-dialog-inner { min-height: min(400px, calc(100dvh - 40px)); }
+.vk-dialog.vk-split .vk-dlg-main { justify-content: space-between; }
+.vk-dialog.vk-split .vk-dlg-main > .vk-dialog-body { flex: 0 1 auto; }
+@media (max-width: 640px) { .vk-dialog.vk-split > .vk-dialog-inner { min-height: 0; } }

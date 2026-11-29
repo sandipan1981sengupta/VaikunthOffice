@@ -616,3 +616,56 @@ html.vk-busy .vk-admin-ws > *, .vk-panel-swapped .vk-admin-ws > * { animation: n
 .vk-rail-item { position: relative; }
 .vk-rail-count { position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 18px; color: #fff; background: #E5484D; box-shadow: 0 0 0 2px var(--ws-card, #fff); }
 
+.vk-abtn.tone-teal { --t: #0E7C7A; --tb: rgba(20, 163, 160, .12); }
+.vk-hub-filebar[data-state=empty] .vk-hub-filebar-btns .vk-abtn[data-cmd="fileRefresh"] { opacity: 1; }
+.vk-abtn[data-cmd="fileRefresh"].spin i { animation: vkRefreshSpin .7s linear infinite; }
+@keyframes vkRefreshSpin { to { transform: rotate(360deg); } }
+/* New file window: which app it opens in */
+.vk-newfile-app { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--app, #2B2F86) 7%, #fff); border: 1px solid color-mix(in srgb, var(--app, #2B2F86) 16%, transparent); }
+.vk-newfile-app img { width: 34px; height: 34px; border-radius: 9px; }
+.vk-newfile-app b { display: block; font-size: 14px; color: var(--vk-ink, #1F2238); } .vk-newfile-app small { color: var(--vk-text-2, #6B6F8C); font-size: 12px; }
+html[data-theme=dark] .vk-newfile-app, .vk-dark .vk-newfile-app { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
+html[data-theme=dark] .vk-newfile-app b, .vk-dark .vk-newfile-app b { color: #E8E9F6; }
+
+
+/* ---------- "Pick up where you left off": fills the empty space after the 7 apps when they wrap ---------- */
+.vk-hub-cont { display: none; flex-direction: column; padding: 18px 18px 14px; gap: 10px; position: relative; overflow: hidden; }
+.vk-hub-cont::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #2B2F86, #14A3A0, #E8B04B); }
+@media (max-width: 1500px) { .vk-hub-cont { display: flex; grid-column: span 1; } }
+@media (max-width: 1100px) { .vk-hub-cont { grid-column: span 2; } }
+@media (max-width: 760px) { .vk-hub-cont { grid-column: span 1; } }
+.vk-hub-cont-head { display: flex; align-items: center; gap: 10px; }
+.vk-hub-cont-head > i { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #2B2F86, #14A3A0); flex: none; }
+.vk-hub-cont-head b { display: block; font-size: 14.5px; color: var(--vk-ink); } .vk-hub-cont-head small { font-size: 12px; color: var(--vk-text-2); }
+.vk-hub-cont-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.vk-hub-cont-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; text-decoration: none; color: inherit; background: rgba(255,255,255,.6); border: 1px solid var(--ws-edge); transition: border-color .15s, transform .15s, background .15s; min-width: 0; }
+.vk-hub-cont-item:hover { border-color: color-mix(in srgb, var(--app) 45%, transparent); background: #fff; transform: translateX(2px); }
+.vk-hub-cont-item img { width: 28px; height: 28px; flex: none; }
+.vk-hub-cont-item span { min-width: 0; flex: 1; } .vk-hub-cont-item b { display: block; font-size: 13px; color: var(--vk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vk-hub-cont-item small { font-size: 11.5px; color: var(--vk-text-2); }
+.vk-hub-cont-item > i { color: var(--app); font-size: 13px; }
+.vk-hub-cont-empty { font-size: 12.5px; color: var(--vk-text-2); line-height: 1.5; }
+.vk-hub-cont-empty kbd { font: 600 11px Inter, system-ui, sans-serif; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--ws-edge); background: #fff; }
+html[data-theme=dark] .vk-hub-cont-item { background: rgba(255,255,255,.04); } html[data-theme=dark] .vk-hub-cont-item:hover { background: rgba(255,255,255,.08); }
+html[data-theme=dark] .vk-hub-cont-empty kbd { background: rgba(255,255,255,.06); }
+
+/* ---------- app tiles: the border light is cut out without mask-composite (xor/exclude), which some
+   graphics cards draw with thin stray lines across the card. Four edge strips + four corner arcs instead. ---------- */
+.vk-hub-app::after { padding: 0; --r: 22px; --w: 2px;
+    -webkit-mask: none; mask: none;
+    -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+        radial-gradient(circle at 100% 100%, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 0 100%, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 100% 0, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 0 0, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px));
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+        radial-gradient(circle at 100% 100%, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 0 100%, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 100% 0, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px)),
+        radial-gradient(circle at 0 0, transparent calc(var(--r) - var(--w)), #000 calc(var(--r) - var(--w) + .5px));
+    -webkit-mask-size: calc(100% - 2 * var(--r)) var(--w), calc(100% - 2 * var(--r)) var(--w), var(--w) calc(100% - 2 * var(--r)), var(--w) calc(100% - 2 * var(--r)), var(--r) var(--r), var(--r) var(--r), var(--r) var(--r), var(--r) var(--r);
+    mask-size: calc(100% - 2 * var(--r)) var(--w), calc(100% - 2 * var(--r)) var(--w), var(--w) calc(100% - 2 * var(--r)), var(--w) calc(100% - 2 * var(--r)), var(--r) var(--r), var(--r) var(--r), var(--r) var(--r), var(--r) var(--r);
+    -webkit-mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%, 0 0, 100% 0, 0 100%, 100% 100%;
+    mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%, 0 0, 100% 0, 0 100%, 100% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-composite: source-over; mask-composite: add; }

@@ -371,3 +371,11 @@ body.sl-focus .vk-appbar, body.sl-focus .vk-ribbon { display: none; }
 @media (max-width: 900px) { .sl-rail { width: 130px; } .sl-side { width: 240px; } .sl-outline { width: 220px; } }
 .vk-ribbon-tab[data-tab="shape-format"]::before { left: 50%; right: auto; width: 5px; height: 5px; top: 1px; border-radius: 50%; transform: translateX(-50%); background: color-mix(in srgb, var(--app) 70%, #E8B04B); }
 .vk-ribbon-tab[data-tab="shape-format"].active { color: #fff; }
+
+/* ---- Home: bullet and number styles ---- */
+.sl-box.bl-disc ul { list-style-type: disc; } .sl-box.bl-circle ul { list-style-type: circle; } .sl-box.bl-square ul { list-style-type: square; }
+.sl-box.bl-check ul { list-style-type: "✓  "; } .sl-box.bl-arrow ul { list-style-type: "➤  "; } .sl-box.bl-star ul { list-style-type: "✦  "; } .sl-box.bl-dash ul { list-style-type: "–  "; }
+.sl-box.bl-check li::marker, .sl-box.bl-arrow li::marker, .sl-box.bl-star li::marker { color: var(--acc); }
+.sl-box.nl-decimal ol { list-style-type: decimal; } .sl-box.nl-lower-alpha ol { list-style-type: lower-alpha; } .sl-box.nl-upper-alpha ol { list-style-type: upper-alpha; }
+.sl-box.nl-lower-roman ol { list-style-type: lower-roman; } .sl-box.nl-upper-roman ol { list-style-type: upper-roman; } .sl-box.nl-devanagari ol { list-style-type: devanagari; }
+.sl-txt ol, .sl-txt ul { padding-left: 1.35em; }

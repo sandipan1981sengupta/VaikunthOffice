@@ -94,6 +94,16 @@ public sealed class HomeController : Controller
         return Json(new { ok = error is null, message = error ?? ok, url = "/" });
     }
 
+    /// <summary>The Recent files rows and figures as JSON, so the launcher can refresh its list without reloading.</summary>
+    [HttpGet("files/list")]
+    public async Task<IActionResult> ListFiles()
+    {
+        if (User.IsSuperAdmin()) return Json(new { rows = Array.Empty<object>() });
+        var recent = await _documents.RecentAsync(User.TenantId(), User.UserId(), null, 60);
+        var (today, week, count, starred) = LauncherFiles.Figures(recent);
+        return Json(new { rows = LauncherFiles.Rows(recent), today, week, count, starred });
+    }
+
     /// <summary>Rename a file from Recent files (the content stays as it is).</summary>
     [HttpPost("files/rename"), ValidateAntiForgeryToken]
     public async Task<IActionResult> RenameFile(Guid documentId, string? title)
@@ -176,6 +186,19 @@ public abstract class EditorControllerBase : Controller
             doc = await Documents.GetAsync(tenant, User.UserId(), latest.DocumentId);
         if (doc is null) return RedirectToAction(nameof(New));
         return View("Index", doc);
+    }
+
+    /// <summary>A new file with the name the person typed (the launcher asks for it first). Answers {ok, id, url}.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public virtual async Task<IActionResult> Create(string? title)
+    {
+        var name = (title ?? "").Trim();
+        if (name.Length == 0) return Json(new { ok = false, error = "Type a name for the file." });
+        if (name.Length > 200) return Json(new { ok = false, error = "Keep the name under 200 characters." });
+        var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = name, Content = BlankContent() });
+        return result.Succeeded
+            ? Json(new { ok = true, id = result.Id, url = CurrentApp.EditorUrl(Current.Info.App, result.Id) })
+            : Json(new { ok = false, error = result.Error });
     }
 
     public virtual async Task<IActionResult> New()

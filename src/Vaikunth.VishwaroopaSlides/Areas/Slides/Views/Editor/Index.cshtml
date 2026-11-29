@@ -85,6 +85,14 @@
                     <vk-ribbon-btn cmd="underline" icon="underline" tooltip="Underline (Ctrl+U)" toggle="true" />
                     <vk-ribbon-btn cmd="strikeThrough" icon="strikethrough" tooltip="Strikethrough" toggle="true" />
                     <vk-ribbon-btn cmd="textShadow" icon="clone" tooltip="Text shadow" toggle="true" />
+                    <vk-ribbon-menu icon="arrows-h" tooltip="Character spacing">
+                        <vk-ribbon-menu-head text="Character spacing" />
+                        <vk-ribbon-item cmd="charSpacing" arg="-2" text="Very tight" preview="letter-spacing:-1.5px" />
+                        <vk-ribbon-item cmd="charSpacing" arg="-1" text="Tight" preview="letter-spacing:-.7px" />
+                        <vk-ribbon-item cmd="charSpacing" arg="0" text="Normal" />
+                        <vk-ribbon-item cmd="charSpacing" arg="3" text="Loose" preview="letter-spacing:2px" />
+                        <vk-ribbon-item cmd="charSpacing" arg="6" text="Very loose" preview="letter-spacing:4px" />
+                    </vk-ribbon-menu>
                     <vk-ribbon-menu icon="text-width" tooltip="Change case">
                         <vk-ribbon-item cmd="changeCase" arg="sentence" icon="font" text="Sentence case." />
                         <vk-ribbon-item cmd="changeCase" arg="lower" icon="font" text="lowercase" />
@@ -107,8 +115,25 @@
         <vk-ribbon-group label="Paragraph">
             <div class="vk-rows">
                 <div class="vk-row">
-                    <vk-ribbon-btn cmd="insertUnorderedList" icon="list-ul" tooltip="Bullets" toggle="true" />
-                    <vk-ribbon-btn cmd="insertOrderedList" icon="list-ol" tooltip="Numbering" toggle="true" />
+                    <vk-ribbon-menu cmd="insertUnorderedList" icon="list-ul" tooltip="Bullets" toggle="true">
+                        <vk-ribbon-menu-head text="Bullet style" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="disc" text="●  Filled circle" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="circle" text="○  Hollow circle" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="square" text="■  Square" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="check" text="✓  Tick" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="arrow" text="➤  Arrow" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="star" text="✦  Star" />
+                        <vk-ribbon-item cmd="bulletStyle" arg="dash" text="–  Dash" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu cmd="insertOrderedList" icon="list-ol" tooltip="Numbering" toggle="true">
+                        <vk-ribbon-menu-head text="Number style" />
+                        <vk-ribbon-item cmd="numStyle" arg="decimal" text="1.  2.  3." />
+                        <vk-ribbon-item cmd="numStyle" arg="lower-alpha" text="a.  b.  c." />
+                        <vk-ribbon-item cmd="numStyle" arg="upper-alpha" text="A.  B.  C." />
+                        <vk-ribbon-item cmd="numStyle" arg="lower-roman" text="i.  ii.  iii." />
+                        <vk-ribbon-item cmd="numStyle" arg="upper-roman" text="I.  II.  III." />
+                        <vk-ribbon-item cmd="numStyle" arg="devanagari" text="१.  २.  ३." />
+                    </vk-ribbon-menu>
                     <vk-ribbon-btn cmd="outdent" icon="outdent" tooltip="Less indent (Shift+Tab)" />
                     <vk-ribbon-btn cmd="indent" icon="indent" tooltip="More indent (Tab)" />
                     <vk-ribbon-menu icon="text-height" tooltip="Line spacing">
@@ -118,6 +143,12 @@
                         <vk-ribbon-item cmd="lineSpacing" arg="1.5" text="1.5" />
                         <vk-ribbon-item cmd="lineSpacing" arg="2" text="2.0" />
                         <vk-ribbon-item cmd="lineSpacing" arg="2.5" text="2.5" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="columns" tooltip="Columns">
+                        <vk-ribbon-menu-head text="Columns" />
+                        <vk-ribbon-item cmd="textCols" arg="1" icon="square-o" text="One column" />
+                        <vk-ribbon-item cmd="textCols" arg="2" icon="columns" text="Two columns" />
+                        <vk-ribbon-item cmd="textCols" arg="3" icon="th-large" text="Three columns" />
                     </vk-ribbon-menu>
                 </div>
                 <div class="vk-row">
@@ -129,6 +160,21 @@
                         <vk-ribbon-item cmd="valign" arg="top" icon="long-arrow-up" text="Top" />
                         <vk-ribbon-item cmd="valign" arg="middle" icon="arrows-v" text="Middle" />
                         <vk-ribbon-item cmd="valign" arg="bottom" icon="long-arrow-down" text="Bottom" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="text-height" tooltip="Text direction">
+                        <vk-ribbon-menu-head text="Text direction" />
+                        <vk-ribbon-item cmd="textDir" arg="horz" icon="long-arrow-right" text="Horizontal" />
+                        <vk-ribbon-item cmd="textDir" arg="rot90" icon="long-arrow-down" text="Turn all text 90°" />
+                        <vk-ribbon-item cmd="textDir" arg="rot270" icon="long-arrow-up" text="Turn all text 270°" />
+                        <vk-ribbon-item cmd="textDir" arg="stacked" icon="sort-amount-desc" text="Stacked letters" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="sitemap" tooltip="Convert to SmartArt: each line becomes a shape">
+                        <vk-ribbon-menu-head text="Convert to SmartArt" />
+                        <vk-ribbon-item cmd="smartArt" arg="process" icon="chevron-right" text="Process (arrows in a row)" />
+                        <vk-ribbon-item cmd="smartArt" arg="blocks" icon="th-large" text="Blocks (a grid of cards)" />
+                        <vk-ribbon-item cmd="smartArt" arg="list" icon="bars" text="List (stacked bars)" />
+                        <vk-ribbon-item cmd="smartArt" arg="steps" icon="signal" text="Steps (going up)" />
+                        <vk-ribbon-item cmd="smartArt" arg="cycle" icon="refresh" text="Cycle (in a circle)" />
                     </vk-ribbon-menu>
                 </div>
             </div>
@@ -194,6 +240,9 @@
                 <vk-ribbon-btn cmd="replace" icon="exchange" text="Replace" tooltip="Replace (Ctrl+H)" />
                 <vk-ribbon-btn cmd="selectAll" icon="mouse-pointer" text="Select all" tooltip="Select every box on this slide (Ctrl+A)" />
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Add-ins">
+            <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: agenda slide, thank-you slide, title case, timing and more" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -577,6 +626,17 @@
 </div>
 
 @* ---------------- windows ---------------- *@
+<vk-dialog id="slAddinsDialog" title="Add-ins" icon="puzzle-piece" subtitle="Small tools built into Vishwaroopa Slides." cancel-text="Close" width="640px">
+    <div class="vk-addins">
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="agenda"><i class="fa fa-list-ul"></i><span><b>Agenda slide</b><small>Adds a slide after the first that lists the titles of all your slides.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="thanks"><i class="fa fa-heart"></i><span><b>Thank-you slide</b><small>Adds a closing slide at the end of the deck.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="titlecase"><i class="fa fa-font"></i><span><b>Title Case titles</b><small>Gives every slide title a capital first letter for each word.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="tidy"><i class="fa fa-scissors"></i><span><b>Tidy spaces</b><small>Removes double spaces across all slides.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="empty"><i class="fa fa-eraser"></i><span><b>Remove empty boxes</b><small>Takes out text boxes that have nothing in them.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="words"><i class="fa fa-inr"></i><span><b>Amount in words</b><small>Adds the amount in the selected box in Indian words below it.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="time"><i class="fa fa-clock-o"></i><span><b>Presenting time</b><small>Estimates how long the deck takes to present.</small></span></button>
+    </div>
+</vk-dialog>
 <vk-dialog id="slFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="760px">
     <div class="vk-backstage">
         <nav class="vk-bs-nav">

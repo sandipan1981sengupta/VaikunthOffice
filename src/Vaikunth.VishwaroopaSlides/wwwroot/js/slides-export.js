@@ -181,7 +181,9 @@
         var opts = Object.assign({
             margin: [4, 8, 4, 8], fontFace: b.font || th.font, color: color, fontSize: size,
             valign: b.valign || (/^body/.test(role) ? "top" : "middle"), align: b.align || (isShape ? "center" : "left"), fit: "shrink",
-            bold: role === "title" || !!b.bold, lineSpacingMultiple: b.lineSpacing || undefined, shadow: shadow
+            bold: role === "title" || !!b.bold, lineSpacingMultiple: b.lineSpacing || undefined, shadow: shadow,
+            charSpacing: b.charSp ? Math.round(b.charSp * ppx * 10) / 10 : undefined,
+            vert: { rot90: "vert", rot270: "vert270", stacked: "wordArtVert" }[b.textDir] || undefined
         }, common);
         if (link) opts.hyperlink = link;
         if (isShape) {

@@ -102,14 +102,7 @@
 </div>
 
 @* ---- write a message ---- *@
-<dialog id="composeDialog" class="vk-dialog vk-mail-compose-dlg" style="width:min(820px, calc(100vw - 32px))">
-    <form method="dialog" class="vk-dialog-inner">
-        <div class="vk-dialog-head">
-            <span class="vk-dialog-ic"><i class="fa fa-paper-plane"></i></span>
-            <div class="vk-dialog-titles"><h3 id="composeTitle">New email</h3><p class="vk-dialog-sub">Type a name from your company, or any email address. Separate several with a semicolon.</p></div>
-            <button type="button" class="vk-dialog-x" data-cmd="mCloseCompose" aria-label="Close"><i class="fa fa-times"></i></button>
-        </div>
-        <div class="vk-dialog-body">
+<vk-dialog id="composeDialog" css-class="vk-mail-compose-dlg" title="New email" title-id="composeTitle" icon="paper-plane" subtitle="Type a name from your company, or any email address. Separate several with a semicolon." close-cmd="mCloseCompose" width="820px">
             <input type="hidden" id="composeDraftId" />
             <div class="vk-mail-to">
                 <modern-input id="composeTo" name="to" label="To" mandatory="true" placeholder="Arjun Nair, or someone@example.com" max-length="2000" label-font-size="13.5px"></modern-input>
@@ -133,15 +126,13 @@
                 <button type="button" data-fmt="removeFormat" title="Clear formatting"><i class="fa fa-eraser"></i></button>
             </div>
             <div class="vk-mail-editor" id="composeBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" data-placeholder="Write your message..."></div>
-        </div>
-        <div class="vk-dialog-foot">
+    <vk-dialog-foot>
             <button type="button" class="vk-btn vk-btn-light" data-cmd="mDiscard"><i class="fa fa-trash-o"></i> Discard</button>
             <span class="vk-fill"></span>
             <button type="button" class="vk-btn vk-btn-light" data-cmd="mSaveDraft"><i class="fa fa-floppy-o"></i> Save draft</button>
             <button type="button" class="vk-btn vk-btn-primary vk-mail-sendbtn" data-cmd="mSend"><i class="fa fa-paper-plane"></i> Send</button>
-        </div>
-    </form>
-</dialog>
+    </vk-dialog-foot>
+</vk-dialog>
 
 <script type="application/json" id="inboxCfg">@Html.Raw(JsonSerializer.Serialize(new
 {

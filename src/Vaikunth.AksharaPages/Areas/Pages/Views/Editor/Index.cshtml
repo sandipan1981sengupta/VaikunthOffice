@@ -57,6 +57,16 @@
                         <vk-ribbon-item cmd="changeCase" arg="title" text="Capitalise Each Word" />
                         <vk-ribbon-item cmd="changeCase" arg="toggle" text="tOGGLE cASE" />
                     </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="magic" tooltip="Text effects">
+                        <vk-ribbon-menu-head text="Text effects" />
+                        <vk-ribbon-item cmd="textEffect" arg="shadow" text="Shadow" preview="text-shadow:1px 2px 3px rgba(30,32,96,.35)" />
+                        <vk-ribbon-item cmd="textEffect" arg="glow" text="Glow" preview="text-shadow:0 0 6px rgba(232,176,75,.95)" />
+                        <vk-ribbon-item cmd="textEffect" arg="outline" text="Outline" preview="-webkit-text-stroke:1px #1E2060;color:transparent;font-weight:700" />
+                        <vk-ribbon-item cmd="textEffect" arg="emboss" text="Emboss" preview="text-shadow:0 1px 0 #fff,0 -1px 0 rgba(0,0,0,.35);color:#5F6383" />
+                        <vk-ribbon-item cmd="textEffect" arg="gold" text="Gold" preview="color:#B07A12;font-weight:700" />
+                        <hr />
+                        <vk-ribbon-item cmd="textEffect" arg="none" icon="ban" text="No effect" />
+                    </vk-ribbon-menu>
                     <vk-ribbon-menu cmd="hiliteColor" arg="#FDE68A" icon="pencil" tooltip="Highlight" id="hiliteMenu">
                         <vk-ribbon-menu-head text="Highlight" />
                         <div class="vk-rswatches">@foreach (var c in colors.Skip(16).Concat(new[] { "#FEF08A", "#A7F3D0", "#C7D2FE", "#F5D0FE", "#FDBA74", "#FCA5A5", "#93C5FD", "#D9F99D" })) {<button type="button" data-cmd="hiliteColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
@@ -92,6 +102,20 @@
                         <vk-ribbon-item cmd="numbering" arg="lower-roman" text="i. ii. iii." />
                         <vk-ribbon-item cmd="numbering" arg="upper-roman" text="I. II. III." />
                         <vk-ribbon-item cmd="numbering" arg="devanagari" text="१. २. ३." />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="sitemap" tooltip="Multilevel list">
+                        <vk-ribbon-menu-head text="Multilevel list" />
+                        <vk-ribbon-item cmd="multilevel" arg="legal" text="1.  1.1.  1.1.1." />
+                        <vk-ribbon-item cmd="multilevel" arg="alpha" text="1.  a.  i." />
+                        <vk-ribbon-item cmd="multilevel" arg="article" text="Article I.  Section 1.01" />
+                        <vk-ribbon-item cmd="multilevel" arg="bullets" text="●  ○  ■" />
+                        <hr />
+                        <vk-ribbon-item cmd="indent" icon="indent" text="Move one level down" hint="Tab" />
+                        <vk-ribbon-item cmd="outdent" icon="outdent" text="Move one level up" hint="Shift+Tab" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="sort-alpha-asc" tooltip="Sort paragraphs">
+                        <vk-ribbon-item cmd="sortParas" arg="asc" icon="sort-alpha-asc" text="Sort A to Z" />
+                        <vk-ribbon-item cmd="sortParas" arg="desc" icon="sort-alpha-desc" text="Sort Z to A" />
                     </vk-ribbon-menu>
                     <vk-ribbon-btn cmd="checklist" icon="check-square-o" tooltip="Checklist" />
                     <vk-ribbon-btn cmd="outdent" icon="outdent" tooltip="Decrease indent" />
@@ -137,22 +161,38 @@
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Styles">
-            <div class="pg-styles" id="styleGallery">
-                <button type="button" class="vk-rb pg-style" data-cmd="blockStyle" data-arg="p"><b>Normal</b><small>Body text</small></button>
-                <button type="button" class="vk-rb pg-style s-title" data-cmd="blockStyle" data-arg="title"><b>Title</b><small>Document name</small></button>
-                <button type="button" class="vk-rb pg-style s-h1" data-cmd="blockStyle" data-arg="h1"><b>Heading 1</b><small>Section</small></button>
-                <button type="button" class="vk-rb pg-style s-h2" data-cmd="blockStyle" data-arg="h2"><b>Heading 2</b><small>Sub-section</small></button>
+            <div class="pg-sgal" id="styleGallery">
+                <button type="button" class="vk-rb pg-style" data-cmd="blockStyle" data-arg="p" title="Normal: body text"><em>AaBbCc</em><span>Normal</span></button>
+                <button type="button" class="vk-rb pg-style s-nospace" data-cmd="blockStyle" data-arg="nospace" title="No spacing: lines close together"><em>AaBbCc</em><span>No spacing</span></button>
+                <button type="button" class="vk-rb pg-style s-title" data-cmd="blockStyle" data-arg="title" title="Title: the document's name"><em>AaBb</em><span>Title</span></button>
+                <button type="button" class="vk-rb pg-style s-subtitle" data-cmd="blockStyle" data-arg="subtitle" title="Subtitle"><em>AaBbCc</em><span>Subtitle</span></button>
+                <button type="button" class="vk-rb pg-style s-h1" data-cmd="blockStyle" data-arg="h1" title="Heading 1 (Alt+1)"><em>AaBbC</em><span>Heading 1</span></button>
+                <button type="button" class="vk-rb pg-style s-h2" data-cmd="blockStyle" data-arg="h2" title="Heading 2 (Alt+2)"><em>AaBbCc</em><span>Heading 2</span></button>
+                <button type="button" class="vk-rb pg-style s-quote" data-cmd="blockStyle" data-arg="quote" title="Quote"><em>AaBbCc</em><span>Quote</span></button>
+                <button type="button" class="vk-rb pg-style s-strong" data-cmd="charStyle" data-arg="strong" title="Strong: bold words"><em>AaBbCc</em><span>Strong</span></button>
             </div>
-            <vk-ribbon-menu icon="ellipsis-h" tooltip="More styles" menu-class="wide">
+            <vk-ribbon-menu icon="caret-down" tooltip="All styles" menu-class="wide">
+                <vk-ribbon-menu-head text="Paragraph styles" />
                 <vk-ribbon-item cmd="blockStyle" arg="p" text="Normal" />
+                <vk-ribbon-item cmd="blockStyle" arg="nospace" text="No spacing" />
                 <vk-ribbon-item cmd="blockStyle" arg="title" text="Title" preview="font-size:20px;font-weight:800;color:#1E2060" />
                 <vk-ribbon-item cmd="blockStyle" arg="subtitle" text="Subtitle" preview="font-size:15px;color:#7A7E99" />
                 <vk-ribbon-item cmd="blockStyle" arg="h1" text="Heading 1" preview="font-size:17px;font-weight:700;color:#1E2060" />
                 <vk-ribbon-item cmd="blockStyle" arg="h2" text="Heading 2" preview="font-size:15px;font-weight:700;color:#1E2060" />
                 <vk-ribbon-item cmd="blockStyle" arg="h3" text="Heading 3" preview="font-size:14px;font-weight:700;color:#3F45B5" />
                 <vk-ribbon-item cmd="blockStyle" arg="quote" text="Quote" preview="font-style:italic;border-left:3px solid #E8B04B;padding-left:6px" />
+                <vk-ribbon-item cmd="blockStyle" arg="iquote" text="Intense quote" preview="font-style:italic;color:#3F45B5;border-top:1px solid #3F45B5;border-bottom:1px solid #3F45B5;padding:0 6px" />
+                <vk-ribbon-item cmd="blockStyle" arg="listpara" text="List paragraph" preview="padding-left:14px" />
                 <vk-ribbon-item cmd="blockStyle" arg="note" text="Note box" preview="background:#E6F7F6;padding:0 6px;border-radius:4px" />
                 <vk-ribbon-item cmd="blockStyle" arg="code" text="Code" preview="font-family:Courier New;background:#F3F4F6;padding:0 6px" />
+                <vk-ribbon-menu-head text="Word styles (for selected words)" />
+                <vk-ribbon-item cmd="charStyle" arg="strong" text="Strong" preview="font-weight:700" />
+                <vk-ribbon-item cmd="charStyle" arg="emphasis" text="Emphasis" preview="font-style:italic" />
+                <vk-ribbon-item cmd="charStyle" arg="subtleEm" text="Subtle emphasis" preview="font-style:italic;color:#5F6383" />
+                <vk-ribbon-item cmd="charStyle" arg="intenseEm" text="Intense emphasis" preview="font-style:italic;font-weight:600;color:#3F45B5" />
+                <vk-ribbon-item cmd="charStyle" arg="subtleRef" text="Subtle reference" preview="font-variant:small-caps;color:#5F6383" />
+                <vk-ribbon-item cmd="charStyle" arg="intenseRef" text="Intense reference" preview="font-variant:small-caps;font-weight:700;color:#3F45B5" />
+                <vk-ribbon-item cmd="charStyle" arg="bookTitle" text="Book title" preview="font-style:italic;font-weight:700;letter-spacing:.04em" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Editing">
@@ -164,6 +204,9 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Voice">
             <vk-ribbon-btn cmd="dictate" icon="microphone" text="Dictate" size="large" tooltip="Type with your voice (Chrome and Edge)" toggle="true" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Add-ins">
+            <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: amounts in words, tidy spaces, curly quotes, filler text and more" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -554,6 +597,18 @@
     <vk-input id="linkText" label="Text to show" icon="font" placeholder="Leave empty to use the selected text" />
     <vk-input id="linkUrl" label="Address" icon="globe" placeholder="https:// or mailto:" />
     <div id="linkBookmarks" class="pg-chips"></div>
+</vk-dialog>
+<vk-dialog id="pgAddinsDialog" title="Add-ins" icon="puzzle-piece" subtitle="Small tools built into Akshara Pages. Select words first for the ones that work on a selection." cancel-text="Close" width="640px">
+    <div class="vk-addins">
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="words"><i class="fa fa-inr"></i><span><b>Amount in words</b><small>Adds the selected amount in Indian words: (Rupees Twelve Lakh …).</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="tidy"><i class="fa fa-scissors"></i><span><b>Tidy spaces</b><small>Removes double spaces and spaces before commas and full stops.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="quotes"><i class="fa fa-quote-left"></i><span><b>Curly quotes</b><small>Turns straight quotes "like this" into curly “like this”.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="empty"><i class="fa fa-eraser"></i><span><b>Remove empty paragraphs</b><small>Takes out blank lines left between paragraphs.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="filler"><i class="fa fa-paragraph"></i><span><b>Filler text</b><small>Adds three sample paragraphs, handy for trying out a layout.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="date"><i class="fa fa-calendar"></i><span><b>Today's date</b><small>Types today's date where the cursor is, like 29 November 2026.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="time"><i class="fa fa-clock-o"></i><span><b>Time now</b><small>Types the current time where the cursor is.</small></span></button>
+        <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="stats"><i class="fa fa-bar-chart"></i><span><b>Reading ease</b><small>Words, sentences, reading time and how easy the text is to read.</small></span></button>
+    </div>
 </vk-dialog>
 <vk-dialog id="findDialog" title="Find and replace" icon="search" cancel-text="Close" width="460px">
     <vk-input id="findText" label="Find" icon="search" />
