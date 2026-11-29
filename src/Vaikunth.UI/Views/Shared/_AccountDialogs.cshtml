@@ -1,22 +1,46 @@
 @* Profile photo and My account windows, and the toast: shared by the suite layout and the super admin layout. *@
     @* Profile photo: saved in the database with the person (Vaikunth_Users.Photo), shrunk to 256 × 256 in the browser first. *@
     @{ var photoError = TempData["PhotoError"] as string; var photoDone = TempData["PhotoDone"] as string; }
-    <vk-dialog id="photoDialog" title="Profile photo" icon="camera" ok-text="Save photo" action="/account/photo" enctype="multipart/form-data" width="440px">
+    <vk-dialog id="photoDialog" title="Profile photo" subtitle="Pick a picture, then drag and zoom to choose the part that shows." icon="camera" ok-text="Save photo" ok-icon="check" action="/account/photo" enctype="multipart/form-data" width="600px" tip="Drag the picture to move it. Scroll or use the slider to zoom. Arrow keys work too.">
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-        <div class="vk-photo-pick">
-            <span class="vk-photo-preview" id="photoPreview">
-                @if (User.PhotoUrl() is { } url) { <img src="@url" alt="" /> } else { <vk-avatar name="@User.DisplayName()" tone="@User.AvatarTone()" size="112" /> }
-            </span>
-            <label class="vk-btn vk-btn-light vk-photo-choose"><i class="fa fa-upload"></i> Choose a picture
-                <input type="file" name="photo" id="photoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-            </label>
-            <p class="vk-dialog-note">PNG, JPEG or WebP. It is cropped to a square and made small before it is saved.</p>
-            @if (photoError is not null) { <p class="vk-form-error" data-open-on-load>@photoError</p> }
-            @if (User.PhotoUrl() is not null)
-            {
-                <button type="submit" class="vk-link-btn" formaction="/account/photo/remove" formnovalidate><i class="fa fa-trash-o"></i> Remove my photo</button>
-            }
+        <input type="file" name="photo" id="photoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+        @if (photoError is not null) { <p class="vk-form-error" data-open-on-load>@photoError</p> }
+        <div class="vk-photo-ed" id="photoEd">
+            <div class="vk-photo-stage" id="photoStage" tabindex="0" aria-label="Your picture. Drag to move it, scroll to zoom.">
+                <canvas id="photoCanvas" hidden></canvas>
+                <div class="vk-photo-ring" aria-hidden="true"></div>
+                <label class="vk-photo-empty" id="photoEmpty" for="photoFile">
+                    <span class="vk-photo-current" id="photoPreview">
+                        @if (User.PhotoUrl() is { } url) { <img src="@url" alt="" /> } else { <vk-avatar name="@User.DisplayName()" tone="@User.AvatarTone()" size="112" /> }
+                    </span>
+                    <b>Drop a picture here</b>
+                    <small>or click to choose one from this computer</small>
+                </label>
+                <span class="vk-photo-drag" id="photoDragHint" hidden><i class="fa fa-arrows"></i> Drag to move</span>
+            </div>
+            <div class="vk-photo-side">
+                <div class="vk-photo-pvs" aria-label="How it will look">
+                    <span><canvas class="vk-photo-pv" width="192" height="192" data-pv="96"></canvas><small>Profile</small></span>
+                    <span><canvas class="vk-photo-pv" width="96" height="96" data-pv="48"></canvas><small>Menu</small></span>
+                    <span><canvas class="vk-photo-pv" width="64" height="64" data-pv="32"></canvas><small>Lists</small></span>
+                </div>
+                <div class="vk-photo-zoom" id="photoTools">
+                    <button type="button" class="vk-photo-tool" data-photo="out" title="Zoom out"><i class="fa fa-search-minus"></i></button>
+                    <input type="range" id="photoZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom" />
+                    <button type="button" class="vk-photo-tool" data-photo="in" title="Zoom in"><i class="fa fa-search-plus"></i></button>
+                </div>
+                <div class="vk-photo-acts">
+                    <button type="button" class="vk-photo-tool wide" data-photo="rotate" title="Turn a quarter to the right"><i class="fa fa-repeat"></i> Turn</button>
+                    <button type="button" class="vk-photo-tool wide" data-photo="reset" title="Back to the middle"><i class="fa fa-crosshairs"></i> Centre</button>
+                </div>
+                <label class="vk-btn vk-btn-light vk-photo-choose" for="photoFile"><i class="fa fa-picture-o"></i> <span id="photoChooseText">Choose a picture</span></label>
+                <p class="vk-photo-note">PNG, JPEG, WebP or GIF. Saved as a small 256 × 256 picture.</p>
+                @if (User.PhotoUrl() is not null)
+                {
+                    <button type="submit" class="vk-link-btn vk-photo-remove" formaction="/account/photo/remove" formnovalidate><i class="fa fa-trash-o"></i> Remove my photo</button>
+                }
+            </div>
         </div>
     </vk-dialog>
     @* My account: change your own name, email and password (the current password is always needed). *@
@@ -25,13 +49,13 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
         @if (accountError is not null) { <p class="vk-form-error" data-open-on-load>@accountError</p> }
-        <vk-input id="acctName" name="displayName" label="Your name" icon="user-o" mandatory="true" value="@User.DisplayName()" />
-        <vk-input id="acctEmail" name="email" label="Email (you sign in with this)" icon="envelope-o" mandatory="true" input-type="email" value="@User.Identity?.Name" autocomplete="username" />
+        <modern-input id="acctName" name="displayName" label="Your name" mandatory="true" max-length="120" value="@User.DisplayName()" label-font-size="13.5px"></modern-input>
+        <modern-input id="acctEmail" name="email" label="Email (you sign in with this)" mandatory="true" max-length="200" value="@User.Identity?.Name" label-font-size="13.5px"></modern-input>
         <div class="vk-account-pw">
-            <vk-input id="acctNewPassword" name="newPassword" label="New password" is-password="true" placeholder="Optional" autocomplete="new-password" />
-            <vk-input id="acctConfirmPassword" name="confirmPassword" label="New password again" is-password="true" autocomplete="new-password" />
+            <modern-input id="acctNewPassword" name="newPassword" label="New password" is-password="true" placeholder="Leave empty to keep it" label-font-size="13.5px"></modern-input>
+            <modern-input id="acctConfirmPassword" name="confirmPassword" label="New password again" is-password="true" placeholder="Type it once more" label-font-size="13.5px"></modern-input>
         </div>
-        <vk-input id="acctCurrentPassword" name="currentPassword" label="Current password" is-password="true" mandatory="true" placeholder="Needed to save any change" autocomplete="current-password" />
+        <modern-input id="acctCurrentPassword" name="currentPassword" label="Current password" is-password="true" mandatory="true" placeholder="Needed to save any change" label-font-size="13.5px"></modern-input>
         <p class="vk-dialog-note"><i class="fa fa-shield"></i> @(User.IsSuperAdmin() ? "You are the super admin. Use an email you check: password reset links go there." : "Password reset links go to this email.")</p>
     </vk-dialog>
     <div class="vk-toast" id="toast" hidden></div>

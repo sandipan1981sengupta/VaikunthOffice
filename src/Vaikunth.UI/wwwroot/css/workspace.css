@@ -669,3 +669,13 @@ html[data-theme=dark] .vk-hub-cont-empty kbd { background: rgba(255,255,255,.06)
     mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%, 0 0, 100% 0, 0 100%, 100% 100%;
     -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
     -webkit-mask-composite: source-over; mask-composite: add; }
+
+/* the top bar's frosted glass is drawn by a layer behind it (::before), not by the bar itself.
+   A bar with its own backdrop-filter traps the person's menu inside it, so the menu could only frost the bar
+   and came out plain white; now the menu is real glass over the page. */
+.vk-ws-head { --head-bg: var(--ws-card); background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; isolation: isolate; }
+.vk-ws-head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--head-bg); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); transition: background .2s; }
+.vk-ws-head.is-stuck { --head-bg: rgba(255, 255, 255, .88); }
+html[data-theme=dark] .vk-ws-head.is-stuck { --head-bg: rgba(22, 24, 54, .92); }
+@media print { .vk-ws-head::before { display: none; } }

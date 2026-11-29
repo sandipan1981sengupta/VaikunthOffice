@@ -173,29 +173,97 @@
         };
     })();
 
-    // ---- profile photo: crop to a square and shrink to 256 × 256 in the browser, so only a few KB is stored ----
-    document.addEventListener("change", function (e) {
-        if (e.target.id !== "photoFile" || !e.target.files || !e.target.files[0]) return;
-        var input = e.target, file = input.files[0];
-        var img = new Image();
-        img.onload = function () {
-            var side = Math.min(img.naturalWidth, img.naturalHeight), size = 256;
-            var c = document.createElement("canvas"); c.width = size; c.height = size;
-            c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    // ---- profile photo: pick a picture, drag and zoom to choose the part inside the circle, saved as 256 × 256 ----
+    (function () {
+        var S = 260, C = 232, O = 14, OUT = 256;   // stage size, crop square and its offset (CSS px), saved size
+        var st = { img: null, rot: 0, zoom: 1, cx: S / 2, cy: S / 2 }, drag = null;
+        function $id(id) { return document.getElementById(id); }
+        function dims() { var w = st.img.naturalWidth, h = st.img.naturalHeight; return st.rot % 180 ? { w: h, h: w } : { w: w, h: h }; }
+        function scale() { var d = dims(); return C / Math.min(d.w, d.h) * st.zoom; }
+        function clamp() {
+            var d = dims(), k = scale(), hw = d.w * k / 2, hh = d.h * k / 2;
+            st.cx = Math.min(O + hw, Math.max(O + C - hw, st.cx));
+            st.cy = Math.min(O + hh, Math.max(O + C - hh, st.cy));
+        }
+        function paint(ctx, px, crop, keep) {   // px: canvas pixels per CSS px; crop: draw only the circle's square
+            var k = scale(), w = st.img.naturalWidth, h = st.img.naturalHeight;
+            ctx.setTransform(1, 0, 0, 1, 0, 0); if (!keep) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            ctx.imageSmoothingQuality = "high";
+            if (crop) { ctx.scale(px, px); ctx.translate(-O, -O); } else ctx.scale(px, px);
+            ctx.translate(st.cx, st.cy); ctx.rotate(st.rot * Math.PI / 180);
+            ctx.drawImage(st.img, -w * k / 2, -h * k / 2, w * k, h * k);
+        }
+        function draw() {
+            if (!st.img) return;
+            clamp();
+            var cv = $id("photoCanvas"), dpr = Math.min(window.devicePixelRatio || 1, 3);
+            if (cv.width !== S * dpr) { cv.width = S * dpr; cv.height = S * dpr; }
+            paint(cv.getContext("2d"), dpr, false);
+            document.querySelectorAll("#photoDialog .vk-photo-pv").forEach(function (pv) { paint(pv.getContext("2d"), pv.width / C, true); });
+            var z = $id("photoZoom"); if (z && +z.value !== st.zoom) z.value = st.zoom;
+        }
+        function setZoom(z) { if (!st.img) return; var old = scale(); st.zoom = Math.max(1, Math.min(4, z)); var f = scale() / old, m = S / 2; st.cx = m + (st.cx - m) * f; st.cy = m + (st.cy - m) * f; draw(); }
+        function showEditor(on) {
+            var ed = $id("photoEd"); if (!ed) return;
+            ed.classList.toggle("has-pic", on);
+            $id("photoCanvas").hidden = !on; $id("photoEmpty").hidden = on; $id("photoDragHint").hidden = !on;
+            var t = $id("photoChooseText"); if (t) t.textContent = on ? "Choose another picture" : "Choose a picture";
+        }
+        function load(file) {
+            if (!file || !/^image\//.test(file.type)) { VK.toast && VK.toast("That file isn't a picture. Pick a PNG, JPEG, WebP or GIF.", "warning"); return; }
+            var img = new Image();
+            img.onload = function () { st = { img: img, rot: 0, zoom: 1, cx: S / 2, cy: S / 2 }; showEditor(true); draw(); var sg = $id("photoStage"); if (sg) sg.focus(); };
+            img.onerror = function () { VK.toast && VK.toast("That picture couldn't be read. Try another one.", "warning"); };
+            img.src = URL.createObjectURL(file);
+        }
+        function reset() { st = { img: null, rot: 0, zoom: 1, cx: S / 2, cy: S / 2 }; showEditor(false); var f = $id("photoFile"); if (f) f.value = ""; var z = $id("photoZoom"); if (z) z.value = 1; }
+
+        document.addEventListener("change", function (e) { if (e.target.id === "photoFile" && e.target.files && e.target.files[0]) load(e.target.files[0]); });
+        document.addEventListener("input", function (e) { if (e.target.id === "photoZoom") setZoom(+e.target.value); });
+        document.addEventListener("click", function (e) {
+            var b = e.target.closest && e.target.closest("#photoDialog [data-photo]"); if (!b) return;
+            var a = b.getAttribute("data-photo");
+            if (!st.img) { var f = $id("photoFile"); if (f) f.click(); return; }
+            if (a === "in") setZoom(st.zoom + .25); else if (a === "out") setZoom(st.zoom - .25);
+            else if (a === "rotate") { st.rot = (st.rot + 90) % 360; draw(); }
+            else if (a === "reset") { st.zoom = 1; st.cx = S / 2; st.cy = S / 2; draw(); }
+        });
+        // drag to move, wheel to zoom, arrow keys and + / - on the picture
+        document.addEventListener("pointerdown", function (e) {
+            var sg = e.target.closest && e.target.closest("#photoStage"); if (!sg || !st.img || e.button !== 0) return;
+            e.preventDefault(); drag = { x: e.clientX, y: e.clientY, cx: st.cx, cy: st.cy, id: e.pointerId }; sg.classList.add("is-dragging");
+            try { sg.setPointerCapture(e.pointerId); } catch (x) { }
+        });
+        document.addEventListener("pointermove", function (e) { if (!drag || e.pointerId !== drag.id) return; st.cx = drag.cx + e.clientX - drag.x; st.cy = drag.cy + e.clientY - drag.y; draw(); });
+        function endDrag() { if (!drag) return; drag = null; var sg = $id("photoStage"); if (sg) sg.classList.remove("is-dragging"); }
+        document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+        document.addEventListener("wheel", function (e) { if (!st.img || !(e.target.closest && e.target.closest("#photoStage"))) return; e.preventDefault(); setZoom(st.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        document.addEventListener("keydown", function (e) {
+            if (!st.img || document.activeElement !== $id("photoStage")) return;
+            var m = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+            if (m) { e.preventDefault(); st.cx += m[0]; st.cy += m[1]; draw(); }
+            else if (e.key === "+" || e.key === "=") { e.preventDefault(); setZoom(st.zoom + .1); }
+            else if (e.key === "-") { e.preventDefault(); setZoom(st.zoom - .1); }
+        });
+        // drop a picture on the window
+        ["dragenter", "dragover"].forEach(function (t) { document.addEventListener(t, function (e) { var sg = e.target.closest && e.target.closest("#photoDialog .vk-photo-ed"); if (!sg) return; e.preventDefault(); sg.classList.add("is-over"); }); });
+        ["dragleave", "drop"].forEach(function (t) { document.addEventListener(t, function (e) { var sg = e.target.closest && e.target.closest("#photoDialog .vk-photo-ed"); if (!sg) return; e.preventDefault(); sg.classList.remove("is-over"); if (t === "drop" && e.dataTransfer && e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); }); });
+        // Save: send only the chosen circle, as a small 256 × 256 JPEG
+        document.addEventListener("submit", function (e) {
+            var form = e.target; if (!form.closest || !form.closest("#photoDialog")) return;
+            var by = e.submitter; if (by && (by.getAttribute("formaction") || by.getAttribute("formmethod") === "dialog")) return;
+            if (!st.img) { e.preventDefault(); VK.toast && VK.toast("Pick a picture first.", "warning"); return; }
+            e.preventDefault();
+            var c = document.createElement("canvas"); c.width = OUT; c.height = OUT;
+            var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, OUT, OUT); paint(ctx, OUT / C, true, true);
             c.toBlob(function (blob) {
                 if (!blob) return;
-                try {
-                    var dt = new DataTransfer();
-                    dt.items.add(new File([blob], "photo.jpg", { type: "image/jpeg" }));
-                    input.files = dt.files;
-                } catch (x) { /* older browsers: the original file is sent and the server checks its size */ }
-                var prev = document.getElementById("photoPreview");
-                if (prev) prev.innerHTML = '<img alt="" src="' + URL.createObjectURL(blob) + '">';
+                try { var dt = new DataTransfer(); dt.items.add(new File([blob], "photo.jpg", { type: "image/jpeg" })); $id("photoFile").files = dt.files; } catch (x) { }
+                HTMLFormElement.prototype.submit.call(form);
             }, "image/jpeg", 0.9);
-            URL.revokeObjectURL(img.src);
-        };
-        img.src = URL.createObjectURL(file);
-    });
+        }, true);
+        document.addEventListener("close", function (e) { if (e.target && e.target.id === "photoDialog") reset(); }, true);
+    })();
     // a window with a message to show (e.g. "That file isn't a picture") opens by itself after the page loads
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll("[data-open-on-load]").forEach(function (el) { var d = el.closest("dialog"); if (d && !d.open) d.showModal(); });
