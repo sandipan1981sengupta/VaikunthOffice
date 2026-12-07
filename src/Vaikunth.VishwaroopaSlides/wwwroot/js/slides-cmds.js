@@ -60,12 +60,50 @@
         var cmd = box.getAttribute("data-layouts");
         box.innerHTML = SL.LAYOUTS.map(function (l) { return "<button type='button' data-cmd='" + cmd + "' data-arg='" + l[0] + "' title='" + l[1] + "'>" + layoutMini(l[0]) + "<small>" + l[1] + "</small></button>"; }).join("");
     });
-    document.querySelectorAll("[data-shapes]").forEach(function (box) {
-        var kind = box.getAttribute("data-shapes"), keys = Object.keys(SL.SHAPES), cmd = kind === "change" ? "changeShape" : "addShape";
-        if (kind === "mini") keys = ["rect", "round", "ellipse", "triangle", "arrowR", "star5", "line", "arrowLine", "diamond", "chevron", "callout", "heart"];
-        if (kind === "change") keys = keys.filter(function (k) { return !SL.SHAPES[k].line; });
-        box.innerHTML = (kind === "mini" ? "<button type='button' data-cmd='addText' title='Text box'><b>A</b></button>" : "") +
-            keys.map(function (k) { return "<button type='button' data-cmd='" + cmd + "' data-arg='" + k + "' title='" + SL.SHAPES[k].name + "'>" + SL.shapeIcon(k) + "</button>"; }).join("");
+    // shapes: a small row on Home (with ▾ for all of them) and the full gallery in groups, like PowerPoint's
+    var RECENT_KEY = "vk-sl-recent-shapes";
+    function recentShapes() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") || []).filter(function (k) { return SL.SHAPES[k]; }); } catch (x) { return []; } }
+    function noteShape(k) { var r = recentShapes().filter(function (x) { return x !== k; }); r.unshift(k); try { localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 16))); } catch (x) { } }
+    function shapeBtn(k, cmd) { return "<button type='button' data-cmd='" + cmd + "' data-arg='" + k + "' title='" + SL.SHAPES[k].name + "'>" + SL.shapeIcon(k) + "</button>"; }
+    function galleryHtml(cmd, noLines) {
+        var keys = Object.keys(SL.SHAPES), html = "", rec = recentShapes().filter(function (k) { return !(noLines && SL.SHAPES[k].g === "lines"); });
+        if (rec.length && cmd === "addShape") html += "<div class='sl-shg-h'>Recently used shapes</div><div class='sl-shg-row'>" + rec.map(function (k) { return shapeBtn(k, cmd); }).join("") + "</div>";
+        SL.SHAPE_GROUPS.forEach(function (g) {
+            if (noLines && g[0] === "lines") return;
+            var ks = keys.filter(function (k) { return (SL.SHAPES[k].g || "basic") === g[0]; });
+            if (!ks.length) return;
+            html += "<div class='sl-shg-h'>" + g[1] + "</div><div class='sl-shg-row'>" + (g[0] === "basic" && cmd === "addShape" ? "<button type='button' data-cmd='addText' title='Text box'><b>A</b></button>" : "") + ks.map(function (k) { return shapeBtn(k, cmd); }).join("") + "</div>";
+        });
+        return html;
+    }
+    function drawGalleries() {
+        document.querySelectorAll("[data-shapes]").forEach(function (box) {
+            var kind = box.getAttribute("data-shapes");
+            if (kind === "mini") {
+                var keys = ["rect", "round", "ellipse", "triangle", "arrowR", "star5", "line", "arrowLine", "diamond", "chevron", "callout", "heart"];
+                box.innerHTML = "<button type='button' data-cmd='addText' title='Text box'><b>A</b></button>" + keys.map(function (k) { return shapeBtn(k, "addShape"); }).join("") +
+                    "<button type='button' class='sl-shg-more' data-cmd='shapesMore' title='All shapes: lines, arrows, flowchart, stars, callouts and more'><i class='fa fa-caret-down'></i></button>";
+            } else {
+                box.classList.add("grouped");
+                box.innerHTML = galleryHtml(kind === "change" ? "changeShape" : "addShape", kind === "change");
+            }
+        });
+    }
+    drawGalleries();
+    var pop = null;
+    function closePop() { if (pop) { pop.remove(); pop = null; document.removeEventListener("mousedown", outPop, true); document.removeEventListener("keydown", escPop, true); } }
+    function outPop(e) { if (pop && !pop.contains(e.target) && !e.target.closest(".sl-shg-more")) closePop(); }
+    function escPop(e) { if (e.key === "Escape") { e.stopPropagation(); closePop(); } }
+    on("shapesMore", function () {
+        if (pop) { closePop(); return; }
+        var anchor = document.querySelector(".sl-shapegal[data-shapes='mini']"); if (!anchor) return;
+        pop = document.createElement("div"); pop.className = "sl-shapepop sl-shapegal big grouped"; pop.innerHTML = galleryHtml("addShape", false);
+        document.body.appendChild(pop);
+        var r = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+        pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 12)) + "px"; pop.style.top = (r.bottom + 6) + "px";
+        pop.style.maxHeight = (innerHeight - r.bottom - 24) + "px";
+        pop.addEventListener("click", function (e) { if (e.target.closest("[data-cmd]")) setTimeout(closePop, 0); });
+        setTimeout(function () { document.addEventListener("mousedown", outPop, true); document.addEventListener("keydown", escPop, true); }, 0);
     });
     var QUICK = [
         { fill: "", line: "none", color: "", shadow: false, name: "Accent" },
@@ -304,11 +342,14 @@
     // ------------------------------------------------------------ drawing: shapes, arrange, fill, outline, effects
     on("addShape", function (k) {
         var sh = SL.SHAPES[k] || SL.SHAPES.rect, W = SL.W(), H = SL.H;
-        VK.closeRibbonMenus();
+        VK.closeRibbonMenus(); noteShape(k); setTimeout(drawGalleries, 0);
         if (sh.line) { SL.addBox({ kind: "shape", shape: k, x: 30, y: 49, w: 40, h: 2, lineW: 3, fontSize: 20 }); return; }
-        var w = 24, h = w * W / H * (k === "rect" || k === "round" || k === "callout" || /arrow[LR]|chevron|parallelogram/.test(k) ? .62 : 1);
-        if (/arrow[UD]/.test(k)) { h = w * W / H; w = w * .62; }
-        SL.addBox({ kind: "shape", shape: k, x: (100 - w) / 2, y: (100 - h) / 2, w: w, h: h, fontSize: 22 });
+        // size in px so the shape keeps its own proportions: r = width / height
+        var r = sh.r || 1, wpx = 230, hpx = wpx / r;
+        if (hpx > 300) { hpx = 300; wpx = hpx * r; }
+        var w = wpx / W * 100, h = hpx / H * 100, box = { kind: "shape", shape: k, x: (100 - w) / 2, y: (100 - h) / 2, w: w, h: h, fontSize: 22 };
+        if (sh.o) { box.fill = "none"; box.line = "var(--acc)"; box.lineW = 3; }
+        SL.addBox(box);
     });
     on("changeShape", function (k) { each(function (b) { if (b.kind === "shape" || b.kind === "text") { b.kind = "shape"; b.shape = k; } }); VK.closeRibbonMenus(); });
     on("addText", function () { var i = SL.addBox({ kind: "text", x: 30, y: 40, w: 40, h: 12, html: "", fontSize: 24 }); SL.startEdit(i); });
@@ -626,9 +667,10 @@
         if (s.ink.length !== before) redrawInk();
     }
     SL.stage.addEventListener("mousedown", function (e) {
-        if (pen === "off" || e.button !== 0) return;
+        if (pen === "off" || e.button !== 0 || (e.target.closest && e.target.closest(".sl-rulerbar"))) return;
         e.preventDefault(); e.stopPropagation();
         var p = SL.pct(e); inkDrag = { snap: SL.state() };
+        if (SL.rulerSnap && pen !== "eraser") p = SL.rulerSnap(p, true);
         if (pen === "eraser") { erase(p); return; }
         inkDrag.k = { c: penColor, w: pen === "marker" ? Math.max(penW, 6) : penW, m: pen, p: [+p.x.toFixed(2), +p.y.toFixed(2)] };
         SL.slide().ink.push(inkDrag.k); redrawInk();
@@ -637,6 +679,7 @@
         if (!inkDrag) return;
         var p = SL.pct(e);
         if (pen === "eraser") { erase(p); return; }
+        if (SL.rulerSnap) p = SL.rulerSnap(p);
         inkDrag.k.p.push(+p.x.toFixed(2), +p.y.toFixed(2)); redrawInk();
     });
     document.addEventListener("mouseup", function () {

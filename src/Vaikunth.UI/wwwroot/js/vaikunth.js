@@ -96,9 +96,47 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRMenus(null); });
     window.addEventListener("resize", function () { closeRMenus(null); });
     // the ribbon can fold to its tab names (double-click a tab, or the arrow at its end) to give the page more room
+    function foldRibbon(rb, fold) {
+        if (!rb) return;
+        if (fold === undefined) fold = !rb.classList.contains("vk-ribbon-folded");
+        rb.classList.toggle("vk-ribbon-folded", fold);
+        var b = rb.querySelector("[data-ribbon-fold]");
+        if (b) {
+            b.setAttribute("aria-pressed", fold ? "true" : "false");
+            b.title = fold ? "Show the ribbon (Ctrl+F1)" : "Hide the ribbon (Ctrl+F1)";
+            b.setAttribute("aria-label", fold ? "Show the ribbon" : "Hide the ribbon");
+            var t = b.querySelector("span"); if (t) t.textContent = fold ? "Show ribbon" : "Hide ribbon";
+        }
+        try { localStorage.setItem("vk-ribbon-folded", fold ? "1" : "0"); } catch (x) { }
+        setTimeout(function () { if (VK.fitRibbon) VK.fitRibbon(); window.dispatchEvent(new Event("vk:layout")); }, 30);
+    }
+    VK.foldRibbon = foldRibbon;
+    // the status bar's view buttons light up for the view in use, whether picked there or on the ribbon
+    document.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-cmd]"); if (!b) return;
+        var cmd = b.getAttribute("data-cmd"), arg = b.getAttribute("data-arg");
+        if (cmd === "present" || arg == null) return;
+        var btns = document.querySelectorAll('.vk-view-btn[data-cmd="' + cmd + '"]'); if (!btns.length) return;
+        btns.forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-arg") === arg); });
+    });
+
     document.addEventListener("dblclick", function (e) {
         var tab = e.target.closest(".vk-ribbon-tab");
-        if (tab) tab.closest(".vk-ribbon").classList.toggle("vk-ribbon-folded");
+        if (tab && Date.now() - (VK._ribbonOpened || 0) > 600) foldRibbon(tab.closest(".vk-ribbon"));
+    });
+    document.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-ribbon-fold]");
+        if (b) { foldRibbon(b.closest(".vk-ribbon")); return; }
+        // a folded ribbon opens again when a tab is picked
+        var tab = e.target.closest(".vk-ribbon-tab"), rb = tab && tab.closest(".vk-ribbon.vk-ribbon-folded");
+        if (rb && e.detail < 2) { VK._ribbonOpened = Date.now(); foldRibbon(rb, false); }
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "F1" && (e.ctrlKey || e.metaKey)) { var rb = document.querySelector(".vk-ribbon"); if (rb) { e.preventDefault(); foldRibbon(rb); } }
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+        var on = false; try { on = localStorage.getItem("vk-ribbon-folded") === "1"; } catch (x) { }
+        if (on) document.querySelectorAll(".vk-ribbon").forEach(function (rb) { foldRibbon(rb, true); });
     });
 
     // ---- menus and dialogs ----
@@ -264,6 +302,72 @@
         }, true);
         document.addEventListener("close", function (e) { if (e.target && e.target.id === "photoDialog") reset(); }, true);
     })();
+    // ---- tooltips: our own glass tip instead of the browser's plain yellow box ----
+    // Any element with a title (or data-tip) gets it. "Name: what it does" shows the name in bold, and a shortcut in
+    // brackets at the end, e.g. "Bold (Ctrl+B)", shows as keys. The tip lives in the top layer, so it shows over windows too.
+    (function () {
+        var tip, timer, cur, lastHide = 0, canPop = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
+        function el() {
+            if (tip) return tip;
+            tip = document.createElement("div"); tip.className = "vk-tip"; tip.setAttribute("role", "tooltip"); tip.id = "vkTip";
+            if (canPop) tip.setAttribute("popover", "manual");
+            document.body.appendChild(tip); return tip;
+        }
+        function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+        function html(text) {
+            var keys = "", m = /\s*\(((?:Ctrl|Alt|Shift|Cmd|Esc|F\d+|Enter|Tab|Del)[^)]*)\)\s*$/i.exec(text);
+            if (m) { text = text.slice(0, m.index); keys = '<span class="vk-tip-keys">' + m[1].split("+").map(function (k) { return "<kbd>" + esc(k.trim()) + "</kbd>"; }).join('<i>+</i>') + "</span>"; }
+            var i = text.indexOf(": ");
+            var body = i > 0 && i < 40 ? "<b>" + esc(text.slice(0, i)) + "</b><span>" + esc(text.slice(i + 2)) + "</span>" : "<b>" + esc(text) + "</b>";
+            return '<div class="vk-tip-row"><div class="vk-tip-text">' + body + "</div>" + keys + "</div>";
+        }
+        function place(target) {
+            var t = el(), r = target.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, gap = 9;
+            var below = r.top - h - gap < 6;
+            var top = below ? r.bottom + gap : r.top - h - gap;
+            var left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+            t.style.top = Math.round(top) + "px"; t.style.left = Math.round(left) + "px";
+            t.style.setProperty("--ax", Math.round(Math.max(12, Math.min(w - 12, r.left + r.width / 2 - left))) + "px");
+            t.classList.toggle("below", below);
+        }
+        function show(target) {
+            var text = target.getAttribute("data-tip"); if (!text || !target.isConnected) return;
+            var t = el(); t.innerHTML = html(text); t.classList.remove("on");
+            // inside an open window without popover support, the tip has to live in that window to show above it
+            if (!canPop) { var dlg = target.closest("dialog[open]"); (dlg || document.body).appendChild(t); }
+            else { try { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); } catch (x) { } }
+            t.style.display = "block"; place(target);
+            requestAnimationFrame(function () { t.classList.add("on"); });
+            target.setAttribute("aria-describedby", "vkTip");
+        }
+        function hide() {
+            clearTimeout(timer); if (!tip || !cur) { cur = null; return; }
+            tip.classList.remove("on"); tip.style.display = "none";
+            if (canPop) try { tip.hidePopover(); } catch (x) { }
+            if (cur) cur.removeAttribute("aria-describedby");
+            cur = null; lastHide = Date.now();
+        }
+        document.addEventListener("mouseover", function (e) {
+            var target = e.target.closest && e.target.closest("[title], [data-tip]");
+            if (target && target.closest("[data-no-tip], svg title")) target = null;
+            if (target && target.hasAttribute("title")) {
+                var t = target.getAttribute("title");
+                target.removeAttribute("title");
+                if (t && t.trim()) { target.setAttribute("data-tip", t.trim()); if (!target.hasAttribute("aria-label") && !target.textContent.trim()) target.setAttribute("aria-label", t.trim()); }
+            }
+            if (target === cur) return;
+            hide();
+            if (!target || !target.getAttribute("data-tip")) return;
+            cur = target;
+            timer = setTimeout(function () { show(target); }, Date.now() - lastHide < 350 ? 40 : 380);
+        });
+        document.addEventListener("mouseout", function (e) { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); });
+        ["mousedown", "keydown", "wheel"].forEach(function (ev) { document.addEventListener(ev, hide, true); });
+        window.addEventListener("scroll", hide, true); window.addEventListener("blur", hide);
+        // a title set later by a script (e.g. "Show the ribbon") is picked up the next time the mouse comes over it
+        VK.tip = { hide: hide };
+    })();
+
     // a window with a message to show (e.g. "That file isn't a picture") opens by itself after the page loads
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll("[data-open-on-load]").forEach(function (el) { var d = el.closest("dialog"); if (d && !d.open) d.showModal(); });
@@ -387,6 +491,66 @@
         return job.then(function () { done(); VK.toast("Downloaded " + name + "."); })
             .catch(function (e) { done(); VK.toast("Couldn't make the file: " + (e && e.message ? e.message : e)); });
     };
+
+    // ---- Save as PDF in Shashvata Reader (Pages, Workbook, Slides): each app gives VK.pdfPages() → [{ canvas, w, h }] (w, h in points) ----
+    VK.sliceCanvas = function (big, pageWpx, pageHpx, tops) {
+        var out = [];
+        (tops || (function () { var t = [], y = 0; while (y < big.height - 4) { t.push(y); y += pageHpx; } return t; })()).forEach(function (top) {
+            var c = document.createElement("canvas"); c.width = Math.round(pageWpx); c.height = Math.round(pageHpx);
+            var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(big, 0, Math.round(top), Math.min(big.width, c.width), Math.min(c.height, big.height - top), 0, 0, Math.min(big.width, c.width), Math.min(c.height, big.height - top));
+            out.push(c);
+        });
+        return out;
+    };
+    VK.html2canvas = function (el, opts) {
+        return (window.html2canvas ? Promise.resolve() : VK.loadScript("/_content/Vaikunth.UI/lib/html2canvas/html2canvas.min.js")).then(function () {
+            var o = { scale: 2, backgroundColor: "#ffffff", logging: false, useCORS: true, ignoreElements: function (n) { return n.classList && (n.classList.contains("vk-no-pdf") || n.classList.contains("pg-leaf-no")); } };
+            for (var k in opts || {}) o[k] = opts[k];
+            return window.html2canvas(el, o);
+        });
+    };
+    var toReaderBusy = false;
+    VK.on("fileToReader", function () {
+        if (!VK.pdfPages || toReaderBusy) { if (!VK.pdfPages) VK.toast("This app can't make a PDF yet."); return; }
+        toReaderBusy = true;
+        var name = ((document.getElementById("docTitle") || {}).value || "Untitled").trim() || "Untitled";
+        VK.closeDialog(document.getElementById("fileDialog"));
+        VK.toast("Making a PDF of " + name + "…");
+        var tab = window.open("about:blank", "_blank");   // opened now, while the click still counts, so the browser lets it through
+        Promise.all([Promise.resolve().then(function () { return VK.pdfPages(); }), window.PDFLib ? Promise.resolve() : VK.loadScript("/_content/Vaikunth.UI/lib/pdflib/pdf-lib.min.js")]).then(function (r) {
+            var pages = r[0], L = window.PDFLib;
+            if (!pages || !pages.length) throw new Error("there is nothing to put in the PDF");
+            return L.PDFDocument.create().then(function (doc) {
+                doc.setTitle(name); doc.setCreator("Vaikunth Desk"); doc.setProducer("Vaikunth Desk");
+                var chain = Promise.resolve();
+                pages.forEach(function (pg) {
+                    chain = chain.then(function () {
+                        return doc.embedJpg(pg.canvas.toDataURL("image/jpeg", 0.92)).then(function (img) { doc.addPage([pg.w, pg.h]).drawImage(img, { x: 0, y: 0, width: pg.w, height: pg.h }); });
+                    });
+                });
+                return chain.then(function () { return doc.save(); }).then(function (bytes) { return { bytes: bytes, pages: pages.length }; });
+            });
+        }).then(function (res) {
+            var b = res.bytes, s = "", CH = 0x8000;
+            for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+            var content = JSON.stringify({ fileName: name + ".pdf", pdf: btoa(s), sizeBytes: b.length, pages: res.pages, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] });
+            var token = document.querySelector('input[name="__RequestVerificationToken"]');
+            var json = JSON.stringify({ documentId: null, title: name, content: content });
+            var headers = { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" };
+            var body = json.length > 65536 && window.CompressionStream ? new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob().then(function (z) { headers["Content-Encoding"] = "gzip"; return z; }) : Promise.resolve(json);
+            return body.then(function (bd) { return fetch("/reader/editor/save", { method: "POST", headers: headers, body: bd }); }).then(function (r) { return r.json(); });
+        }).then(function (res) {
+            toReaderBusy = false;
+            if (!res || !res.ok) throw new Error((res && res.error) || "the server didn't save it");
+            var url = "/reader/editor?id=" + res.id;
+            if (tab && !tab.closed) tab.location.href = url; else window.open(url, "_blank");
+            VK.toast(name + ".pdf is in Shashvata Reader now, and in your Recent files.");
+        }).catch(function (e) {
+            toReaderBusy = false; if (tab && !tab.closed) tab.close();
+            VK.toast("Couldn't make the PDF: " + (e && e.message ? e.message : e));
+        });
+    });
 
     // Opened from the home page's Download (…/editor?id=…&download=1): make the file as soon as the editor is ready
     if (/[?&]download=1\b/.test(location.search)) {

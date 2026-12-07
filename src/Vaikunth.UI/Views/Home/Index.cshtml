@@ -153,6 +153,7 @@
             <vk-action-btn text="Rename" icon="i-cursor" cmd="fileRename" tone="amber" tooltip="Give the file a new name" />
             <vk-action-btn text="Star" icon="star-o" cmd="fileStar" tone="violet" tooltip="Keep the file close: starred files are easy to find" />
             <vk-action-btn text="Delete" icon="trash" cmd="fileDelete" tone="red" tooltip="Delete the file" />
+            <vk-action-btn text="Delete all" icon="trash-o" cmd="fileDeleteAll" tone="red" tooltip="Delete every file shown in the list (a search or filter narrows it)" />
             <vk-action-btn text="Refresh" icon="refresh" cmd="fileRefresh" tone="teal" tooltip="Load the list again (new files from other tabs show up)" />
         </div>
     </section>
@@ -193,6 +194,18 @@
     <input type="hidden" id="newFileApp" />
     <div class="vk-newfile-app" id="newFileAppRow"></div>
     <modern-input id="newFileName" name="title" label="File name" mandatory="true" max-length="200" label-font-size="13.5px" placeholder="For example: Sales plan 2027"></modern-input>
+    <div class="vk-newfile-opts" role="group" aria-label="How to open it">
+        <label class="vk-newfile-opt" title="New tab: open the file in its own tab and keep this page open">
+            <input type="checkbox" id="newFileTab" checked />
+            <span class="vk-newfile-opt-ic"><i class="fa fa-external-link"></i></span>
+            <span><b>New tab</b><small>Keep this page open</small></span>
+        </label>
+        <label class="vk-newfile-opt" title="Star it: pin the file to the top of your list">
+            <input type="checkbox" id="newFileStar" />
+            <span class="vk-newfile-opt-ic"><i class="fa fa-star-o"></i></span>
+            <span><b>Star it</b><small>Pin to the top</small></span>
+        </label>
+    </div>
 </vk-dialog>
 
 @section Scripts {

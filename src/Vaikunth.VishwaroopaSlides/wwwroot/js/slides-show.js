@@ -7,13 +7,16 @@
     var TR_NAMES = { none: "None", fade: "Fade", push: "Push", wipe: "Wipe", split: "Split", reveal: "Reveal", cover: "Cover", zoom: "Zoom", flip: "Flip" };
     var AN_NAMES = { appear: "Appear", fade: "Fade", fly: "Fly in", float: "Float in", zoom: "Zoom", wipe: "Wipe", grow: "Grow and turn", pulse: "Pulse", spin: "Spin", teeter: "Teeter", fadeOut: "Fade out", flyOut: "Fly out", zoomOut: "Zoom out" };
     var AN_KIND = { pulse: "em", spin: "em", teeter: "em", fadeOut: "out", flyOut: "out", zoomOut: "out" };
-    SL.AN_NAMES = AN_NAMES; SL.TR_NAMES = TR_NAMES;
+    SL.AN_NAMES = AN_NAMES; SL.TR_NAMES = TR_NAMES; SL.AN_KIND = AN_KIND;
     function kindOf(e) { return AN_KIND[e] || "in"; }
+    SL.anKindOf = kindOf; SL.trPlay = function (a, b, t, d) { trPlay(a, b, t, d); }; SL.overlayLayer = function () { return overlayLayer(); }; SL.layer = function (h) { return layer(h); };
 
     // ------------------------------------------------------------ playing a transition between two slide layers
     function trPlay(oldEl, newEl, t, done) {
         var type = t && t.type || "none", ms = Math.max(100, (t && t.dur || .7) * 1000), dir = t && t.dir || "left";
+        if (t && SL.trSound) SL.trSound(t);
         if (type === "none" || !oldEl) { if (oldEl) oldEl.remove(); if (done) done(); return; }
+        if (SL.trFx && SL.trFx[type]) { SL.trFx[type](oldEl, newEl, t, ms, done); return; }
         var off = { left: ["100%", "0"], right: ["-100%", "0"], up: ["0", "100%"], down: ["0", "-100%"] }[dir] || ["100%", "0"];
         var neg = function (v) { return v === "0" ? "0" : v.charAt(0) === "-" ? v.slice(1) : "-" + v; };
         var o = { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }, anims = [];
@@ -31,6 +34,7 @@
 
     // ------------------------------------------------------------ box animations
     function frames(an) {
+        if (SL.anFrames) { var fx = SL.anFrames(an); if (fx) return fx; }
         var d = an.dir || "up", fly = { up: "0 640px", down: "0 -640px", left: "1100px 0", right: "-1100px 0" }[d] || "0 640px";
         switch (an.effect) {
             case "appear": return [{ opacity: 0 }, { opacity: 1 }];
@@ -54,11 +58,11 @@
         var list = s.boxes.filter(function (b) { return b.anim && b.anim.effect; }).sort(function (a, b) { return (a.anim.order || 0) - (b.anim.order || 0); });
         var out = [], cur = null;
         list.forEach(function (b) {
-            var a = b.anim, dur = a.effect === "appear" ? .01 : Math.max(.05, +a.dur || .5), start = a.start || "click";
+            var a = b.anim, iter = SL.anIter ? SL.anIter(a) : 1, dur = (a.effect === "appear" ? .01 : Math.max(.05, +a.dur || .5)) * iter, start = a.start || "click";
             if (!cur || start === "click") { cur = { auto: start !== "click", items: [], end: 0, last: 0 }; out.push(cur); }
             var at = start === "after" ? cur.end : start === "with" ? cur.last : 0;
             var delay = at + (+a.delay || 0);
-            cur.items.push({ b: b, delay: delay, dur: dur });
+            cur.items.push({ b: b, delay: delay, dur: dur, iter: iter });
             cur.last = at; cur.end = Math.max(cur.end, delay + dur);
         });
         return out;
@@ -76,11 +80,13 @@
     function runStep(root, step, running) {
         step.items.forEach(function (it) {
             var el = root.querySelector('.sl-box[data-id="' + it.b.id + '"]'); if (!el) return;
-            var k = kindOf(it.b.anim.effect);
-            var an = el.animate(frames(it.b.anim), { duration: it.dur * 1000, delay: it.delay * 1000, fill: "both", easing: it.b.anim.effect === "appear" ? "step-start" : k === "em" ? "ease-in-out" : "cubic-bezier(.2,.8,.2,1)" });
+            var k = kindOf(it.b.anim.effect), iter = it.iter || 1;
+            if (SL.anSound) SL.anSound(it.b.anim, it.delay);
+            if (SL.anRun && SL.anRun(el, it, running, k)) return;
+            var an = el.animate(frames(it.b.anim), { duration: it.dur * 1000 / iter, iterations: iter, delay: it.delay * 1000, fill: "both", easing: (SL.anEasing && SL.anEasing(it.b.anim, k)) || (it.b.anim.effect === "appear" ? "step-start" : k === "em" ? "ease-in-out" : "cubic-bezier(.2,.8,.2,1)") });
             el.style.visibility = "";
             running.push(an);
-            an.onfinish = function () { if (k === "out") el.style.visibility = "hidden"; an.cancel(); var i = running.indexOf(an); if (i >= 0) running.splice(i, 1); };
+            an.onfinish = function () { if (k === "out") el.style.visibility = "hidden"; an.cancel(); if (SL.anAfter) SL.anAfter(el, it.b.anim, k); var i = running.indexOf(an); if (i >= 0) running.splice(i, 1); };
         });
         return step.end;
     }
@@ -166,7 +172,7 @@
         // the other boxes show as they are after their own animations
         s.boxes.forEach(function (b) { if (b.anim && list.indexOf(b) < 0) { var el = L.querySelector('.sl-box[data-id="' + b.id + '"]'); if (el) el.style.visibility = kindOf(b.anim.effect) === "out" ? "hidden" : ""; } });
         var t = 0, running = [];
-        list.forEach(function (b) { if (b.anim) t = Math.max(t, runStep(L, { items: [{ b: b, delay: 0, dur: b.anim.effect === "appear" ? .01 : b.anim.dur || .5 }], end: b.anim.dur }, running)); });
+        list.forEach(function (b) { if (b.anim) { var it1 = SL.anIter ? SL.anIter(b.anim) : 1, d1 = (b.anim.effect === "appear" ? .01 : b.anim.dur || .5) * it1; t = Math.max(t, runStep(L, { items: [{ b: b, delay: 0, dur: d1, iter: it1 }], end: d1 }, running)); } });
         setTimeout(function () { ov.remove(); SL.stage.style.visibility = ""; }, t * 1000 + 400);
     }
     on("previewAnim", function () {
@@ -251,7 +257,7 @@
         SL.stopEdit(); SL.select([]);
         var list = visibleList(opts.custom), at = 0;
         if (opts.from === "current") { at = list.indexOf(SL.cur); if (at < 0) at = 0; }
-        S = { list: list, pos: at, step: 0, steps: [], running: [], presenter: !!opts.presenter, reading: !!opts.reading, rehearse: !!opts.rehearse, times: {}, t0: Date.now(), slideT0: Date.now(), timer: null, digits: "", custom: !!opts.custom };
+        S = { list: list, pos: at, step: 0, steps: [], running: [], presenter: !!opts.presenter, reading: !!opts.reading, rehearse: !!opts.rehearse, noTimers: !!opts.noTimers, mode: opts.mode || "", times: {}, t0: Date.now(), slideT0: Date.now(), timer: null, digits: "", custom: !!opts.custom };
         show.hidden = false; show.className = "sl-show" + (S.presenter ? " presenter" : "") + (S.reading ? " reading" : "");
         presenter.hidden = !S.presenter;
         if (S.presenter) document.getElementById("pvNow").appendChild(showStage); else if (showStage.parentElement !== show) show.insertBefore(showStage, show.firstChild);
@@ -282,17 +288,18 @@
         clearInk();
         var t = back || first ? null : s.transition;
         if (t && t.type === "reveal" && oldL) oldL.style.zIndex = 3;
-        trPlay(oldL, L, t && t.type !== "none" ? t : null);
+        trPlay(oldL, L, t || null);
         var wait = t && t.type !== "none" ? (t.dur || .7) * 1000 : 0;
         document.getElementById("showNo").textContent = (pos + 1) + " / " + S.list.length;
         drawPresenter();
+        if (SL.onShowEnter) SL.onShowEnter(idx, pos, S.mode);
         // animations that start by themselves, then the automatic move to the next slide
         setTimeout(function () {
             if (!S || S.pos !== pos) return;
             var autoEnd = 0;
             if (!back && S.steps[0] && S.steps[0].auto) { autoEnd = runStep(L, S.steps[0], S.running); S.step = 1; }
             var after = s.advanceAfter, useT = document.getElementById("optTimings").checked;
-            if (after != null && useT && !S.rehearse) S.timer = setTimeout(function () { if (S && S.pos === pos) next(true); }, autoEnd * 1000 + after * 1000);
+            if (after != null && useT && !S.rehearse && !S.noTimers) S.timer = setTimeout(function () { if (S && S.pos === pos) next(true); }, autoEnd * 1000 + after * 1000);
         }, wait);
     }
     function next(auto) {
@@ -304,7 +311,7 @@
             var stp = S.steps[S.step++], endT = runStep(L, stp, S.running);
             var s = deck().slides[S.list[S.pos]];
             // after the last click, a timed slide moves on by itself
-            if (S.step >= S.steps.length && s.advanceAfter != null && document.getElementById("optTimings").checked && !S.rehearse) { clearTimeout(S.timer); var p = S.pos; S.timer = setTimeout(function () { if (S && S.pos === p) next(true); }, endT * 1000 + s.advanceAfter * 1000); }
+            if (S.step >= S.steps.length && s.advanceAfter != null && document.getElementById("optTimings").checked && !S.rehearse && !S.noTimers) { clearTimeout(S.timer); var p = S.pos; S.timer = setTimeout(function () { if (S && S.pos === p) next(true); }, endT * 1000 + s.advanceAfter * 1000); }
             return;
         }
         if (S.pos < S.list.length - 1) enter(S.pos + 1, false);
@@ -325,8 +332,9 @@
         finishRunning(); clearTimeout(S.timer); clearInterval(S.clock);
         var reh = S.rehearse ? S.times : null;
         if (S.rehearse) reh[S.list[S.pos]] = (reh[S.list[S.pos]] || 0) + (Date.now() - S.slideT0) / 1000;
-        var lastPos = S.list[S.pos];
+        var lastPos = S.list[S.pos], mode = S.mode;
         S = null; stopCaptions();
+        if (SL.onShowEnd) SL.onShowEnd(mode);
         show.hidden = true; showStage.innerHTML = ""; document.getElementById("showGrid").hidden = true; var bl = document.getElementById("showBlank"); bl.hidden = true; bl.className = "sl-show-blank";
         document.getElementById("laser").hidden = true; pen = false; laser = false; show.classList.remove("pen", "laser");
         if (show.parentElement && showStage.parentElement !== show) show.insertBefore(showStage, show.firstChild);
@@ -340,6 +348,10 @@
         }
     }
     SL.endShow = end;
+    SL.startShow = start;
+    SL.showNext = function () { next(true); };
+    SL.showInfo = function () { return S ? { pos: S.pos, count: S.list.length, step: S.step, steps: S.steps.length, ended: !!S.ended, running: S.running.length, idx: S.list[S.pos] } : null; };
+    SL.showEl = function () { return show; };
     document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && S && !S.reading && !S.presenter) end(); });
     window.addEventListener("resize", function () { if (S) showStage.querySelectorAll(".sl-layer").forEach(fitLayer); if (S && S.presenter) drawPresenter(); });
     function drawPresenter() {

@@ -10,8 +10,10 @@
 <vk-ribbon>
     <vk-ribbon-tab title="Home" active="true">
         <vk-ribbon-group label="File">
-            <vk-ribbon-btn cmd="openPdf" icon="folder-open" text="Open PDF" size="large" tooltip="Open a PDF from this computer" />
-            <vk-ribbon-btn cmd="fileExport" icon="download" text="Download" size="large" tooltip="Download the PDF" />
+            <vk-ribbon-btn cmd="openPdf" icon="folder-open" text="Open PDF" size="large" tooltip="Open PDF: pick a PDF from this computer" />
+            <vk-ribbon-btn cmd="fileExport" icon="download" text="Download" size="large" tooltip="Download: the PDF with your highlights, drawings, signatures, filled forms and notes written into it" />
+            <vk-ribbon-btn cmd="printPdf" icon="print" text="Print" size="large" tooltip="Print: all pages, this page or a few pages, with your marks (Ctrl+P)" />
+            <vk-ribbon-btn cmd="downloadOriginal" icon="file-pdf-o" text="Original" tooltip="Original: download the PDF exactly as it was opened, without your marks" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Go to">
             <vk-ribbon-btn cmd="goFirst" icon="step-backward" tooltip="First page (Home)" />
@@ -26,8 +28,9 @@
             <vk-ribbon-btn cmd="zoomIn" icon="search-plus" tooltip="Zoom in" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Mark">
-            <vk-ribbon-btn cmd="addNote" icon="sticky-note-o" text="Add note" size="large" tooltip="Add a note to this page" />
-            <vk-ribbon-btn cmd="bookmark" icon="bookmark-o" text="Bookmark" size="large" tooltip="Bookmark this page" id="bookmarkBtn" />
+            <vk-ribbon-btn cmd="tool" arg="hl" icon="paint-brush" text="Highlight" size="large" tooltip="Highlight: select words on the page to colour them" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="addNote" icon="sticky-note-o" text="Add note" size="large" tooltip="Add note: a note on this page for you and your team" />
+            <vk-ribbon-btn cmd="bookmark" icon="bookmark-o" text="Bookmark" size="large" tooltip="Bookmark: come back to this page later" id="bookmarkBtn" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Find">
             <span class="rd-find"><i class="fa fa-search" aria-hidden="true"></i><input id="findBox" placeholder="Find in the PDF" aria-label="Find in the PDF" /></span>
@@ -35,16 +38,93 @@
             <vk-ribbon-btn cmd="findPrev" icon="arrow-up" tooltip="Previous match" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
+    <vk-ribbon-tab title="Mark & Sign">
+        <vk-ribbon-group label="Pointer">
+            <vk-ribbon-btn cmd="tool" arg="select" icon="mouse-pointer" text="Select" size="large" tooltip="Select: pick words, or move a text box or signature (Esc)" css-class="rd-tool" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Text">
+            <vk-ribbon-btn cmd="tool" arg="hl" icon="paint-brush" text="Highlight" size="large" tooltip="Highlight: select words to colour them" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="tool" arg="ul" icon="underline" text="Underline" tooltip="Underline: select words to underline them" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="tool" arg="st" icon="strikethrough" text="Strike through" tooltip="Strike through: select words to cross them out" css-class="rd-tool" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Draw">
+            <vk-ribbon-btn cmd="tool" arg="pen" icon="pencil" text="Pen" size="large" tooltip="Pen: draw freely on the page" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="tool" arg="marker" icon="paint-brush" text="Marker" size="large" tooltip="Marker: a wide see-through stroke" css-class="rd-tool" />
+            <span class="rd-rbcol">
+                <vk-ribbon-btn cmd="tool" arg="line" icon="minus" tooltip="Line" css-class="rd-tool" />
+                <vk-ribbon-btn cmd="tool" arg="arrow" icon="long-arrow-right" tooltip="Arrow" css-class="rd-tool" />
+            </span>
+            <span class="rd-rbcol">
+                <vk-ribbon-btn cmd="tool" arg="rect" icon="square-o" tooltip="Box" css-class="rd-tool" />
+                <vk-ribbon-btn cmd="tool" arg="ellipse" icon="circle-thin" tooltip="Circle" css-class="rd-tool" />
+            </span>
+            <vk-ribbon-btn cmd="tool" arg="erase" icon="eraser" text="Eraser" size="large" tooltip="Eraser: click a mark to remove it" css-class="rd-tool" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Style">
+            <span class="rd-swatches" id="markSwatches">
+                <button type="button" data-cmd="markColor" data-arg="#F5C518" style="--c:#F5C518" title="Yellow"></button>
+                <button type="button" data-cmd="markColor" data-arg="#2E9E5B" style="--c:#2E9E5B" title="Green"></button>
+                <button type="button" data-cmd="markColor" data-arg="#2B6CD9" style="--c:#2B6CD9" title="Blue"></button>
+                <button type="button" data-cmd="markColor" data-arg="#D93A6B" style="--c:#D93A6B" title="Pink"></button>
+                <button type="button" data-cmd="markColor" data-arg="#C0392B" style="--c:#C0392B" title="Red"></button>
+                <button type="button" data-cmd="markColor" data-arg="#1F2147" style="--c:#1F2147" title="Ink"></button>
+            </span>
+            <vk-ribbon-select cmd="markSize" options="thin|Thin,medium|Medium,thick|Thick" selected="medium" width="96" tooltip="Thickness of pen lines, and the size of text boxes" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Add">
+            <vk-ribbon-btn cmd="tool" arg="text" icon="font" text="Text box" size="large" tooltip="Text box: click on the page and type" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="signature" icon="pencil-square-o" text="Signature" size="large" tooltip="Signature: draw, type or upload your signature, then click where it goes" />
+            <vk-ribbon-btn cmd="tool" arg="date" icon="calendar" text="Date" size="large" tooltip="Date: click on the page to put today's date" css-class="rd-tool" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Form">
+            <vk-ribbon-btn cmd="formFields" icon="check-square-o" text="Show fields" size="large" tooltip="Show fields: outline the boxes you can type into, in a PDF form" id="formBtn" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Undo">
+            <vk-ribbon-btn cmd="markUndo" icon="undo" text="Undo" tooltip="Undo the last mark (Ctrl+Z)" />
+            <vk-ribbon-btn cmd="markClearPage" icon="trash-o" text="Clear page" tooltip="Clear page: remove all marks on this page" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Pages">
+        <vk-ribbon-group label="Organise">
+            <vk-ribbon-btn cmd="organise" icon="th" text="Organise pages" size="large" tooltip="Organise pages: drag pages into a new order, turn, delete, merge or split them" />
+            <vk-ribbon-btn cmd="mergePdf" icon="plus-square-o" text="Merge a PDF" size="large" tooltip="Merge a PDF: add the pages of another PDF to this one" />
+            <vk-ribbon-btn cmd="extractPages" icon="scissors" text="Split out" size="large" tooltip="Split out: copy some pages into a new PDF file" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="This page">
+            <vk-ribbon-btn cmd="pageTurn" arg="-90" icon="rotate-left" text="Turn left" tooltip="Turn this page left, for good" />
+            <vk-ribbon-btn cmd="pageTurn" arg="90" icon="rotate-right" text="Turn right" tooltip="Turn this page right, for good" />
+            <vk-ribbon-btn cmd="pageDelete" icon="trash-o" text="Delete page" tooltip="Delete this page from the PDF" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
     <vk-ribbon-tab title="View">
         <vk-ribbon-group label="Panels">
             <vk-ribbon-btn cmd="side" arg="pages" icon="th-large" text="Pages" />
+            <vk-ribbon-btn cmd="side" arg="contents" icon="list-ul" text="Contents" />
             <vk-ribbon-btn cmd="side" arg="bookmarks" icon="bookmark" text="Bookmarks" />
             <vk-ribbon-btn cmd="side" arg="notes" icon="sticky-note" text="Notes" />
             <vk-ribbon-btn cmd="toggleSide" icon="columns" text="Show or hide" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Page display">
+            <vk-ribbon-btn cmd="readView" arg="scroll" icon="align-justify" text="Scroll" size="large" tooltip="Scroll: pages one under another" css-class="rd-vm" />
+            <vk-ribbon-btn cmd="readView" arg="spread" icon="book" text="Two pages" size="large" tooltip="Two pages: side by side, like an open book" css-class="rd-vm" />
+            <vk-ribbon-btn cmd="readView" arg="single" icon="file-o" text="One page" size="large" tooltip="One page: one page at a time, turn with the arrow keys" css-class="rd-vm" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Reading">
-            <vk-ribbon-btn cmd="night" icon="moon-o" text="Night reading" size="large" tooltip="Dark pages, easy on the eyes" id="nightBtn" />
-            <vk-ribbon-btn cmd="rotate" icon="repeat" text="Rotate" size="large" tooltip="Turn the pages a quarter turn" />
+            <vk-ribbon-btn cmd="fullScreen" icon="arrows-alt" text="Full screen" size="large" tooltip="Full screen: only the pages (F11 style). Esc comes back" />
+            <vk-ribbon-btn cmd="night" icon="moon-o" text="Night" size="large" tooltip="Night reading: dark pages, easy on the eyes" id="nightBtn" />
+            <vk-ribbon-btn cmd="sepia" icon="coffee" text="Sepia" size="large" tooltip="Sepia: warm paper colour for long reading" id="sepiaBtn" />
+            <vk-ribbon-btn cmd="readAloud" icon="volume-up" text="Read aloud" size="large" tooltip="Read aloud: reads from this page on. Press again to stop" id="readBtn" />
+            <vk-ribbon-btn cmd="rotate" icon="repeat" text="Rotate view" size="large" tooltip="Rotate view: turn the pages on screen only (the file stays as it is)" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Review">
+        <vk-ribbon-group label="Notes">
+            <vk-ribbon-btn cmd="addNote" icon="sticky-note-o" text="Add note" size="large" tooltip="Add note: on this page" />
+            <vk-ribbon-btn cmd="side" arg="notes" icon="comments-o" text="All notes" size="large" tooltip="All notes: with replies, newest talk first" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Share">
+            <vk-ribbon-btn cmd="share" icon="share-alt" text="Share" size="large" tooltip="Share: send this PDF, with its notes, to a colleague" />
+            <vk-ribbon-btn cmd="copyLink" icon="link" text="Copy link" size="large" tooltip="Copy link: anyone in your team with the link can open it" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 </vk-ribbon>
@@ -53,10 +133,12 @@
     <aside class="rd-side" id="side">
         <nav class="rd-side-tabs" role="tablist">
             <button type="button" data-side="pages" class="on"><i class="fa fa-th-large"></i> Pages</button>
+            <button type="button" data-side="contents"><i class="fa fa-list-ul"></i> Contents</button>
             <button type="button" data-side="bookmarks"><i class="fa fa-bookmark"></i> Bookmarks <b id="bmCount">0</b></button>
             <button type="button" data-side="notes"><i class="fa fa-sticky-note"></i> Notes <b id="noteCount">0</b></button>
         </nav>
         <div class="rd-side-pane" data-pane-side="pages" id="thumbs"></div>
+        <div class="rd-side-pane" data-pane-side="contents" id="tocList" hidden></div>
         <div class="rd-side-pane" data-pane-side="bookmarks" id="bmList" hidden></div>
         <div class="rd-side-pane" data-pane-side="notes" id="noteList" hidden></div>
     </aside>
@@ -72,13 +154,34 @@
                 <small>Up to 100 MB</small>
             </div>
         </div>
+        <div class="rd-fsbar" id="fsBar">
+            <button type="button" data-cmd="goPrev" title="Previous page"><i class="fa fa-chevron-left"></i></button>
+            <span id="fsPage">1 / 1</span>
+            <button type="button" data-cmd="goNext" title="Next page"><i class="fa fa-chevron-right"></i></button>
+            <button type="button" data-cmd="fullScreen" title="Leave full screen (Esc)"><i class="fa fa-compress"></i></button>
+        </div>
         <div class="rd-loading" id="loading" hidden><i class="fa fa-circle-o-notch fa-spin"></i> Opening the PDF…</div>
     </div>
     <div class="rd-dropmask" id="dropMask" hidden><div><i class="fa fa-file-pdf-o"></i><b>Drop the PDF to open it</b></div></div>
 </div>
 <input type="file" id="pdfPick" accept="application/pdf,.pdf" hidden />
+<input type="file" id="mergePick" accept="application/pdf,.pdf" multiple hidden />
+<div class="rd-selbar" id="selBar" hidden>
+    <button type="button" data-sel="hl" style="--c:#F5C518" title="Highlight"><i class="fa fa-paint-brush"></i></button>
+    <span class="rd-selbar-dots">
+        <button type="button" data-sel-color="#F5C518" style="--c:#F5C518" title="Yellow"></button>
+        <button type="button" data-sel-color="#2E9E5B" style="--c:#2E9E5B" title="Green"></button>
+        <button type="button" data-sel-color="#2B6CD9" style="--c:#2B6CD9" title="Blue"></button>
+        <button type="button" data-sel-color="#D93A6B" style="--c:#D93A6B" title="Pink"></button>
+    </span>
+    <i class="rd-selbar-sep"></i>
+    <button type="button" data-sel="ul" title="Underline"><i class="fa fa-underline"></i></button>
+    <button type="button" data-sel="st" title="Strike through"><i class="fa fa-strikethrough"></i></button>
+    <button type="button" data-sel="note" title="Add a note about this"><i class="fa fa-sticky-note-o"></i></button>
+    <button type="button" data-sel="copy" title="Copy"><i class="fa fa-clone"></i></button>
+</div>
 
-<vk-status-bar zoom="100">
+<vk-status-bar zoom="100" views="readView|scroll|align-justify|Scroll: pages one under another; readView|spread|book|Two pages side by side; readView|single|file-o|One page at a time">
     <span id="statPage"><i class="fa fa-file-pdf-o" style="color:#8E1B3A"></i> No PDF yet</span>
     <span id="statNotes"></span>
     <span id="statFind"></span>
@@ -98,6 +201,66 @@
         <label><input type="radio" name="noteColor" value="blue" /><span class="c-blue"></span></label>
         <label><input type="radio" name="noteColor" value="pink" /><span class="c-pink"></span></label>
     </div>
+</vk-dialog>
+
+@* Password: a locked PDF asks for it each time it opens. It is never saved. *@
+<vk-dialog id="pwDialog" title="This PDF is locked" icon="lock" ok-text="Open" ok-cmd="pwOk" cancel-text="Cancel" width="440px" tip="The password isn't saved anywhere. You'll type it each time this PDF opens.">
+    <p class="rd-dlg-text" id="pwText">Type the password the sender gave you.</p>
+    <div class="vk-field">
+        <label class="vk-label" for="pwBox">Password</label>
+        <input id="pwBox" type="password" class="vk-input" autocomplete="off" />
+    </div>
+</vk-dialog>
+
+@* Signature: draw, type or upload. Remembered in this browser when you tick the box. *@
+<vk-dialog id="signDialog" title="Your signature" icon="pencil-square-o" ok-text="Use it" ok-cmd="signUse" cancel-text="Cancel" width="560px" tip="After Use it, click on the page where the signature goes. Drag it to move, pull the corner to size it.">
+    <nav class="rd-sign-tabs" role="tablist">
+        <button type="button" class="on" data-sign-tab="draw"><i class="fa fa-pencil"></i> Draw</button>
+        <button type="button" data-sign-tab="type"><i class="fa fa-font"></i> Type</button>
+        <button type="button" data-sign-tab="upload"><i class="fa fa-upload"></i> Upload</button>
+        <button type="button" data-sign-tab="saved"><i class="fa fa-star-o"></i> Saved</button>
+    </nav>
+    <div class="rd-sign-pane" data-sign-pane="draw">
+        <canvas id="signPad" width="960" height="300"></canvas>
+        <div class="rd-sign-row"><span class="vk-muted">Sign with your mouse, finger or pen.</span><button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="signClear"><i class="fa fa-eraser"></i> Clear</button></div>
+    </div>
+    <div class="rd-sign-pane" data-sign-pane="type" hidden>
+        <div class="vk-field"><label class="vk-label" for="signName">Your name</label><input id="signName" class="vk-input" maxlength="60" /></div>
+        <div class="rd-sign-fonts" id="signFonts"></div>
+    </div>
+    <div class="rd-sign-pane" data-sign-pane="upload" hidden>
+        <label class="rd-sign-drop" id="signDrop"><i class="fa fa-picture-o"></i><b>Pick a picture of your signature</b><small>PNG or JPG. A white background is turned see-through.</small><input type="file" id="signFile" accept="image/png,image/jpeg" hidden /></label>
+        <img id="signUpPrev" alt="" hidden />
+    </div>
+    <div class="rd-sign-pane" data-sign-pane="saved" hidden>
+        <div id="signSaved" class="rd-sign-saved"></div>
+    </div>
+    <label class="rd-sign-keep"><input type="checkbox" id="signKeep" checked /> Remember this signature on this computer</label>
+</vk-dialog>
+
+@* Print: which pages, with or without marks *@
+<vk-dialog id="printDialog" title="Print" icon="print" ok-text="Print" ok-cmd="printGo" cancel-text="Cancel" width="460px" tip="Pages are prepared at print quality first, so a long PDF takes a few seconds.">
+    <div class="rd-radio-list">
+        <label><input type="radio" name="printWhich" value="all" checked /> <span><b>All pages</b><small id="printAllHint"></small></span></label>
+        <label><input type="radio" name="printWhich" value="cur" /> <span><b>This page</b><small id="printCurHint"></small></span></label>
+        <label><input type="radio" name="printWhich" value="range" /> <span><b>Some pages</b><input id="printRange" class="vk-input" placeholder="For example 1-3, 7" /></span></label>
+    </div>
+    <label class="rd-check"><input type="checkbox" id="printMarks" checked /> Print my highlights, drawings and signatures</label>
+</vk-dialog>
+
+@* Organise pages: reorder, turn, delete, merge, split *@
+<vk-dialog id="orgDialog" title="Organise pages" icon="th" ok-text="Save changes" ok-cmd="orgApply" cancel-text="Cancel" width="1000px" tip="Drag a page to move it. Tick pages to turn, delete or split them out together. Nothing changes until Save changes.">
+    <div class="rd-org-bar">
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="merge"><i class="fa fa-plus-square-o"></i> Add a PDF</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="all"><i class="fa fa-check-square-o"></i> Select all</button>
+        <span class="rd-org-sep"></span>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="left" title="Turn the ticked pages left"><i class="fa fa-rotate-left"></i></button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="right" title="Turn the ticked pages right"><i class="fa fa-rotate-right"></i></button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="delete"><i class="fa fa-trash-o"></i> Delete</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="split"><i class="fa fa-scissors"></i> Split out to a new PDF</button>
+        <span class="rd-org-count" id="orgCount"></span>
+    </div>
+    <div class="rd-org-grid" id="orgGrid"></div>
 </vk-dialog>
 
 @section Scripts {

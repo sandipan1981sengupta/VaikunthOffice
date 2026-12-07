@@ -212,7 +212,7 @@ public sealed class SheetPageDto
 /// The editor keeps the whole deck as JSON, so new fields travel with the file.</summary>
 public sealed class SlidesContent
 {
-    public string Theme { get; set; } = "sunrise";
+    public string Theme { get; set; } = "white";
     /// <summary>0..3: the theme's colour variant.</summary>
     public int Variant { get; set; }
     /// <summary>"16:9" or "4:3".</summary>

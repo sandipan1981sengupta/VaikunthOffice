@@ -158,3 +158,33 @@
     window.addEventListener("load", function () { setTimeout(function () { PG.counts(); if (multi) setMove("side"); }, 50); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
 })();
+
+/* Save as PDF in Shashvata Reader: each sheet of paper becomes a PDF page (drawn at 100% zoom, then the zoom comes back). */
+(function () {
+    "use strict";
+    var PG = window.PG; if (!PG || !PG.sheet || !window.VK) return;
+    function crop(big, x, y, w, h) {
+        var c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(big, Math.round(x), Math.round(y), c.width, c.height, 0, 0, c.width, c.height);
+        return c;
+    }
+    VK.pdfPages = function () {
+        var old = VK.zoom, sheet = PG.sheet;
+        try { window.getSelection().removeAllRanges(); } catch (e) { }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (old !== 100) VK.setZoom(100);
+        var back = function () { if (old !== 100) VK.setZoom(old); };
+        return new Promise(function (ok) { setTimeout(ok, 450); }).then(function () {
+            if (PG.flow) PG.flow();
+            var p = PG.paper(), W = p[0] * PG.CM, H = p[1] * PG.CM;
+            var leaves = Array.prototype.slice.call(sheet.querySelectorAll(".pg-deck .pg-leaf"));
+            return VK.html2canvas(sheet, { width: sheet.scrollWidth, height: sheet.scrollHeight, windowWidth: document.documentElement.scrollWidth }).then(function (big) {
+                var k = big.width / sheet.scrollWidth, list;
+                if (leaves.length) list = leaves.map(function (l) { return crop(big, l.offsetLeft * k, l.offsetTop * k, W * k, H * k); });
+                else { list = []; for (var y = 0; y < big.height - 4; y += H * k) list.push(crop(big, 0, y, Math.min(big.width, W * k), H * k)); }
+                return list.map(function (c) { return { canvas: c, w: W * 0.75, h: H * 0.75 }; });
+            });
+        }).then(function (r) { back(); return r; }, function (e) { back(); throw e; });
+    };
+})();

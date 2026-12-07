@@ -314,3 +314,30 @@
 .vk-ribbon-group.vk-rg-tight :is(.pg-stack, .vk-stack, .vk-rows, .vk-row, .pg-rows, .pg-row, .vk-ribbon-group-items) > .vk-rb:not(.vk-rb-lg) > span,
 .vk-ribbon-group.vk-rg-tight .vk-rmenu > .vk-rb:not(.vk-rb-lg) > span { display: none; }
 .vk-ribbon-group.vk-rg-tight :is(.pg-stack, .vk-stack) > .vk-rb:not(.vk-rb-lg) { padding-left: 7px; padding-right: 7px; justify-content: center; }
+
+/* big ribbon buttons line up: icon always at the same height, the label on one line under it, and a dropdown's
+   small arrow tucked under the label instead of pushing the icon up */
+.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop { position: relative; justify-content: flex-start !important; padding-top: 5px !important; padding-bottom: 12px !important; }
+.vk-rb-lg > span, .vk-rmenu-lg .vk-rb-drop > span { white-space: nowrap; line-height: 1.2; }
+.vk-rb-lg > .vk-rb-caret, .vk-rmenu-lg .vk-rb-drop > .vk-rb-caret { position: absolute; left: 50%; bottom: 0; margin: 0 !important; transform: translateX(-50%); font-size: 10px; line-height: 1; opacity: .7; }
+
+/* hide / show the ribbon: a small pill at the end of the tab row */
+.vk-ribbon-fill { flex: 1; }
+.vk-ribbon-fold { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--app) 18%, transparent);
+    background: rgba(255, 255, 255, .6); color: var(--app); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.vk-ribbon-fold:hover { background: #fff; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--app) 70%, transparent); }
+.vk-ribbon-fold i { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); font-size: 14px; }
+.vk-ribbon-folded .vk-ribbon-fold i { transform: rotate(180deg); }
+.vk-ribbon-folded { padding-bottom: 0 !important; }
+.vk-dark .vk-ribbon-fold, html[data-theme=dark] .vk-ribbon-fold { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); color: #E8E9F6; }
+@media (max-width: 900px) { .vk-ribbon-fold span { display: none; } .vk-ribbon-fold { padding: 0 8px; } }
+
+/* status bar: view buttons beside the zoom */
+.vk-status-right { display: flex; align-items: center; gap: 12px; }
+.vk-views { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--app) 6%, transparent); }
+.vk-view-btn { width: 30px; height: 22px; border: 0; border-radius: 7px; background: transparent; color: var(--vk-text-2, #5F6383); font-size: 13px; cursor: pointer; display: inline-grid; place-items: center; transition: background .15s, color .15s, box-shadow .15s; }
+.vk-view-btn:hover { background: rgba(255, 255, 255, .8); color: var(--app); }
+.vk-view-btn.on { background: #fff; color: var(--app); box-shadow: 0 1px 3px rgba(20, 22, 52, .14), inset 0 0 0 1px color-mix(in srgb, var(--app) 22%, transparent); }
+.vk-dark .vk-views { background: rgba(255, 255, 255, .05); }
+.vk-dark .vk-view-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.vk-dark .vk-view-btn.on { background: color-mix(in srgb, var(--app) 40%, #24263A); color: #fff; box-shadow: none; }

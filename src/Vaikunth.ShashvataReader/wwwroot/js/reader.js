@@ -17,6 +17,30 @@
 
     var pdf = null, sizes = [], cur = 1, rotation = 0, zoomMode = null, pageEls = [], rendered = {}, textCache = {};
     var find = { q: "", hits: [], i: -1 };
+    var viewMode = "scroll";                // scroll | spread (two pages side by side) | single (one page at a time)
+
+    // RD: what the extra tools (reader-tools.js: marks, drawing, signing, forms, pages, printing) need from here
+    var hooks = {};
+    function fire(k) { var a = Array.prototype.slice.call(arguments, 1); (hooks[k] || []).forEach(function (f) { try { f.apply(null, a); } catch (e) { console.error(e); } }); }
+    var RD = window.RD = {
+        on: function (k, f) { (hooks[k] = hooks[k] || []).push(f); },
+        pdf: function () { return pdf; }, state: function () { return state; }, sizes: function () { return sizes; },
+        cur: function () { return cur; }, rotation: function () { return rotation; }, pageEls: function () { return pageEls; },
+        scale: function () { return scale(); }, viewMode: function () { return viewMode; },
+        esc: function (s) { return esc(s); }, toBase64: function (b) { return toBase64(b); }, fromBase64: function (b) { return fromBase64(b); },
+        bytesText: function (n) { return bytesText(n); }, pageText: function (n) { return pageText(n); },
+        changed: function () { changed(); }, goTo: function (n, i) { goTo(n, i); }, side: function (w) { side(w); },
+        refreshLists: function () { refreshLists(); }, rezoom: function () { rezoom(); }, fitWidth: function () { fitWidth(); },
+        locked: false, password: null,
+        setView: function (m) { viewMode = m; pagesEl.classList.toggle("rd-spread", m === "spread"); pagesEl.classList.toggle("rd-single", m === "single"); if (zoomMode === "width" || m !== "scroll") fitWidth(); else rezoom(); },
+        /** Put new PDF bytes in this file (after organising pages) and open them again. */
+        replacePdf: function (bytes) {
+            state.pdf = toBase64(bytes); state.sizeBytes = bytes.length;
+            if (pdf) { try { pdf.destroy(); } catch (e) { } }
+            pdf = null; textCache = {}; rendered = {};
+            return load(false).then(function () { return VK.save(content()); });
+        }
+    };
 
     // ---------- helpers ----------
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -85,7 +109,16 @@
         if (!state.pdf) { showEmpty(); return Promise.resolve(); }
         $("empty").hidden = true;
         $("loading").hidden = false;
-        return lib.getDocument({ data: fromBase64(state.pdf) }).promise.then(function (doc) {
+        var task = lib.getDocument({ data: fromBase64(state.pdf), password: RD.password || undefined });
+        task.onPassword = function (update, reason) {
+            $("loading").hidden = true;
+            RD.locked = true;
+            (RD.askPassword ? RD.askPassword(reason === lib.PasswordResponses.INCORRECT_PASSWORD) : Promise.resolve(null)).then(function (pw) {
+                if (pw == null) { task.destroy(); return; }
+                RD.password = pw; $("loading").hidden = false; update(pw);
+            });
+        };
+        return task.promise.then(function (doc) {
             pdf = doc;
             state.pages = doc.numPages;
             var all = [];
@@ -101,11 +134,12 @@
             goTo(Math.min(state.lastPage || 1, sizes.length), true);
             $("pageCount").textContent = sizes.length;
             $("pageNo").max = sizes.length;
-            $("statSize").textContent = (state.fileName ? state.fileName + " · " : "") + bytesText(state.sizeBytes);
+            $("statSize").textContent = (state.fileName ? state.fileName + " · " : "") + bytesText(state.sizeBytes) + (RD.locked ? " · locked with a password" : "");
+            fire("loaded");
         }).catch(function (err) {
             $("loading").hidden = true;
             showEmpty();
-            VK.toast("This PDF couldn't be opened" + (err && err.name === "PasswordException" ? ": it has a password." : "."));
+            VK.toast(err && err.name === "PasswordException" ? "This PDF has a password. Open it again and type the password to read it." : "This PDF couldn't be opened.");
         });
     }
     function showEmpty() {
@@ -131,9 +165,11 @@
             el.innerHTML = "<span class='rd-page-no'>" + i + "</span>";
             pagesEl.appendChild(el);
             pageEls.push(el);
+            fire("page", el, i);
         }
         markPages();
         observe();
+        fire("built");
     }
 
     // render only the pages near the screen
@@ -164,19 +200,20 @@
                 tl.style.setProperty("--scale-factor", vp.scale);
                 el.appendChild(tl);
                 var task = lib.renderTextLayer({ textContentSource: page.streamTextContent(), container: tl, viewport: vp, textDivs: [] });
-                return task.promise.then(function () { highlight(el); });
+                return task.promise.then(function () { highlight(el); fire("rendered", el, n, page, vp); });
             });
         }).catch(function () { rendered[n] = false; });
     }
 
     // ---------- where we are ----------
     viewer.addEventListener("scroll", function () {
-        if (!pageEls.length) return;
+        if (!pageEls.length || viewMode === "single") return;
         var top = viewer.scrollTop + 60, best = 1;
         for (var i = 0; i < pageEls.length; i++) { if (pageEls[i].offsetTop <= top) best = i + 1; else break; }
         if (best !== cur) { cur = best; showPage(); }
     });
     function showPage() {
+        fire("cur", cur);
         $("pageNo").value = cur;
         $("statPage").innerHTML = '<i class="fa fa-file-pdf-o" style="color:#8E1B3A"></i> Page ' + cur + " of " + sizes.length;
         var on = state.bookmarks.indexOf(cur) >= 0;
@@ -192,6 +229,11 @@
     function goTo(n, instant) {
         if (!pageEls.length) return;
         n = Math.max(1, Math.min(pageEls.length, n | 0));
+        if (viewMode === "single") {
+            pageEls.forEach(function (el, i) { el.classList.toggle("rd-cur", i === n - 1); });
+            renderPage(n); viewer.scrollTop = 0; cur = n; showPage(); fire("page-shown", n);
+            return;
+        }
         viewer.scrollTo({ top: pageEls[n - 1].offsetTop - 14, behavior: instant ? "auto" : "smooth" });
         cur = n; showPage();
     }
@@ -218,7 +260,7 @@
     VK.onZoom = function () { rezoom(); };
     function fitWidth() {
         if (!sizes.length) return;
-        var w = viewer.clientWidth - 64, s = pageSize(1);
+        var w = (viewer.clientWidth - 64) / (viewMode === "spread" ? 2 : 1) - (viewMode === "spread" ? 10 : 0), s = pageSize(1);
         VK.zoom = -1;   // force the redraw even if the number is the same
         VK.setZoom(Math.max(50, Math.min(200, Math.floor(w / (s.w * CSS_UNITS) * 100))));
     }
@@ -343,12 +385,17 @@
         var nl = $("noteList");
         if (!state.notes.length) nl.innerHTML = "<p class='rd-side-empty'><i class='fa fa-sticky-note-o'></i>No notes yet. Press <b>Add note</b> to write one on the page you're reading.</p>";
         else nl.innerHTML = state.notes.slice().sort(function (a, b) { return a.page - b.page; }).map(function (n) {
-            return "<div class='rd-note c-" + esc(n.color || "gold") + "' data-note-page='" + n.page + "' data-note='" + esc(n.id) + "'>" +
+            var replies = (n.replies || []).map(function (r) {
+                return "<div class='rd-reply'><div class='rd-reply-head'><span class='rd-reply-av'>" + esc((r.by || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span><b>" + esc(r.by || "") + "</b><span>" + (r.at ? new Date(r.at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "") + "</span></div><p>" + esc(r.text).replace(/\n/g, "<br>") + "</p></div>";
+            }).join("");
+            return "<div class='rd-note c-" + esc(n.color || "gold") + (n.done ? " is-done" : "") + "' data-note-page='" + n.page + "' data-note='" + esc(n.id) + "'>" +
                 "<div class='rd-note-head'><button type='button' class='rd-note-go' data-go='" + n.page + "'>Page " + n.page + "</button>" +
                 "<span>" + esc(n.by || "") + (n.at ? " · " + new Date(n.at).toLocaleDateString([], { day: "numeric", month: "short" }) : "") + "</span>" +
                 "<button type='button' class='rd-x' data-edit-note='" + esc(n.id) + "' title='Edit note'><i class='fa fa-pencil'></i></button>" +
                 "<button type='button' class='rd-x' data-del-note='" + esc(n.id) + "' title='Delete note'><i class='fa fa-trash-o'></i></button></div>" +
-                "<p>" + esc(n.text).replace(/\n/g, "<br>") + "</p></div>";
+                "<p>" + esc(n.text).replace(/\n/g, "<br>") + "</p>" + replies +
+                "<div class='rd-note-acts'><button type='button' class='rd-note-act' data-reply-note='" + esc(n.id) + "'><i class='fa fa-reply'></i> Reply" + (n.replies && n.replies.length ? " · " + n.replies.length : "") + "</button>" +
+                "<button type='button' class='rd-note-act' data-done-note='" + esc(n.id) + "'><i class='fa " + (n.done ? "fa-undo" : "fa-check") + "'></i> " + (n.done ? "Open again" : "Resolve") + "</button></div></div>";
         }).join("");
         markPages();
     }

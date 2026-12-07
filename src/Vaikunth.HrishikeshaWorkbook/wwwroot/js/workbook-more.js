@@ -559,3 +559,53 @@
     WB.init();
     document.fonts && document.fonts.ready && document.fonts.ready.then(function () { WB.build(); });
 })();
+
+/* Save as PDF in Shashvata Reader: every sheet with data, as a printed table on A4 landscape pages. */
+(function () {
+    "use strict";
+    var WB = window.WB, E = window.WBE; if (!WB || !E || !window.VK) return;
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    VK.pdfPages = function () {
+        var PW = 842, PH = 595, M = 28, out = [];   // A4 landscape, points
+        var host = document.createElement("div");
+        host.style.cssText = "position:fixed;left:-40000px;top:0;background:#fff;padding:0;font:12px Inter,Arial,sans-serif;color:#1F2238;";
+        document.body.appendChild(host);
+        var chain = Promise.resolve();
+        WB.book.sheets.forEach(function (s, si) {
+            var u = WB.used(s); if (!u.any) return;
+            chain = chain.then(function () {
+                var html = "<div style='padding:14px 16px'><div style='font-weight:800;font-size:15px;margin:0 0 10px'>" + esc(s.name) + "</div><table style='border-collapse:collapse;table-layout:fixed'>";
+                for (var r = u.r1; r <= u.r2; r++) {
+                    if ((s.hiddenRows || []).indexOf(r) >= 0) continue;
+                    html += "<tr>";
+                    for (var c = u.c1; c <= u.c2; c++) {
+                        if ((s.hiddenCols || []).indexOf(c) >= 0) continue;
+                        var a = E.addr(c, r), cell = s.cells[a], v = cell ? WB.show(WB.val(a, si), cell) : "";
+                        var st = "border:1px solid #D9DCE6;padding:4px 7px;height:20px;white-space:nowrap;overflow:hidden;max-width:" + ((s.colW && s.colW[c]) || 96) + "px;width:" + ((s.colW && s.colW[c]) || 96) + "px;";
+                        if (cell) {
+                            if (cell.bold) st += "font-weight:700;"; if (cell.italic) st += "font-style:italic;";
+                            if (cell.fill) st += "background:" + esc(cell.fill) + ";"; if (cell.color) st += "color:" + esc(cell.color) + ";";
+                            st += "text-align:" + (cell.align || (typeof WB.val(a, si) === "number" ? "right" : "left")) + ";";
+                        }
+                        html += "<td style='" + st + "'>" + esc(v) + "</td>";
+                    }
+                    html += "</tr>";
+                }
+                host.innerHTML = html + "</table></div>";
+                return VK.html2canvas(host, { width: host.scrollWidth, height: host.scrollHeight }).then(function (big) {
+                    // fit the table's width to the page (never larger than real size), then cut it into page-tall pieces
+                    var k = Math.min(1, (PW - 2 * M) / (big.width / 2)), pxPerPt = big.width / (big.width / 2 * k);
+                    var sliceH = (PH - 2 * M) * pxPerPt;
+                    for (var y = 0; y < big.height - 4; y += sliceH) {
+                        var c2 = document.createElement("canvas"); c2.width = Math.round(PW * 2); c2.height = Math.round(PH * 2);
+                        var g = c2.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c2.width, c2.height);
+                        var h = Math.min(sliceH, big.height - y), scale = 2 / pxPerPt;
+                        g.drawImage(big, 0, Math.round(y), big.width, Math.round(h), M * 2, M * 2, big.width * scale, h * scale);
+                        out.push({ canvas: c2, w: PW, h: PH });
+                    }
+                });
+            });
+        });
+        return chain.then(function () { host.remove(); return out; }, function (e) { host.remove(); throw e; });
+    };
+})();

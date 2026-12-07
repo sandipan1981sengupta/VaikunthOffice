@@ -192,12 +192,12 @@
         var p = VK.save(SL.content());
         if (p) p.then(function (res) { if (res && res.ok) { SL.close("slFileDialog"); VK.toast("Saved on the server at " + res.savedAt + ".", "success"); } else VK.toast((res && res.error) || "Not saved. Check your connection and try again.", "error"); });
     });
-    VK.exportLocal = function (fileName) {
+    VK.exportLocal = function (fileName, opts) {
         SL.stopEdit();
         // the PowerPoint writer (PptxGenJS, MIT) loads only when someone downloads
         return VK.loadScript("/_content/Vaikunth.VishwaroopaSlides/lib/pptxgenjs/pptxgen.bundle.js")
             .then(function () { return VK.loadScript("/_content/Vaikunth.VishwaroopaSlides/js/slides-export.js"); })
-            .then(function () { return VKPptx.build(deck(), fileName); });
+            .then(function () { return VKPptx.build(deck(), fileName, opts); });
     };
     var fileExport = VK.handlers.fileExport;
     on("fileExport", function (a, b) { SL.close("slFileDialog"); fileExport(a, b); });

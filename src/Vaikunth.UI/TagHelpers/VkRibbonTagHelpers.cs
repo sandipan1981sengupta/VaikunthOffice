@@ -43,6 +43,7 @@ public sealed class VkRibbonTagHelper : TagHelper
             strip.Append($"<button type='button' class='vk-ribbon-file' data-cmd='fileMenu'>{E(FileLabel)}</button>");
         foreach (var t in tabs)
             strip.Append($"<button type='button' role='tab' class='vk-ribbon-tab{(t.Active ? " active" : "")}' data-tab='{E(t.Key)}'>{E(t.Title)}</button>");
+        strip.Append("<span class='vk-ribbon-fill'></span><button type='button' class='vk-ribbon-fold' data-ribbon-fold title='Hide the ribbon (Ctrl+F1)' aria-label='Hide the ribbon' aria-pressed='false'><i class='fa fa-angle-up' aria-hidden='true'></i><span>Hide ribbon</span></button>");
         strip.Append("</div>");
 
         // the tab that was marked active is shown; the others are hidden until clicked (vaikunth.js)

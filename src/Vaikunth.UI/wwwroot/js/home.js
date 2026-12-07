@@ -129,6 +129,27 @@ window.VKHome = (function ($) {
         });
     });
 
+    VK.on("fileDeleteAll", function () {
+        var a = api(); if (!a) return;
+        var all = a.getAllRows(), rows = a.getViewRows ? a.getViewRows() : all;
+        if (!rows.length) { VK.toast("There are no files in the list to delete.", "info"); return; }
+        var narrowed = rows.length < all.length, n = rows.length, word = n === 1 ? "file" : "files";
+        var names = rows.slice(0, 5).map(function (r) { return "<li>" + esc(r.title) + " <small>(" + esc(r.AppName) + ")</small></li>"; }).join("") +
+            (n > 5 ? "<li><small>and " + (n - 5) + " more</small></li>" : "");
+        confirmMessageBox({
+            title: (narrowed ? "Delete the " + n + " " + word + " shown?" : "Delete all " + n + " " + word + "?"), type: "error", icon: "warning", danger: true,
+            confirmText: "Delete " + n + " " + word, cancelText: "Cancel", asHtml: true,
+            text: "<p class='vk-mb-lead'>" + (narrowed ? "Only the files your search or filter shows go." : "Every file in your Recent files list goes.") + "</p>" +
+                "<ul class='vk-mb-list'>" + names + "</ul>" +
+                "<p class='vk-mb-sub'>Files someone else made are skipped. Download anything you may need first. Your admin can still bring them back.</p>",
+            onConfirm: function () {
+                var fd = { }; // ids go as documentIds[0..n]
+                rows.forEach(function (r, i) { fd["documentIds[" + i + "]"] = r.Id; });
+                post("/files/delete-all", fd);
+            }
+        });
+    });
+
     VK.on("fileRefresh", function () { refresh(); });
 
     // ---- a new file: ask for the name, make it, put it in the list, open it ----
@@ -148,6 +169,9 @@ window.VKHome = (function ($) {
             var sn = d.querySelector(".vk-dlg-side-name"); if (sn) sn.textContent = link.getAttribute("data-app-name");
             var se = d.querySelector(".vk-dlg-side-eb"); if (se) se.textContent = "New file";
         }
+        var tb = el("newFileTab"), sb = el("newFileStar");
+        if (tb) { var keep = "1"; try { keep = localStorage.getItem("vk-newfile-tab") || "1"; } catch (x) { } tb.checked = keep === "1"; }
+        if (sb) sb.checked = false;
         if (d && !d.open) d.showModal();
         setTimeout(function () { var i = el("newFileName"); if (i) { i.focus(); i.select(); } }, 60);
     }
@@ -155,15 +179,19 @@ window.VKHome = (function ($) {
         var key = el("newFileApp").value, name = (getModernInputValue("#newFileName") || "").trim();
         if (!name) { VK.toast("Type a name for the file.", "warning"); el("newFileName").focus(); return; }
         // open the tab now, while the click still counts (browsers block tabs opened later), and send it to the file once it exists
-        var win = window.open("about:blank", "_blank");
+        var inTab = !el("newFileTab") || el("newFileTab").checked, star = el("newFileStar") && el("newFileStar").checked;
+        try { localStorage.setItem("vk-newfile-tab", inTab ? "1" : "0"); } catch (x) { }
+        var win = inTab ? window.open("about:blank", "_blank") : null;
         if (win) { try { win.document.title = name; win.document.body.innerHTML = "<p style='font:15px Inter,system-ui,sans-serif;color:#5F6383;padding:40px'>Creating " + esc(name) + "…</p>"; } catch (x) { } }
         var ok = el("newFileOk"); if (ok) ok.disabled = true;
         send("/" + key + "/editor/create", { title: name }).then(function (res) {
             if (!res.ok) { if (win) win.close(); VK.toast(res.error || "The file couldn't be made.", "error"); return; }
             VK.closeDialog(el("newFileDialog"));
+            var starred = star ? send("/files/star", { documentId: res.id, starred: "true", title: name }).catch(function () { }) : Promise.resolve();
+            if (!inTab) { starred.then(function () { location.href = res.url; }); return; }
             if (win) win.location.href = res.url; else window.open(res.url, "_blank");
-            VK.toast(name + " is ready.", "success");
-            return refresh(String(res.id));
+            VK.toast(name + " is ready" + (star ? " and starred." : "."), "success");
+            return starred.then(function () { return refresh(String(res.id)); });
         }).catch(function (e) { if (win) win.close(); if (e.message !== "signed out") VK.toast("That didn't go through. Check your connection and try again.", "error"); })
           .finally(function () { if (ok) ok.disabled = false; });
     }

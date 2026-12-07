@@ -173,3 +173,8 @@ html[data-theme=dark] .mb-body { background: #171A36; color: #E7E9FB; }
 html[data-theme=dark] .mb-body .vk-mb-sub { color: #A9AECF; }
 html[data-theme=dark] .mb-footer { background: #121430; border-top-color: #2A2E55; }
 html[data-theme=dark] .mb-cancel-btn { background: #1F2347; border-color: #353A6B; color: #E7E9FB; }
+/* Delete all: the names of the files that go */
+.mb-body .vk-mb-list { margin: 8px 0 4px; padding: 8px 12px 8px 28px; border-radius: 10px; background: rgba(194, 74, 28, .07); font-size: 13.5px; line-height: 1.6; max-height: 150px; overflow: auto; text-align: left; }
+.mb-body .vk-mb-list small { color: #5b6075; }
+html[data-theme=dark] .mb-body .vk-mb-list { background: rgba(255, 120, 90, .1); }
+html[data-theme=dark] .mb-body .vk-mb-list small { color: #A9AECF; }

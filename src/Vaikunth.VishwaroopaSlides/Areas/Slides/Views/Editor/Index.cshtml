@@ -15,15 +15,8 @@
         ("line", "Line"), ("arrowLine", "Line with arrow") };
     var icons = "lightbulb-o,rocket,line-chart,bar-chart,pie-chart,users,user,handshake-o,trophy,star,heart,flag,bullseye,check-circle,clock-o,calendar,envelope,phone,globe,map-marker,home,building,briefcase,money,inr,shopping-cart,truck,cogs,wrench,shield,lock,key,cloud,database,laptop,mobile,leaf,sun-o,graduation-cap,book,comments,thumbs-up,smile-o,gift,bell,camera,music,plane".Split(',');
     var symbols = "₹ $ € £ ¥ % ° ± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ π Ω µ α β Δ θ λ σ → ← ↑ ↓ ↔ ✓ ✗ ★ ☆ • … © ® ™ ½ ¼ ¾ ॐ ☀ ❤ ♪".Split(' ');
-    var themes = new (string Key, string Name)[] { ("sunrise", "Sunrise"), ("peacock", "Peacock"), ("night", "Night sky"), ("plain", "Plain"),
+    var themes = new (string Key, string Name)[] { ("white", "White"), ("sunrise", "Sunrise"), ("peacock", "Peacock"), ("night", "Night sky"), ("plain", "Plain"),
         ("lotus", "Lotus"), ("forest", "Forest"), ("saffron", "Saffron"), ("ocean", "Ocean") };
-    var transitions = new (string Key, string Name, string Icon)[] { ("none", "None", "ban"), ("fade", "Fade", "adjust"), ("push", "Push", "arrow-left"),
-        ("wipe", "Wipe", "paint-brush"), ("split", "Split", "columns"), ("reveal", "Reveal", "eye"), ("cover", "Cover", "clone"),
-        ("zoom", "Zoom", "search-plus"), ("flip", "Flip", "refresh") };
-    var entrances = new (string Key, string Name, string Icon)[] { ("appear", "Appear", "star"), ("fade", "Fade", "adjust"), ("fly", "Fly in", "paper-plane"),
-        ("float", "Float in", "arrow-up"), ("zoom", "Zoom", "search-plus"), ("wipe", "Wipe", "paint-brush"), ("grow", "Grow and turn", "expand") };
-    var emphasis = new (string Key, string Name, string Icon)[] { ("pulse", "Pulse", "heartbeat"), ("spin", "Spin", "refresh"), ("teeter", "Teeter", "exchange") };
-    var exits = new (string Key, string Name, string Icon)[] { ("fadeOut", "Fade out", "adjust"), ("flyOut", "Fly out", "paper-plane-o"), ("zoomOut", "Zoom out", "search-minus") };
 }
 @section Styles { <vk-bundle name="slides.css" /> }
 
@@ -170,11 +163,15 @@
                     </vk-ribbon-menu>
                     <vk-ribbon-menu icon="sitemap" tooltip="Convert to SmartArt: each line becomes a shape">
                         <vk-ribbon-menu-head text="Convert to SmartArt" />
-                        <vk-ribbon-item cmd="smartArt" arg="process" icon="chevron-right" text="Process (arrows in a row)" />
-                        <vk-ribbon-item cmd="smartArt" arg="blocks" icon="th-large" text="Blocks (a grid of cards)" />
-                        <vk-ribbon-item cmd="smartArt" arg="list" icon="bars" text="List (stacked bars)" />
-                        <vk-ribbon-item cmd="smartArt" arg="steps" icon="signal" text="Steps (going up)" />
-                        <vk-ribbon-item cmd="smartArt" arg="cycle" icon="refresh" text="Cycle (in a circle)" />
+                        <vk-ribbon-item cmd="smartArt" arg="verticalBullet" icon="list-ul" text="Vertical bullet list" />
+                        <vk-ribbon-item cmd="smartArt" arg="basicBlock" icon="th-large" text="Basic block list" />
+                        <vk-ribbon-item cmd="smartArt" arg="chevronProcess" icon="chevron-right" text="Basic chevron process" />
+                        <vk-ribbon-item cmd="smartArt" arg="stepUp" icon="signal" text="Step up process" />
+                        <vk-ribbon-item cmd="smartArt" arg="basicCycle" icon="refresh" text="Basic cycle" />
+                        <vk-ribbon-item cmd="smartArt" arg="orgChart" icon="sitemap" text="Organisation chart" />
+                        <vk-ribbon-item cmd="smartArt" arg="basicVenn" icon="circle-o" text="Basic Venn" />
+                        <vk-ribbon-item cmd="smartArt" arg="basicPyramid" icon="caret-up" text="Basic pyramid" />
+                        <vk-ribbon-item cmd="smartDialog" arg="convert" icon="th" text="More SmartArt graphics…" />
                     </vk-ribbon-menu>
                 </div>
             </div>
@@ -274,7 +271,8 @@
                 <vk-ribbon-menu-head text="Icons" />
                 <div class="sl-icons">@foreach (var i in icons) {<button type="button" data-cmd="addIcon" data-arg="@i" title="@i.Replace('-', ' ')"><i class="fa fa-@i"></i></button>}</div>
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="sitemap" text="Diagram" size="large" tooltip="A ready-made diagram you fill in">
+            <vk-ribbon-btn cmd="smartDialog" arg="insert" icon="sitemap" text="SmartArt" size="large" tooltip="Lists, processes, cycles, hierarchies and more, drawn from your text" />
+            <vk-ribbon-menu icon="object-ungroup" text="Diagram" size="large" tooltip="A ready-made diagram of loose shapes you fill in">
                 <vk-ribbon-item cmd="addDiagram" arg="process" icon="long-arrow-right" text="Steps (process)" />
                 <vk-ribbon-item cmd="addDiagram" arg="cycle" icon="refresh" text="Cycle" />
                 <vk-ribbon-item cmd="addDiagram" arg="list" icon="list" text="Blocks (list)" />
@@ -345,6 +343,9 @@
                 </div>
             </div>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Stencils">
+            <vk-ribbon-btn cmd="ruler" icon="arrows-h" text="Ruler" size="large" toggle="true" tooltip="A ruler on the slide: drag it, turn it with the mouse wheel, draw along its edge" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Convert">
             <vk-ribbon-btn cmd="inkToShape" icon="square-o" text="Ink to shape" size="large" tooltip="Turn the last stroke into a neat shape" />
         </vk-ribbon-group>
@@ -382,19 +383,16 @@
             <vk-ribbon-btn cmd="previewTransition" icon="play" text="Preview" size="large" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Transition to this slide">
-            <div class="sl-fxgal">
-                @foreach (var t in transitions) {<button type="button" class="vk-rb-toggle" data-cmd="transition" data-arg="@t.Key"><i class="fa fa-@t.Icon"></i><span>@t.Name</span></button>}
-            </div>
-            <vk-ribbon-menu icon="sliders" text="Effect options" size="large">
-                <vk-ribbon-item cmd="transitionDir" arg="left" icon="arrow-left" text="From right" />
-                <vk-ribbon-item cmd="transitionDir" arg="right" icon="arrow-right" text="From left" />
-                <vk-ribbon-item cmd="transitionDir" arg="up" icon="arrow-up" text="From bottom" />
-                <vk-ribbon-item cmd="transitionDir" arg="down" icon="arrow-down" text="From top" />
-            </vk-ribbon-menu>
+            <div class="sl-fxgal" id="trGal"></div>
+            <vk-ribbon-btn cmd="trOptions" icon="sliders" text="Effect options" size="large" tooltip="Direction and shape for this transition" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Timing">
             <div class="vk-rows">
+                <div class="vk-row"><label class="sl-lbl"><i class="fa fa-volume-up"></i> Sound</label><select id="trSound" class="sl-sndsel" data-cmd="trSound" title="Sound with this transition"></select></div>
                 <div class="vk-row"><vk-ribbon-num cmd="transitionDur" label="Duration" icon="clock-o" unit="s" value="0.7" step="0.1" min="0.1" max="10" id="trDur" /></div>
+                <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="trSoundLoop" data-cmd="trSoundLoop" /> Loop until next sound</label></div>
+            </div>
+            <div class="vk-rows">
                 <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="advClick" checked disabled /> On mouse click</label></div>
                 <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="advAfterOn" data-cmd="advanceToggle" /> After</label><vk-ribbon-num cmd="advanceAfter" label="" unit="s" value="5" step="1" min="0" max="600" id="advAfter" /></div>
             </div>
@@ -408,22 +406,16 @@
             <vk-ribbon-btn cmd="previewAnim" icon="play" text="Preview" size="large" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Animation">
-            <div class="sl-fxgal anim">
-                <button type="button" class="vk-rb-toggle" data-cmd="anim" data-arg="none"><i class="fa fa-ban"></i><span>None</span></button>
-                @foreach (var t in entrances) {<button type="button" class="vk-rb-toggle in" data-cmd="anim" data-arg="@t.Key"><i class="fa fa-@t.Icon"></i><span>@t.Name</span></button>}
-                @foreach (var t in emphasis) {<button type="button" class="vk-rb-toggle em" data-cmd="anim" data-arg="@t.Key"><i class="fa fa-@t.Icon"></i><span>@t.Name</span></button>}
-                @foreach (var t in exits) {<button type="button" class="vk-rb-toggle out" data-cmd="anim" data-arg="@t.Key"><i class="fa fa-@t.Icon"></i><span>@t.Name</span></button>}
-            </div>
-            <vk-ribbon-menu icon="sliders" text="Effect options" size="large">
-                <vk-ribbon-item cmd="animDir" arg="up" icon="arrow-up" text="From bottom" />
-                <vk-ribbon-item cmd="animDir" arg="down" icon="arrow-down" text="From top" />
-                <vk-ribbon-item cmd="animDir" arg="left" icon="arrow-left" text="From right" />
-                <vk-ribbon-item cmd="animDir" arg="right" icon="arrow-right" text="From left" />
-            </vk-ribbon-menu>
+            <div class="sl-fxgal anim" id="anGal"></div>
+            <vk-ribbon-btn cmd="anOptions" icon="sliders" text="Effect options" size="large" tooltip="Direction, shape, colour and more" />
         </vk-ribbon-group>
-        <vk-ribbon-group label="Advanced">
-            <vk-ribbon-btn cmd="animPane" icon="list-ol" text="Animation pane" size="large" toggle="true" />
-            <vk-ribbon-btn cmd="animCopy" icon="paint-brush" text="Copy animation" size="large" toggle="true" tooltip="Copy this box's animation, then click another box" />
+        <vk-ribbon-group label="Advanced animation">
+            <vk-ribbon-btn cmd="anMore" icon="plus-circle" text="Add animation" size="large" tooltip="All effects: entrance, emphasis, exit and motion paths" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="animPane" icon="list-ol" text="Animation pane" toggle="true" />
+                <vk-ribbon-btn cmd="animCopy" icon="paint-brush" text="Copy animation" toggle="true" tooltip="Copy this box's animation, then click another box" />
+                <vk-ribbon-btn cmd="anDialog" icon="cog" text="Effect settings" tooltip="Sound, after animation, text by word or letter, repeat" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Timing">
             <div class="vk-rows">
@@ -431,9 +423,10 @@
                 <div class="vk-row"><vk-ribbon-num cmd="animDur" label="Duration" icon="clock-o" unit="s" value="0.5" step="0.1" min="0.1" max="20" id="anDur" /></div>
                 <div class="vk-row"><vk-ribbon-num cmd="animDelay" label="Delay" icon="hourglass-o" unit="s" value="0" step="0.1" min="0" max="60" id="anDelay" /></div>
             </div>
-            <div class="vk-stack">
-                <vk-ribbon-btn cmd="animMove" arg="-1" icon="chevron-up" text="Move earlier" />
-                <vk-ribbon-btn cmd="animMove" arg="1" icon="chevron-down" text="Move later" />
+            <div class="vk-rows">
+                <div class="vk-row"><label class="sl-lbl"><i class="fa fa-volume-up"></i> Sound</label><select id="anSound" class="sl-sndsel" data-cmd="anSound" title="Sound with this animation"></select></div>
+                <div class="vk-row"><vk-ribbon-btn cmd="animMove" arg="-1" icon="chevron-up" text="Move earlier" /></div>
+                <div class="vk-row"><vk-ribbon-btn cmd="animMove" arg="1" icon="chevron-down" text="Move later" /></div>
             </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
@@ -457,6 +450,39 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Captions">
             <vk-ribbon-btn cmd="captions" icon="cc" text="Live subtitles" size="large" toggle="true" tooltip="Shows what you say as text at the bottom of the show (where the browser allows)" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Record ---------------- *@
+    <vk-ribbon-tab title="Record">
+        <vk-ribbon-group label="Record">
+            <vk-ribbon-menu icon="dot-circle-o" text="Record" size="large" cmd="recordShow" arg="current" tooltip="Record the show with your voice (and camera), slide by slide">
+                <vk-ribbon-item cmd="recordShow" arg="current" icon="play" text="From current slide" />
+                <vk-ribbon-item cmd="recordShow" arg="start" icon="play-circle" text="From beginning" />
+                <vk-ribbon-menu-head text="Clear" />
+                <vk-ribbon-item cmd="recClear" arg="slide" icon="eraser" text="Clear recording on this slide" />
+                <vk-ribbon-item cmd="recClear" arg="all" icon="trash-o" text="Clear recording on all slides" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="recCam" icon="video-camera" text="Camera" size="large" toggle="true" tooltip="Record your camera too, shown in a round bubble on the slide" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Content">
+            <vk-ribbon-btn cmd="screenshot" icon="camera" text="Screenshot" size="large" tooltip="Capture a window or screen" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Auto-play media">
+            <vk-ribbon-btn cmd="screenRec" icon="desktop" text="Screen recording" size="large" tooltip="Record your screen (with your voice) and put it on this slide" />
+            <vk-ribbon-btn cmd="addVideo" icon="film" text="Video" size="large" tooltip="An online video (YouTube or a link to an .mp4)" />
+            <vk-ribbon-menu icon="volume-up" text="Audio" size="large">
+                <vk-ribbon-item cmd="addAudio" icon="folder-open-o" text="Audio on my device…" />
+                <vk-ribbon-item cmd="recAudio" icon="microphone" text="Record audio…" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Save">
+            <vk-ribbon-btn cmd="saveShow" icon="file-powerpoint-o" text="Save as show" size="large" tooltip="Download a .ppsx that opens straight into the slide show" />
+            <vk-ribbon-menu icon="file-video-o" text="Export to video" size="large" cmd="videoExport" arg="1080">
+                <vk-ribbon-item cmd="videoExport" arg="1080" icon="television" text="Full HD (1080p)" />
+                <vk-ribbon-item cmd="videoExport" arg="720" icon="laptop" text="HD (720p)" />
+                <vk-ribbon-item cmd="videoExport" arg="480" icon="mobile" text="Standard (480p)" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -553,6 +579,47 @@
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
+    @* ---------------- SmartArt Design (shows while a SmartArt graphic is selected) ---------------- *@
+    <vk-ribbon-tab title="SmartArt Design">
+        <vk-ribbon-group label="Create graphic">
+            <vk-ribbon-menu icon="plus-square" text="Add shape" size="large" cmd="saAdd" arg="after">
+                <vk-ribbon-item cmd="saAdd" arg="after" icon="arrow-right" text="Add shape after" />
+                <vk-ribbon-item cmd="saAdd" arg="before" icon="arrow-left" text="Add shape before" />
+                <vk-ribbon-item cmd="saAdd" arg="above" icon="arrow-up" text="Add shape above" />
+                <vk-ribbon-item cmd="saAdd" arg="below" icon="arrow-down" text="Add shape below" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="saBullet" icon="list-ul" text="Add bullet" />
+                <vk-ribbon-btn cmd="saPane" icon="align-left" text="Text pane" toggle="true" />
+                <vk-ribbon-btn cmd="saRtl" icon="exchange" text="Right to left" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="saPromote" icon="outdent" text="Promote" />
+                <vk-ribbon-btn cmd="saDemote" icon="indent" text="Demote" />
+                <vk-ribbon-btn cmd="saBigger" arg="2" icon="text-height" text="Bigger text" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="saUp" icon="arrow-up" text="Move up" />
+                <vk-ribbon-btn cmd="saDown" icon="arrow-down" text="Move down" />
+                <vk-ribbon-btn cmd="saBigger" arg="-2" icon="font" text="Smaller text" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Layouts">
+            <div class="sl-fxgal sl-sa-laygal" id="saLayGal"></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="SmartArt styles">
+            <vk-ribbon-btn cmd="saColors" icon="tint" text="Change colours" size="large" />
+            <div class="sl-sa-styles" id="saStyleGal"></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Reset">
+            <vk-ribbon-btn cmd="saReset" icon="undo" text="Reset graphic" size="large" tooltip="Back to the plain look: colours, style and text size" />
+            <vk-ribbon-menu icon="random" text="Convert" size="large">
+                <vk-ribbon-item cmd="saToText" icon="list-ul" text="Convert to text" />
+                <vk-ribbon-item cmd="saToShapes" icon="object-ungroup" text="Convert to shapes" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
     @* ---------------- Help ---------------- *@
     <vk-ribbon-tab title="Help">
         <vk-ribbon-group label="Help">
@@ -585,7 +652,7 @@
     <div class="sl-pop" id="ctxMenu" hidden></div>
 </div>
 
-<vk-status-bar>
+<vk-status-bar views="view|normal|columns|Normal: slides on the left, the slide to edit; view|sorter|th-large|Slide sorter: all slides as tiles; view|reading|book|Reading view: the slides one by one in this window; present|start|play|Slide show: from the beginning">
     <span>Slide <b id="slideNo">1</b> of <b id="slideCount">1</b></span>
     <span id="themeName"></span>
     <span id="selInfo"></span>
@@ -684,6 +751,53 @@
             </section>
         </div>
     </div>
+</vk-dialog>
+
+<vk-dialog id="slAnMoreDialog" title="Change entrance effect" icon="star" ok-text="OK" ok-cmd="anMoreOk" width="620px">
+    <div class="sl-more-body" id="anMoreBody"></div>
+    <div class="vk-checks"><label><input type="checkbox" id="anMorePreview" checked /> Preview effect</label></div>
+</vk-dialog>
+
+<vk-dialog id="slAnFxDialog" title="Effect settings" icon="sliders" ok-text="OK" ok-cmd="anDialogOk" width="560px">
+    <p class="sl-afx-name" id="afxName"></p>
+    <div class="sl-afx-tabs">
+        <fieldset><legend>Effect</legend>
+            <label class="vk-field">Direction or shape<select id="afxOpt"></select></label>
+            <div class="vk-checks"><label><input type="checkbox" id="afxSmoothS" /> Smooth start</label><label><input type="checkbox" id="afxSmoothE" /> Smooth end</label><label><input type="checkbox" id="afxBounce" /> Bounce end</label></div>
+            <label class="vk-field">Sound<span class="sl-afx-snd"><select id="afxSound"></select><button type="button" class="vk-btn vk-btn-light" data-cmd="anSoundTry" title="Play the sound"><i class="fa fa-play"></i></button></span></label>
+            <div class="vk-two">
+                <label class="vk-field">After animation<select id="afxAfter"><option value="">Don't dim</option><option value="dim">Change to colour…</option><option value="hide">Hide after animation</option><option value="hideNext">Hide on next click</option></select></label>
+                <label class="vk-field">Dim colour<input type="color" id="afxDim" value="#9AA0B5" /></label>
+            </div>
+            <label class="vk-field">Animate text<select id="afxText"><option value="all">All at once</option><option value="word">By word</option><option value="letter">By letter</option></select></label>
+        </fieldset>
+        <fieldset><legend>Timing</legend>
+            <div class="vk-two">
+                <label class="vk-field">Start<select id="afxStart"><option value="click">On click</option><option value="with">With previous</option><option value="after">After previous</option></select></label>
+                <label class="vk-field">Delay (seconds)<input type="number" id="afxDelay" min="0" max="60" step="0.1" /></label>
+                <label class="vk-field">Duration (seconds)<input type="number" id="afxDur" min="0.05" max="60" step="0.1" /></label>
+                <label class="vk-field">Repeat<select id="afxRepeat"><option value="">(none)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="10">10</option><option value="next">Until next click</option><option value="end">Until end of slide</option></select></label>
+            </div>
+            <div class="vk-checks"><label><input type="checkbox" id="afxRewind" /> Rewind when done playing</label></div>
+        </fieldset>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="slSmartDialog" title="Choose a SmartArt graphic" icon="sitemap" ok-text="OK" ok-cmd="smartOk" width="900px">
+    <div class="sl-sa-pick">
+        <nav class="sl-sa-cats" id="saCats"></nav>
+        <div class="sl-sa-grid" id="saGrid"></div>
+        <aside class="sl-sa-prev" id="saPreview"></aside>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="slVideoDialog" title="Export to video" icon="file-video-o" ok-text="Create video" ok-cmd="videoExportOk" width="480px">
+    <p class="vk-muted" style="margin-top:0">The show plays by itself, with its transitions, animations, narration and sounds, while this tab is recorded. When it ends, the video downloads.</p>
+    <div class="vk-two">
+        <label class="vk-field">Quality<select id="vidQuality"><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option><option value="480">Standard (480p)</option></select></label>
+        <label class="vk-field">Seconds on each slide<input type="number" id="vidSecs" value="5" min="1" max="600" step="0.5" /></label>
+    </div>
+    <div class="vk-checks"><label><input type="checkbox" id="vidUseRec" checked /> Use recorded timings and narration</label></div>
 </vk-dialog>
 
 <vk-dialog id="findDialog" title="Find and replace" icon="search" cancel-text="Close" width="480px">

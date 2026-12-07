@@ -11,6 +11,9 @@ public sealed class VkStatusBarTagHelper : TagHelper
 {
     public int Zoom { get; set; } = 100;
     public bool ShowZoom { get; set; } = true;
+    /// <summary>View buttons next to the zoom, like "read mode / print layout / web layout":
+    /// "cmd|arg|icon|Tooltip; ..." – the first one is marked as the view in use.</summary>
+    public string? Views { get; set; }
 
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
@@ -25,6 +28,20 @@ public sealed class VkStatusBarTagHelper : TagHelper
                 <span class="vk-zoom-val" id="zoomVal">{Zoom}%</span>
             </div>
             """;
-        output.Content.SetHtmlContent($"<div class='vk-status-left'>{left}</div>{zoom}");
+        var views = "";
+        if (!string.IsNullOrWhiteSpace(Views))
+        {
+            var sb = new System.Text.StringBuilder("<div class='vk-views' role='group' aria-label='Views'>");
+            var first = true;
+            foreach (var part in Views.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var f = part.Split('|');
+                if (f.Length < 4) continue;
+                sb.Append($"<button type='button' class='vk-view-btn{(first ? " on" : "")}' data-cmd='{VkHtml.E(f[0])}' data-arg='{VkHtml.E(f[1])}' data-view-btn title='{VkHtml.E(f[3])}' aria-label='{VkHtml.E(f[3])}'><i class='{VkHtml.Fa(f[2])}' aria-hidden='true'></i></button>");
+                first = false;
+            }
+            views = sb.Append("</div>").ToString();
+        }
+        output.Content.SetHtmlContent($"<div class='vk-status-left'>{left}</div><div class='vk-status-right'>{views}{zoom}</div>");
     }
 }

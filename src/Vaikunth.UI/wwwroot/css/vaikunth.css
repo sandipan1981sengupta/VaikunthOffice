@@ -906,3 +906,100 @@ html[data-theme=dark] .vk-dialog.vk-split > .vk-dialog-inner, .vk-dark .vk-dialo
 .vk-dlg-side { opacity: .96; }
 .mb-dialog { background: linear-gradient(150deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .46) 55%, rgba(255, 255, 255, .6) 100%) !important; }
 html[data-theme=dark] .mb-dialog { background: linear-gradient(150deg, rgba(44, 47, 88, .66) 0%, rgba(28, 30, 58, .52) 55%, rgba(40, 43, 80, .62) 100%) !important; }
+/* the person's menu, third pass (user: "still not glass"): clearly see-through frosted glass with a bright edge */
+.vk-menu-pop { animation-fill-mode: backwards !important;
+    background: linear-gradient(150deg, rgba(255, 255, 255, .52) 0%, rgba(255, 255, 255, .26) 55%, rgba(255, 255, 255, .42) 100%) !important;
+    backdrop-filter: blur(18px) saturate(200%) brightness(1.04) !important; -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.04) !important;
+    border: 1px solid rgba(255, 255, 255, .7) !important;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .25), 0 30px 70px -24px rgba(30, 32, 96, .5) !important; }
+html[data-theme=dark] .vk-menu-pop, .vk-dark .vk-menu-pop { background: linear-gradient(150deg, rgba(60, 64, 120, .5) 0%, rgba(28, 30, 58, .38) 55%, rgba(48, 52, 100, .46) 100%) !important;
+    backdrop-filter: blur(18px) saturate(180%) !important; -webkit-backdrop-filter: blur(18px) saturate(180%) !important; border-color: rgba(255, 255, 255, .16) !important; }
+
+/* ---------- tooltips: dark glass, a small arrow, the name in bold, keys as little caps ---------- */
+.vk-tip { position: fixed; inset: auto; margin: 0; z-index: 2147483600; display: none; max-width: 280px; padding: 8px 11px; border: 0; border-radius: 11px; pointer-events: none;
+    color: #F4F5FF; font: 500 12px/1.4 Inter, system-ui, sans-serif; letter-spacing: .005em; overflow: visible;
+    background: linear-gradient(150deg, rgba(36, 39, 82, .86), rgba(20, 22, 52, .82));
+    backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .14), 0 14px 30px -12px rgba(10, 12, 40, .6);
+    opacity: 0; transform: translateY(4px) scale(.97); transform-origin: var(--ax, 50%) 100%; transition: opacity .14s ease, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.vk-tip.below { transform: translateY(-4px) scale(.97); transform-origin: var(--ax, 50%) 0; }
+.vk-tip.on { opacity: 1; transform: none; }
+.vk-tip::after { content: ""; position: absolute; left: var(--ax, 50%); bottom: -5px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); border-radius: 2px;
+    background: rgba(22, 24, 56, .86); box-shadow: 1px 1px 0 rgba(255, 255, 255, .08); }
+.vk-tip.below::after { bottom: auto; top: -5px; box-shadow: -1px -1px 0 rgba(255, 255, 255, .08); background: rgba(34, 37, 80, .9); }
+.vk-tip-row { display: flex; align-items: center; gap: 10px; }
+.vk-tip-text { min-width: 0; }
+.vk-tip-text b { display: block; font-weight: 700; color: #fff; }
+.vk-tip-text span { display: block; margin-top: 2px; color: #C3C7EA; font-weight: 500; }
+.vk-tip-keys { flex: none; display: inline-flex; align-items: center; gap: 3px; }
+.vk-tip-keys i { font-style: normal; color: #8F94C2; font-size: 10px; }
+.vk-tip-keys kbd { font: 700 10.5px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; color: #fff; background: rgba(255, 255, 255, .12); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.vk-tip:popover-open { display: block; }
+@media (prefers-reduced-motion: reduce) { .vk-tip { transition: none; } }
+
+/* =====================================================================
+   Liquid glass rim (user, 2026-11-29): a thick frosted, translucent white band around every split window,
+   like mock-up F. It is the dialog's own ::before, a sibling of the glass form, so both frost the page.
+   ===================================================================== */
+html body .vk-dialog.vk-split { padding: 11px; border-radius: 37px; }
+.vk-dialog.vk-split::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 37px; pointer-events: none;
+    background: linear-gradient(150deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .2) 45%, rgba(255, 255, 255, .34) 100%);
+    backdrop-filter: blur(22px) saturate(190%) brightness(1.06); -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, .78);
+    box-shadow: inset 0 2px 1px rgba(255, 255, 255, .95), inset 0 -2px 6px rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .25),
+                0 50px 100px -30px rgba(30, 32, 96, .45), 0 0 0 1px rgba(20, 22, 52, .06); }
+.vk-dialog.vk-split > .vk-dialog-inner { max-height: calc(100vh - 62px); max-height: calc(100dvh - 62px);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 10px 30px -12px rgba(30, 32, 96, .28); }
+html[data-theme=dark] .vk-dialog.vk-split::before, .vk-dark .vk-dialog.vk-split::before {
+    background: linear-gradient(150deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 45%, rgba(255, 255, 255, .11) 100%);
+    border-color: rgba(255, 255, 255, .22);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .3), inset 0 -2px 6px rgba(255, 255, 255, .06), 0 50px 100px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .3); }
+html[data-theme=dark] .vk-dialog.vk-split > .vk-dialog-inner, .vk-dark .vk-dialog.vk-split > .vk-dialog-inner { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 30px -12px rgba(0, 0, 0, .6); }
+@media (max-width: 640px) {
+    html body .vk-dialog.vk-split { padding: 8px 8px 0; border-radius: 32px 32px 0 0; }
+    .vk-dialog.vk-split::before { border-radius: 32px 32px 0 0; border-bottom: 0; }
+}
+
+/* Window foot (2026-11-30): the short "Esc closes" hint shows on the left, buttons never get cut */
+.vk-dialog.vk-split .vk-dialog-foot > .vk-dialog-hint { visibility: visible; }
+.vk-dialog.vk-split .vk-dialog-foot { flex-wrap: wrap; row-gap: 8px; }
+.vk-dialog.vk-split .vk-dialog-foot .vk-btn { flex: none; white-space: nowrap; }
+
+/* New file: open in a new tab / star it */
+.vk-newfile-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.vk-newfile-opt { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; cursor: pointer; user-select: none;
+    background: rgba(255, 255, 255, .62); border: 1.5px solid rgba(30, 32, 96, .08); box-shadow: 0 6px 16px -14px rgba(20, 22, 52, .5); transition: border-color .18s, background .18s, transform .18s; }
+.vk-newfile-opt:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--app) 35%, transparent); }
+.vk-newfile-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.vk-newfile-opt-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: rgba(30, 32, 96, .06); color: var(--app); font-size: 15px; transition: background .18s, color .18s; }
+.vk-newfile-opt b { display: block; font-size: 14px; color: var(--vk-ink, #1F2238); }
+.vk-newfile-opt small { display: block; font-size: 12.5px; color: var(--vk-text-2, #6B6F8E); margin-top: 1px; }
+.vk-newfile-opt:has(input:checked) { background: color-mix(in srgb, var(--app) 9%, rgba(255, 255, 255, .8)); border-color: color-mix(in srgb, var(--app) 55%, transparent); }
+.vk-newfile-opt:has(input:checked) .vk-newfile-opt-ic { background: var(--app); color: #fff; }
+.vk-newfile-opt:has(#newFileStar:checked) .vk-newfile-opt-ic i::before { content: "\f005"; }
+.vk-newfile-opt:has(input:focus-visible) { outline: 2px solid var(--app); outline-offset: 2px; }
+html[data-theme=dark] .vk-newfile-opt, .vk-dark .vk-newfile-opt { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
+html[data-theme=dark] .vk-newfile-opt b, .vk-dark .vk-newfile-opt b { color: #EEF0FF; }
+html[data-theme=dark] .vk-newfile-opt small, .vk-dark .vk-newfile-opt small { color: #A4A8C8; }
+html[data-theme=dark] .vk-newfile-opt:has(input:checked), .vk-dark .vk-newfile-opt:has(input:checked) { background: color-mix(in srgb, var(--app) 22%, transparent); }
+@media (max-width: 520px) { .vk-newfile-opts { grid-template-columns: 1fr; } }
+
+/* the person's menu, fourth pass (user, 2026-12-07: "make the glass proper"): clean frosted glass. A strong, low-saturation
+   blur turns the coloured shapes behind into a soft even tint instead of blobs; a bright rim and a sheen on top. */
+.vk-menu-pop {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(250, 251, 255, .7) 100%) !important;
+    backdrop-filter: blur(44px) saturate(115%) brightness(1.06) !important; -webkit-backdrop-filter: blur(44px) saturate(115%) brightness(1.06) !important;
+    border: 1px solid rgba(255, 255, 255, .9) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(255, 255, 255, .35), 0 1px 2px rgba(20, 22, 52, .06), 0 28px 60px -22px rgba(20, 22, 60, .38) !important; }
+.vk-menu-pop::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 46%; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); }
+.vk-menu-pop > * { position: relative; }
+.vk-menu-pop button:hover, .vk-menu-pop a:hover { background: rgba(30, 32, 96, .07); }
+html[data-theme=dark] .vk-menu-pop, .vk-dark .vk-menu-pop {
+    background: linear-gradient(180deg, rgba(40, 43, 78, .78) 0%, rgba(26, 28, 54, .74) 100%) !important;
+    backdrop-filter: blur(44px) saturate(110%) !important; -webkit-backdrop-filter: blur(44px) saturate(110%) !important;
+    border-color: rgba(255, 255, 255, .14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 28px 60px -22px rgba(0, 0, 0, .75) !important; }
+html[data-theme=dark] .vk-menu-pop::before, .vk-dark .vk-menu-pop::before { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0)); }
+html[data-theme=dark] .vk-menu-pop button:hover, html[data-theme=dark] .vk-menu-pop a:hover { background: rgba(255, 255, 255, .08); }

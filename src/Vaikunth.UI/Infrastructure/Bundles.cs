@@ -65,10 +65,10 @@ public static class BundleConfig
         ["workbook.css"] = [UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook.css"],
         ["workbook.js"] = ["_content/Vaikunth.HrishikeshaWorkbook/js/workbook-engine.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-cmds.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-more.js"],
         ["slides.css"] = [UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.VishwaroopaSlides/css/slides.css"],
-        ["slides.js"] = ["_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-home.js"],
+        ["slides.js"] = ["_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-home.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-fx.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-ruler.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-smart.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-record.js"],
         ["reader.css"] = [UI + "css/editor.css", "_content/Vaikunth.ShashvataReader/css/reader.css"],
         // pdf.js's worker (pdf.worker.min.js) is started by pdf.js itself, so it stays a file of its own
-        ["reader.js"] = ["_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js"],
+        ["reader.js"] = ["_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js", "_content/Vaikunth.ShashvataReader/js/reader-tools.js"],
         ["planner.css"] = [UI + "css/editor.css", "_content/Vaikunth.DhruvaPlanner/css/planner.css"],
         ["planner.js"] = ["_content/Vaikunth.DhruvaPlanner/js/planner.js"],
         // calendar and mail live in the workspace, so they only add their own file to workspace.css / workspace.js

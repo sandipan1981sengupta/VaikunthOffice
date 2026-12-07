@@ -69,15 +69,15 @@ public sealed class VkDialogTagHelper(Vaikunth.UI.Infrastructure.CurrentApp curr
         var split = Split && hero is null;
         output.Attributes.SetAttribute("class", "vk-dialog" + (split ? " vk-split" : "") + (string.IsNullOrEmpty(CssClass) ? "" : " " + CssClass));
         if (!string.IsNullOrEmpty(LabelledBy)) output.Attributes.SetAttribute("aria-labelledby", LabelledBy);
-        output.Attributes.SetAttribute("style", (split ? $"width:min(calc({Width} + 210px), calc(100vw - 32px))" : $"width:min({Width}, calc(100vw - 32px))") + $";--app:{current.Info.Color};--app-tint:{current.Info.Tint}");
+        output.Attributes.SetAttribute("style", (split ? $"width:min(calc({Width} + 232px), calc(100vw - 32px))" : $"width:min({Width}, calc(100vw - 32px))") + $";--app:{current.Info.Color};--app-tint:{current.Info.Tint}");
         var posts = !string.IsNullOrEmpty(Action);
         var ok = string.IsNullOrEmpty(OkText) ? "" : posts
             ? $"<button type='submit' class='vk-btn {(OkTone == "danger" ? "vk-btn-danger" : "vk-btn-primary")}'{(OkId is null ? "" : $" id='{E(OkId)}'")}>{(OkIcon is null ? "" : $"<i class='{Fa(OkIcon)}'></i> ")}{E(OkText)}</button>"
             : $"<button type='button' class='vk-btn {(OkTone == "danger" ? "vk-btn-danger" : "vk-btn-primary")}' data-cmd='{E(OkCmd)}'{(OkId is null ? "" : $" id='{E(OkId)}'")}>{(OkIcon is null ? "" : $"<i class='{Fa(OkIcon)}'></i> ")}{E(OkText)}</button>";
         var close = posts ? " formmethod='dialog' formnovalidate" : "";
         var x = string.IsNullOrEmpty(CloseCmd)
-            ? $"<button class=\"vk-dialog-x\" value=\"cancel\" aria-label=\"Close\"{close}><i class=\"fa fa-times\"></i></button>"
-            : $"<button type=\"button\" class=\"vk-dialog-x\" data-cmd=\"{E(CloseCmd)}\" aria-label=\"Close\"><i class=\"fa fa-times\"></i></button>";
+            ? $"<button class=\"vk-dialog-x\" value=\"cancel\" aria-label=\"Close\" title=\"Close (Esc)\"{close}><i class=\"fa fa-times\"></i></button>"
+            : $"<button type=\"button\" class=\"vk-dialog-x\" data-cmd=\"{E(CloseCmd)}\" aria-label=\"Close\" title=\"Close (Esc)\"><i class=\"fa fa-times\"></i></button>";
         string Id1(string? id) => string.IsNullOrEmpty(id) ? "" : $" id=\"{E(id)}\"";
         var head = hero is not null
             ? $"<div class=\"vk-about-head\">{x}{hero}</div>"
@@ -92,7 +92,7 @@ public sealed class VkDialogTagHelper(Vaikunth.UI.Infrastructure.CurrentApp curr
             ? $"<div class=\"vk-dialog-foot\"{Id1(FootId)}>{customFoot}</div>"
             : $"""
                 <div class="vk-dialog-foot"{Id1(FootId)}>
-                    <span class="vk-dialog-hint"><kbd>Esc</kbd> closes · drag the title to move</span>
+                    <span class="vk-dialog-hint"><kbd>Esc</kbd> closes</span>
                     <button class="vk-btn vk-btn-light" value="cancel"{close}>{E(CancelText)}</button>
                     {ok}
                 </div>

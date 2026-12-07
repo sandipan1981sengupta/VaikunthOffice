@@ -11,6 +11,7 @@
     // ------------------------------------------------------------ themes and layouts
     // v: four colour variants [accent, second accent]
     SL.THEMES = {
+        white: { name: "White", bg: "#FFFFFF", hex: "FFFFFF", text: "#1F2238", title: "#141634", font: "Inter", v: [["#C24A1C", "#E8B04B"], ["#1F56B8", "#7FB2F0"], ["#115C45", "#7CC49A"], ["#5B2A86", "#B0306E"]] },
         sunrise: { name: "Sunrise", bg: "linear-gradient(165deg,#FFFFFF 0%,#FFF7F0 58%,#FCE3D3 100%)", hex: "FFF4EA", text: "#3A1F12", title: "#A33A12", font: "Inter", v: [["#C24A1C", "#E8B04B"], ["#B0306E", "#F28AB0"], ["#1F56B8", "#7FB2F0"], ["#115C45", "#7CC49A"]] },
         peacock: { name: "Peacock", bg: "linear-gradient(150deg,#0F4C5C 0%,#117A7A 60%,#14A3A0 100%)", hex: "117A7A", text: "#F0FBFA", title: "#FFFFFF", font: "Inter", dark: true, v: [["#E8B04B", "#1E2060"], ["#F28AB0", "#0F4C5C"], ["#B5E35B", "#0F4C5C"], ["#FFFFFF", "#1E2060"]] },
         night: { name: "Night sky", bg: "radial-gradient(1000px 500px at 80% 0%,#2B2F86 0%,#141634 60%)", hex: "1B1E4B", text: "#EEF0FF", title: "#FFFFFF", font: "Inter", dark: true, v: [["#14A3A0", "#E08A2E"], ["#E8B04B", "#B0306E"], ["#7FB2F0", "#5B2A86"], ["#2E9E5B", "#E8B04B"]] },
@@ -59,9 +60,152 @@
         if (key === "rect") return "<svg viewBox='0 0 100 100'><rect x='6' y='18' width='88' height='64'/></svg>";
         if (key === "round") return "<svg viewBox='0 0 100 100'><rect x='6' y='18' width='88' height='64' rx='16'/></svg>";
         if (key === "ellipse") return "<svg viewBox='0 0 100 100'><ellipse cx='50' cy='50' rx='44' ry='34'/></svg>";
-        if (s.line) return "<svg viewBox='0 0 100 100'><path d='M10 85L90 15' class='ln'/>" + (s.arrow ? "<path d='M90 15L70 20L82 32Z'/>" : "") + "</svg>";
-        return "<svg viewBox='-6 -6 112 112'><path d='" + s.d + "'/></svg>";
+        if (s.line) return "<svg viewBox='0 0 100 100'><path d='M10 85L90 15' class='ln'/>" + (s.arrow ? "<path d='M90 15L70 20L82 32Z'/>" : "") + (s.arrow2 ? "<path d='M10 85L30 80L18 68Z'/>" : "") + "</svg>";
+        return "<svg viewBox='-6 -6 112 112'><path d='" + s.d + "'" + (s.o ? " class='ln'" : "") + (s.e ? " fill-rule='evenodd'" : "") + "/></svg>";
     };
+
+    // ------------------------------------------------------------ more shapes, in PowerPoint's groups
+    // d: SVG path in a 100×100 box · g: group · p: PowerPoint shape name for export · e: holes (even-odd) · o: outline only · r: width/height when added
+    (function () {
+        function pt(a, r) { return (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1); }
+        function poly(n) { var d = ""; for (var k = 0; k < n; k++) d += (k ? "L" : "M") + pt(-Math.PI / 2 + k * 2 * Math.PI / n, 50); return d + "Z"; }
+        function star(n, inner) { var d = ""; for (var k = 0; k < n * 2; k++) d += (k ? "L" : "M") + pt(-Math.PI / 2 + k * Math.PI / n, k % 2 ? 50 * inner : 50); return d + "Z"; }
+        function circ(cx, cy, r) { return "M" + (cx - r) + " " + cy + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0Z"; }
+        var sun = circ(50, 50, 20); for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; sun += "M" + pt(a - .16, 30) + "L" + pt(a, 50) + "L" + pt(a + .16, 30) + "Z"; }
+        var cloud = "M25 82A20 20 0 0 1 14 46A22 22 0 0 1 40 18A25 25 0 0 1 80 22A20 20 0 0 1 92 56A18 18 0 0 1 75 84Z";
+        var btn = "M0 0H100V100H0Z";
+        var add = {
+            // basic shapes (rect, round, ellipse, triangle … are above)
+            snip1: { name: "Snipped corner", d: "M0 0H80L100 20V100H0Z", g: "basic", p: "snip1Rect", r: 1.5 },
+            snip2: { name: "Snipped corners", d: "M20 0H80L100 20V100H0V20Z", g: "basic", p: "snip2SameRect", r: 1.5 },
+            round1: { name: "Round one corner", d: "M0 0H80Q100 0 100 20V100H0Z", g: "basic", p: "round1Rect", r: 1.5 },
+            heptagon: { name: "Heptagon", d: poly(7), g: "basic", p: "heptagon" },
+            decagon: { name: "Decagon", d: poly(10), g: "basic", p: "decagon" },
+            dodecagon: { name: "Dodecagon", d: poly(12), g: "basic", p: "dodecagon" },
+            pie: { name: "Pie", d: "M50 50L100 50A50 50 0 1 1 50 0Z", g: "basic", p: "pie" },
+            chord: { name: "Chord", d: "M85.4 85.4A50 50 0 1 1 85.4 14.6Z", g: "basic", p: "chord" },
+            teardrop: { name: "Teardrop", d: "M50 0H100V50A50 50 0 1 1 50 0Z", g: "basic", p: "teardrop" },
+            frame: { name: "Frame", d: "M0 0H100V100H0ZM14 14V86H86V14Z", g: "basic", p: "frame", e: true },
+            halfFrame: { name: "Half frame", d: "M0 0H100L86 14H14V86L0 100Z", g: "basic", p: "halfFrame" },
+            corner: { name: "L-shape", d: "M0 0H40V60H100V100H0Z", g: "basic", p: "corner" },
+            diagStripe: { name: "Diagonal stripe", d: "M0 60L60 0H100L0 100Z", g: "basic", p: "diagStripe" },
+            plaque: { name: "Plaque", d: "M20 0H80A20 20 0 0 0 100 20V80A20 20 0 0 0 80 100H20A20 20 0 0 0 0 80V20A20 20 0 0 0 20 0Z", g: "basic", p: "plaque", r: 1.5 },
+            can: { name: "Cylinder", d: "M0 15A50 15 0 0 1 100 15V85A50 15 0 0 1 0 85ZM0 15A50 15 0 0 0 100 15A50 15 0 0 0 0 15Z", g: "basic", p: "can", r: .8 },
+            cube: { name: "Cube", d: "M0 25L25 0H100V75L75 100H0ZM0 25H75V100M75 25L100 0", g: "basic", p: "cube" },
+            bevel: { name: "Bevel", d: "M0 0H100V100H0ZM15 15H85V85H15ZM0 0L15 15M100 0L85 15M100 100L85 85M0 100L15 85", g: "basic", p: "bevel" },
+            donut: { name: "Donut", d: circ(50, 50, 50) + circ(50, 50, 26), g: "basic", p: "donut", e: true },
+            noSmoking: { name: "No symbol", d: circ(50, 50, 50) + "M28 20L80 72A36 36 0 0 0 28 20ZM20 28A36 36 0 0 0 72 80Z", g: "basic", p: "noSmoking", e: true },
+            blockArc: { name: "Block arc", d: "M0 50A50 50 0 0 1 100 50H75A25 25 0 0 0 25 50Z", g: "basic", p: "blockArc", r: 2 },
+            foldedCorner: { name: "Folded corner", d: "M0 0H100V80L80 100H0ZM80 100L84 84L100 80", g: "basic", p: "folderCorner" },
+            smiley: { name: "Smiley face", d: circ(50, 50, 50) + circ(36, 36, 6) + circ(64, 36, 6) + "M28 60Q50 84 72 60Q50 74 28 60Z", g: "basic", p: "smileyFace", e: true },
+            sun: { name: "Sun", d: sun, g: "basic", p: "sun" },
+            moon: { name: "Moon", d: "M70 0A50 50 0 1 0 70 100A38 50 0 1 1 70 0Z", g: "basic", p: "moon", r: .6 },
+            cloud: { name: "Cloud", d: cloud, g: "basic", p: "cloud", r: 1.4 },
+            lightning: { name: "Lightning bolt", d: "M40 0H64L52 38H74L28 100L40 55H20Z", g: "basic", p: "lightningBolt", r: .7 },
+            wave: { name: "Wave", d: "M0 15Q25 -5 50 15T100 15V85Q75 105 50 85T0 85Z", g: "stars", p: "wave", r: 1.6 },
+            // lines and brackets (outline only)
+            dblArrowLine: { name: "Line with two arrows", line: true, arrow: true, arrow2: true, g: "lines" },
+            arc: { name: "Arc", d: "M50 0A50 50 0 0 1 100 50", g: "lines", p: "arc", o: true },
+            bracketPair: { name: "Double bracket", d: "M20 0Q0 0 0 20V80Q0 100 20 100M80 0Q100 0 100 20V80Q100 100 80 100", g: "lines", p: "bracketPair", o: true, r: 1.5 },
+            bracePair: { name: "Double brace", d: "M25 0Q10 0 10 15V35Q10 50 0 50Q10 50 10 65V85Q10 100 25 100M75 0Q90 0 90 15V35Q90 50 100 50Q90 50 90 65V85Q90 100 75 100", g: "lines", p: "bracePair", o: true, r: 1.5 },
+            leftBracket: { name: "Left bracket", d: "M100 0Q30 0 30 15V85Q30 100 100 100", g: "lines", p: "leftBracket", o: true, r: .3 },
+            rightBracket: { name: "Right bracket", d: "M0 0Q70 0 70 15V85Q70 100 0 100", g: "lines", p: "rightBracket", o: true, r: .3 },
+            leftBrace: { name: "Left brace", d: "M100 0Q50 0 50 12V38Q50 50 0 50Q50 50 50 62V88Q50 100 100 100", g: "lines", p: "leftBrace", o: true, r: .3 },
+            rightBrace: { name: "Right brace", d: "M0 0Q50 0 50 12V38Q50 50 100 50Q50 50 50 62V88Q50 100 0 100", g: "lines", p: "rightBrace", o: true, r: .3 },
+            // block arrows
+            arrowLR: { name: "Left-right arrow", d: "M0 50L25 10V30H75V10L100 50L75 90V70H25V90Z", g: "arrows", p: "leftRightArrow", r: 2 },
+            arrowUD: { name: "Up-down arrow", d: "M50 0L90 25H70V75H90L50 100L10 75H30V25H10Z", g: "arrows", p: "upDownArrow", r: .5 },
+            arrowQuad: { name: "Four-way arrow", d: "M50 0L68 18H59V41H82V32L100 50L82 68V59H59V82H68L50 100L32 82H41V59H18V68L0 50L18 32V41H41V18H32Z", g: "arrows", p: "quadArrow" },
+            arrowBent: { name: "Bent arrow", d: "M0 100V45Q0 25 20 25H70V5L100 35L70 65V45H25Q20 45 20 50V100Z", g: "arrows", p: "bentArrow" },
+            arrowBentUp: { name: "Bent-up arrow", d: "M0 70H60V25H45L70 0L95 25H80V90H0Z", g: "arrows", p: "bentUpArrow" },
+            arrowU2: { name: "U-turn arrow", d: "M0 100V40A35 35 0 0 1 70 40V55H85L60 85L35 55H50V40A15 15 0 0 0 20 40V100Z", g: "arrows", p: "uturnArrow" },
+            arrowCurve: { name: "Curved arrow", d: "M0 100Q0 30 60 25V5L100 40L60 75V50Q20 55 20 100Z", g: "arrows", p: "curvedRightArrow" },
+            arrowCirc: { name: "Circular arrow", d: "M15 70A40 40 0 1 1 85 70H95L78 95L60 70H70A25 25 0 1 0 30 70Z", g: "arrows", p: "circularArrow" },
+            arrowStriped: { name: "Striped arrow", d: "M0 28H6V72H0ZM12 28H18V72H12ZM24 28H62V4L100 50L62 96V72H24Z", g: "arrows", p: "stripedRightArrow", r: 1.6 },
+            arrowNotched: { name: "Notched arrow", d: "M0 28H62V4L100 50L62 96V72H0L14 50Z", g: "arrows", p: "notchedRightArrow", r: 1.6 },
+            pentArrow: { name: "Pentagon arrow", d: "M0 0H72L100 50L72 100H0Z", g: "arrows", p: "homePlate", r: 1.6 },
+            calloutR: { name: "Right arrow callout", d: "M0 0H60V30H75V15L100 50L75 85V70H60V100H0Z", g: "arrows", p: "rightArrowCallout", r: 1.4 },
+            calloutL: { name: "Left arrow callout", d: "M100 0H40V30H25V15L0 50L25 85V70H40V100H100Z", g: "arrows", p: "leftArrowCallout", r: 1.4 },
+            calloutU: { name: "Up arrow callout", d: "M0 100H100V40H70V25H85L50 0L15 25H30V40H0Z", g: "arrows", p: "upArrowCallout", r: .8 },
+            calloutD: { name: "Down arrow callout", d: "M0 0H100V60H70V75H85L50 100L15 75H30V60H0Z", g: "arrows", p: "downArrowCallout", r: .8 },
+            calloutLR: { name: "Left-right arrow callout", d: "M25 0H75V30H85V15L100 50L85 85V70H75V100H25V70H15V85L0 50L15 15V30H25Z", g: "arrows", p: "leftRightArrowCallout", r: 1.6 },
+            // equation shapes
+            mathPlus: { name: "Plus sign", d: "M38 8H62V38H92V62H62V92H38V62H8V38H38Z", g: "eq", p: "mathPlus" },
+            mathMinus: { name: "Minus sign", d: "M8 38H92V62H8Z", g: "eq", p: "mathMinus", r: 2 },
+            mathTimes: { name: "Multiply sign", d: "M20 3L50 33L80 3L97 20L67 50L97 80L80 97L50 67L20 97L3 80L33 50L3 20Z", g: "eq", p: "mathMultiply" },
+            mathDivide: { name: "Division sign", d: "M8 40H92V60H8Z" + circ(50, 20, 10) + circ(50, 80, 10), g: "eq", p: "mathDivide" },
+            mathEqual: { name: "Equals sign", d: "M8 25H92V45H8ZM8 55H92V75H8Z", g: "eq", p: "mathEqual", r: 1.4 },
+            mathNotEqual: { name: "Not equal sign", d: "M8 25H92V45H8ZM8 55H92V75H8ZM58 0H72L42 100H28Z", g: "eq", p: "mathNotEqual", r: 1.4 },
+            // flowchart
+            fcProcess: { name: "Process", d: "M0 0H100V100H0Z", g: "flow", p: "flowChartProcess", r: 1.6 },
+            fcAlt: { name: "Alternate process", d: "M12 0H88Q100 0 100 12V88Q100 100 88 100H12Q0 100 0 88V12Q0 0 12 0Z", g: "flow", p: "flowChartAlternateProcess", r: 1.6 },
+            fcDecision: { name: "Decision", d: "M50 0L100 50L50 100L0 50Z", g: "flow", p: "flowChartDecision", r: 1.6 },
+            fcData: { name: "Data", d: "M20 0H100L80 100H0Z", g: "flow", p: "flowChartInputOutput", r: 1.6 },
+            fcPredefined: { name: "Predefined process", d: "M0 0H100V100H0ZM10 0V100M90 0V100", g: "flow", p: "flowChartPredefinedProcess", r: 1.6 },
+            fcStorage: { name: "Internal storage", d: "M0 0H100V100H0ZM15 0V100M0 15H100", g: "flow", p: "flowChartInternalStorage", r: 1.6 },
+            fcDocument: { name: "Document", d: "M0 0H100V82Q75 66 50 82T0 82Z", g: "flow", p: "flowChartDocument", r: 1.6 },
+            fcMultiDoc: { name: "Multiple documents", d: "M0 20H80V90Q60 78 40 90T0 90ZM10 20V10H90V80H80M20 10V0H100V70H90", g: "flow", p: "flowChartMultidocument", r: 1.6 },
+            fcTerminator: { name: "Start or end", d: "M25 0H75A25 50 0 0 1 75 100H25A25 50 0 0 1 25 0Z", g: "flow", p: "flowChartTerminator", r: 2 },
+            fcPrep: { name: "Preparation", d: "M20 0H80L100 50L80 100H20L0 50Z", g: "flow", p: "flowChartPreparation", r: 1.6 },
+            fcManualInput: { name: "Manual input", d: "M0 25L100 0V100H0Z", g: "flow", p: "flowChartManualInput", r: 1.6 },
+            fcManualOp: { name: "Manual operation", d: "M0 0H100L80 100H20Z", g: "flow", p: "flowChartManualOperation", r: 1.6 },
+            fcConnector: { name: "Connector", d: circ(50, 50, 50), g: "flow", p: "flowChartConnector" },
+            fcOffPage: { name: "Off-page connector", d: "M0 0H100V75L50 100L0 75Z", g: "flow", p: "flowChartOffpageConnector" },
+            fcCard: { name: "Card", d: "M20 0H100V100H0V20Z", g: "flow", p: "flowChartPunchedCard", r: 1.6 },
+            fcTape: { name: "Punched tape", d: "M0 10Q25 30 50 10T100 10V90Q75 70 50 90T0 90Z", g: "flow", p: "flowChartPunchedTape", r: 1.6 },
+            fcSum: { name: "Summing junction", d: circ(50, 50, 50) + "M50 50ZM14.6 14.6L85.4 85.4M85.4 14.6L14.6 85.4", g: "flow", p: "flowChartSummingJunction" },
+            fcOr: { name: "Or", d: circ(50, 50, 50) + "M50 0V100M0 50H100", g: "flow", p: "flowChartOr" },
+            fcCollate: { name: "Collate", d: "M0 0H100L0 100H100Z", g: "flow", p: "flowChartCollate" },
+            fcSort: { name: "Sort", d: "M50 0L100 50L50 100L0 50ZM0 50H100", g: "flow", p: "flowChartSort" },
+            fcExtract: { name: "Extract", d: "M50 0L100 100H0Z", g: "flow", p: "flowChartExtract" },
+            fcMerge: { name: "Merge", d: "M0 0H100L50 100Z", g: "flow", p: "flowChartMerge" },
+            fcOnline: { name: "Stored data", d: "M20 0H100A20 50 0 0 0 100 100H20A20 50 0 0 1 20 0Z", g: "flow", p: "flowChartOnlineStorage", r: 1.6 },
+            fcDelay: { name: "Delay", d: "M0 0H50A50 50 0 0 1 50 100H0Z", g: "flow", p: "flowChartDelay", r: 1.4 },
+            fcDisk: { name: "Magnetic disk", d: "M0 15A50 15 0 0 1 100 15V85A50 15 0 0 1 0 85ZM0 15A50 15 0 0 0 100 15A50 15 0 0 0 0 15Z", g: "flow", p: "flowChartMagneticDisk", r: 1.2 },
+            fcDisplay: { name: "Display", d: "M0 50L20 0H80A20 50 0 0 1 80 100H20Z", g: "flow", p: "flowChartDisplay", r: 1.6 },
+            // stars and banners
+            burst: { name: "Explosion", d: "M50 0L58 28L85 12L72 38L100 45L74 58L90 85L60 70L50 100L42 72L15 90L28 62L0 55L25 42L10 15L40 28Z", g: "stars", p: "irregularSeal1" },
+            star4: { name: "4-point star", d: star(4, .38), g: "stars", p: "star4" },
+            star6: { name: "6-point star", d: star(6, .55), g: "stars", p: "star6" },
+            star7: { name: "7-point star", d: star(7, .55), g: "stars", p: "star7" },
+            star8: { name: "8-point star", d: star(8, .6), g: "stars", p: "star8" },
+            star10: { name: "10-point star", d: star(10, .7), g: "stars", p: "star10" },
+            star12: { name: "12-point star", d: star(12, .72), g: "stars", p: "star12" },
+            star16: { name: "16-point star", d: star(16, .78), g: "stars", p: "star16" },
+            star24: { name: "24-point star", d: star(24, .82), g: "stars", p: "star24" },
+            star32: { name: "32-point star", d: star(32, .86), g: "stars", p: "star32" },
+            ribbon: { name: "Ribbon", d: "M20 10H80V70H20ZM20 25H0L10 45L0 65H20ZM80 25H100L90 45L100 65H80Z", g: "stars", p: "ribbon2", r: 2 },
+            scroll: { name: "Scroll", d: "M10 10H90V90H10ZM0 10A10 10 0 0 1 20 10M80 90A10 10 0 0 0 100 90", g: "stars", p: "horizontalScroll", r: 1.6 },
+            // callouts
+            calloutRound: { name: "Rounded speech box", d: "M10 0H90Q100 0 100 10V64Q100 74 90 74H42L20 100L26 74H10Q0 74 0 64V10Q0 0 10 0Z", g: "callouts", p: "wedgeRoundRectCallout", r: 1.5 },
+            calloutOval: { name: "Oval speech bubble", d: "M28 68A50 36 0 1 1 42 71.5L18 100Z", g: "callouts", p: "wedgeEllipseCallout", r: 1.5 },
+            calloutCloud: { name: "Thought bubble", d: "M36 72A17 17 0 0 1 28 41A19 19 0 0 1 49 17A21 21 0 0 1 83 21A17 17 0 0 1 93 50A15 15 0 0 1 79 72Z" + circ(24, 84, 6) + circ(12, 95, 4), g: "callouts", p: "cloudCallout", r: 1.4 },
+            calloutLine: { name: "Line callout", d: "M30 0H100V60H30ZM30 60L0 100", g: "callouts", p: "borderCallout1", r: 1.5 },
+            calloutBent: { name: "Bent line callout", d: "M30 0H100V60H30ZM30 30H15L0 100", g: "callouts", p: "borderCallout2", r: 1.5 },
+            calloutAccent: { name: "Accent callout", d: "M30 0H100V60H30ZM24 0V60M24 30L0 100", g: "callouts", p: "accentBorderCallout1", r: 1.5 },
+            // action buttons
+            btnBack: { name: "Back button", d: btn + "M70 25L30 50L70 75Z", g: "buttons", p: "actionButtonBackPrevious", e: true },
+            btnNext: { name: "Next button", d: btn + "M30 25L70 50L30 75Z", g: "buttons", p: "actionButtonForwardNext", e: true },
+            btnFirst: { name: "First slide button", d: btn + "M68 25L38 50L68 75ZM28 25H34V75H28Z", g: "buttons", p: "actionButtonBeginning", e: true },
+            btnLast: { name: "Last slide button", d: btn + "M32 25L62 50L32 75ZM66 25H72V75H66Z", g: "buttons", p: "actionButtonEnd", e: true },
+            btnHome: { name: "Home button", d: btn + "M50 20L80 48H72V78H28V48H20Z", g: "buttons", p: "actionButtonHome", e: true },
+            btnInfo: { name: "Information button", d: btn + circ(50, 50, 32) + "M46 30H54V38H46ZM46 44H54V72H46Z", g: "buttons", p: "actionButtonInformation", e: true },
+            btnReturn: { name: "Return button", d: btn + "M30 30V55A15 15 0 0 0 60 55V42H50L65 25L80 42H70V55A25 25 0 0 1 20 55V30Z", g: "buttons", p: "actionButtonReturn", e: true },
+            btnDoc: { name: "Document button", d: btn + "M33 20H58L68 30V80H33Z", g: "buttons", p: "actionButtonDocument", e: true },
+            btnSound: { name: "Sound button", d: btn + "M25 40H40L60 22V78L40 60H25Z", g: "buttons", p: "actionButtonSound", e: true },
+            btnMovie: { name: "Video button", d: btn + "M20 35H60V65H20ZM60 45L80 35V65L60 55Z", g: "buttons", p: "actionButtonMovie", e: true },
+            btnHelp: { name: "Help button", d: btn + "M45 70H55V80H45ZM33 38A17 17 0 1 1 56 52Q55 53 55 56V62H45V54Q45 48 51 45A8 8 0 1 0 43 38Z", g: "buttons", p: "actionButtonHelp", e: true },
+            btnBlank: { name: "Blank button", d: btn, g: "buttons", p: "actionButtonBlank" }
+        };
+        // the shapes that were already here get their group and PowerPoint name
+        var old = { rect: ["basic", "rect", 1.6], round: ["basic", "roundRect", 1.6], ellipse: ["basic", "ellipse"], triangle: ["basic", "triangle"], rtriangle: ["basic", "rtTriangle"], diamond: ["basic", "diamond"],
+            parallelogram: ["basic", "parallelogram", 1.6], trapezoid: ["basic", "trapezoid"], pentagon: ["basic", "pentagon"], hexagon: ["basic", "hexagon"], octagon: ["basic", "octagon"],
+            arrowR: ["arrows", "rightArrow", 1.6], arrowL: ["arrows", "leftArrow", 1.6], arrowU: ["arrows", "upArrow", .62], arrowD: ["arrows", "downArrow", .62], chevron: ["arrows", "chevron", 1.6],
+            star5: ["stars", "star5"], heart: ["basic", "heart"], callout: ["callouts", "wedgeRectCallout", 1.6], plus: ["basic", "plus"], line: ["lines"], arrowLine: ["lines"] };
+        Object.keys(old).forEach(function (k) { var s = SL.SHAPES[k]; if (!s) return; s.g = old[k][0]; if (old[k][1]) s.p = old[k][1]; if (old[k][2]) s.r = old[k][2]; });
+        Object.keys(add).forEach(function (k) { SL.SHAPES[k] = add[k]; });
+        SL.SHAPE_GROUPS = [["lines", "Lines"], ["basic", "Basic shapes"], ["arrows", "Block arrows"], ["eq", "Equation shapes"], ["flow", "Flowchart"], ["stars", "Stars and banners"], ["callouts", "Callouts"], ["buttons", "Action buttons"]];
+    })();
 
     // ------------------------------------------------------------ the deck
     var data = {};
@@ -83,7 +227,7 @@
         return s;
     }
     var deck = SL.deck = {
-        theme: SL.THEMES[data.theme] ? data.theme : "sunrise", variant: data.variant || 0, size: data.size === "4:3" ? "4:3" : "16:9",
+        theme: SL.THEMES[data.theme] ? data.theme : "white", variant: data.variant || 0, size: data.size === "4:3" ? "4:3" : "16:9",
         footer: data.footer || { slideNumber: false, date: false, text: "", notOnTitle: true }, loop: !!data.loop,
         slides: (data.slides || []).map(norm1), versions: data.versions || []
     };
@@ -95,7 +239,7 @@
     SL.slide = function () { return deck.slides[SL.cur]; };
     SL.box = function (i) { return SL.slide().boxes[i == null ? SL.sel[0] : i]; };
     SL.selBoxes = function () { var s = SL.slide(); return SL.sel.map(function (i) { return s.boxes[i]; }).filter(Boolean); };
-    SL.theme = function () { return SL.THEMES[deck.theme] || SL.THEMES.sunrise; };
+    SL.theme = function () { return SL.THEMES[deck.theme] || SL.THEMES.white; };
     SL.acc = function () { var t = SL.theme(); return t.v[deck.variant] || t.v[0]; };
 
     // ------------------------------------------------------------ drawing a slide
@@ -117,13 +261,14 @@
     function shapeSvg(b, uidp) {
         var s = SL.SHAPES[b.shape] || SL.SHAPES.rect, lw = b.lineW || (s.line ? 3 : 0), line = b.line && b.line !== "none" ? b.line : (s.line ? "var(--acc)" : "none");
         if (s.line) {
-            return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='0' y1='50' x2='" + (s.arrow ? 97 : 100) + "' y2='50' style='stroke:" + esc(line) + ";stroke-width:" + lw + "px' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>" +
-                (s.arrow ? "<i class='sl-arrowhead' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "");
+            return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='" + (s.arrow2 ? 3 : 0) + "' y1='50' x2='" + (s.arrow ? 97 : 100) + "' y2='50' style='stroke:" + esc(line) + ";stroke-width:" + lw + "px' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>" +
+                (s.arrow ? "<i class='sl-arrowhead' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "") +
+                (s.arrow2 ? "<i class='sl-arrowhead start' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "");
         }
         var fill = b.fill === "gradient" ? "url(#g" + uidp + ")" : b.fill === "none" ? "none" : (b.fill || "var(--acc)");
         return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
             (b.fill === "gradient" ? "<defs><linearGradient id='g" + uidp + "' x1='0' y1='0' x2='1' y2='1'><stop offset='0' style='stop-color:var(--acc)'/><stop offset='1' style='stop-color:var(--acc2)'/></linearGradient></defs>" : "") +
-            "<path d='" + s.d + "' style='fill:" + esc(fill) + ";stroke:" + esc(line) + ";stroke-width:" + (line === "none" ? 0 : lw || 2) + "px' vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>";
+            "<path d='" + s.d + "'" + (s.e ? " fill-rule='evenodd'" : "") + " style='fill:" + esc(fill) + ";stroke:" + esc(line) + ";stroke-width:" + (line === "none" ? 0 : lw || 2) + "px' vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>";
     }
     function ytId(u) { var m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : null; }
     SL.ytId = ytId;
@@ -161,6 +306,8 @@
             else inner += "<div class='sl-media'>" + (id ? "<img src='https://img.youtube.com/vi/" + id + "/hqdefault.jpg' alt='' draggable='false'>" : "") + "<i class='fa fa-play-circle'></i><small>" + esc(b.alt || b.src || "") + "</small></div>";
         } else if (b.kind === "audio") {
             inner += mode === "show" ? "<div class='sl-audio'><i class='fa fa-volume-up'></i><audio src='" + esc(b.src) + "' controls></audio></div>" : "<div class='sl-audio'><i class='fa fa-volume-up'></i><small>" + esc(b.alt || "Sound") + "</small></div>";
+        } else if (b.kind === "smart") {
+            inner += SL.smartHtml ? SL.smartHtml(b, mode, s) : "";
         } else {
             // text and table
             var bg = b.fill && b.fill !== "none" ? "background:" + esc(fillCss(b.fill)) + ";" : "", bd = b.line && b.line !== "none" ? "box-shadow:inset 0 0 0 " + (b.lineW || 2) + "px " + esc(b.line) + ";" : "";
@@ -390,6 +537,7 @@
         var b = SL.slide().boxes[i], el = SL.boxEl(i);
         if (!b || !el) return false;
         if (b.kind === "image" && !b.src) { SL.select([i]); VK.handlers.addImage("fill"); return false; }
+        if (b.kind === "smart") { SL.select([i]); if (SL.smartPane) SL.smartPane(true); return false; }
         var t = el.querySelector(".sl-txt"); if (!t) return false;
         if (editing >= 0 && editing !== i) SL.stopEdit();
         SL.select([i]);
@@ -552,8 +700,8 @@
         var band = document.getElementById("slBand"); if (band) { band.remove(); if (SL.onSelect) SL.onSelect(); }
         if (d.mode === "move" && !d.moved) {
             var b = SL.slide().boxes[d.i];
-            // a second click on a selected box, or a click on an empty placeholder, starts typing
-            if (b && (d.was || (b.role && !b.html && b.kind === "text"))) SL.startEdit(d.i, e.clientX, e.clientY);
+            // the first click selects the box (Delete removes it, typing replaces its words); a second click starts typing, as in PowerPoint
+            if (b && d.was) SL.startEdit(d.i, e.clientX, e.clientY);
             return;
         }
         if (d.moved) { SL.mark(d.snap); SL.commit(); }
@@ -573,7 +721,7 @@
         if (SL.sel.length > 1) return SL.sel.length + " boxes";
         var b = SL.box(); if (!b) return "";
         var n = b.role ? { title: "Title", subtitle: "Subtitle", body: "Text", body2: "Text", caption: "Heading", caption2: "Heading", picture: "Picture" }[b.role] :
-            { text: "Text box", shape: (SL.SHAPES[b.shape] || {}).name || "Shape", image: "Picture", table: "Table", chart: "Chart", icon: "Icon", video: "Video", audio: "Sound" }[b.kind];
+            { text: "Text box", shape: (SL.SHAPES[b.shape] || {}).name || "Shape", image: "Picture", table: "Table", chart: "Chart", icon: "Icon", video: "Video", audio: "Sound", smart: "SmartArt" }[b.kind];
         return n || "Box";
     };
 
@@ -784,5 +932,28 @@
         document.querySelectorAll('.vk-appbar [data-cmd="present"]').forEach(function (b) { b.hidden = false; });
         if (SL.onInit) SL.onInit();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); scaleThumbs(rail); });
+    };
+})();
+
+/* Save as PDF in Shashvata Reader: one PDF page for each slide that isn't hidden. */
+(function () {
+    "use strict";
+    var SL = window.SL; if (!SL || !window.VK) return;
+    VK.pdfPages = function () {
+        var deck = JSON.parse(SL.content()), W = SL.W(), H = SL.H, out = [];
+        var host = document.createElement("div");
+        host.style.cssText = "position:fixed;left:0;top:0;z-index:-5;pointer-events:none;width:" + W + "px;height:" + H + "px;overflow:hidden;";
+        document.body.appendChild(host);
+        var chain = Promise.resolve();
+        deck.slides.forEach(function (s, i) {
+            if (s.hidden) return;
+            chain = chain.then(function () {
+                host.innerHTML = SL.slideHtml(s, "show", i + 1);
+                return new Promise(function (ok) { setTimeout(ok, 60); }).then(function () {
+                    return VK.html2canvas(host.firstChild, { width: W, height: H, backgroundColor: null, foreignObjectRendering: true });
+                }).then(function (c) { out.push({ canvas: c, w: W * 0.75, h: H * 0.75 }); });
+            });
+        });
+        return chain.then(function () { host.remove(); return out; }, function (e) { host.remove(); throw e; });
     };
 })();

@@ -125,6 +125,22 @@ public sealed class HomeController : Controller
         return done ? Back($"{title ?? "The file"} is deleted.", null) : Back(null, "Only the person who made this file, or an admin, can delete it.");
     }
 
+    /// <summary>Delete every file shown in Recent files (the ids the list sends). Files this person can't delete are skipped.</summary>
+    [HttpPost("files/delete-all"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAllFiles(List<Guid>? documentIds)
+    {
+        var ids = (documentIds ?? new List<Guid>()).Distinct().Take(500).ToList();
+        if (ids.Count == 0) return Back(null, "There are no files to delete.");
+        int done = 0;
+        foreach (var id in ids)
+            if (await _documents.DeleteAsync(User.TenantId(), User.UserId(), id)) done++;
+        var skipped = ids.Count - done;
+        if (done == 0) return Back(null, "None of these files could be deleted. Only the person who made a file, or an admin, can delete it.");
+        var msg = done == 1 ? "1 file is deleted." : $"{done} files are deleted.";
+        if (skipped > 0) msg += $" {skipped} {(skipped == 1 ? "was" : "were")} skipped because someone else made {(skipped == 1 ? "it" : "them")}.";
+        return Back(msg, null);
+    }
+
     [HttpPost("files/star"), ValidateAntiForgeryToken]
     public async Task<IActionResult> StarFile(Guid documentId, bool starred, string? title)
     {

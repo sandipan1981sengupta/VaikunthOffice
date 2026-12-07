@@ -6,7 +6,8 @@ window.VKDays = (function () {
     "use strict";
     var VK = window.VK;
     var cfg = {}, view = "month", cursor = today(), events = [], upcoming = [], loadedRange = null, busy = false, docWired = false;
-    var HOUR = 48;   // pixels per hour in week and day view
+    var HOUR = 48;
+    var drawnAt = null, miniAt = null, picker = null;   // what was drawn last (for the slide direction), and the month/year picker's year   // pixels per hour in week and day view
     var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -105,16 +106,23 @@ window.VKDays = (function () {
 
     // ---------- drawing ----------
     function draw() {
-        var title = document.getElementById("daysTitle"), r = range();
-        if (view === "month") title.textContent = MONTHS[cursor.getMonth()] + " " + cursor.getFullYear();
+        var title = document.getElementById("daysTitle"), r = range(), head = "";
+        if (view === "month") head = MONTHS[cursor.getMonth()];
         else if (view === "week") {
             var last = addDays(r.from, 6);
-            title.textContent = r.from.getMonth() === last.getMonth()
-                ? r.from.getDate() + " – " + last.getDate() + " " + MONTHS[last.getMonth()] + " " + last.getFullYear()
-                : shortDay(r.from) + " – " + shortDay(last) + " " + last.getFullYear();
+            head = r.from.getMonth() === last.getMonth()
+                ? r.from.getDate() + " – " + last.getDate() + " " + MONTHS[last.getMonth()]
+                : shortDay(r.from) + " – " + shortDay(last);
         }
-        else if (view === "day") title.textContent = longDay(cursor) + " " + cursor.getFullYear();
-        else title.textContent = "From " + longDay(cursor);
+        else if (view === "day") head = longDay(cursor);
+        else head = "From " + longDay(cursor);
+        // which way did we move? the new page slides in from that side; a new year flips the year
+        var prev = drawnAt; drawnAt = { view: view, t: +cursor, y: cursor.getFullYear() };
+        var moved = !prev || prev.view !== view || prev.t !== drawnAt.t;
+        var dir = prev && prev.view === view ? (drawnAt.t > prev.t ? 1 : drawnAt.t < prev.t ? -1 : 0) : 0;
+        title.innerHTML = '<span class="vk-tt-m">' + esc(head) + '</span> <span class="vk-tt-y">' + cursor.getFullYear() + "</span>";
+        title.className = "vk-days-title";
+        if (moved) { void title.offsetWidth; title.classList.add(dir > 0 ? "roll-next" : dir < 0 ? "roll-prev" : "roll-in"); if (prev && prev.y !== drawnAt.y) title.classList.add("year-flip"); }
         document.querySelectorAll(".vk-days-seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === view ? "true" : "false"); });
         document.querySelectorAll('#DaysHeader [data-cmd="dMonth"],#DaysHeader [data-cmd="dWeek"],#DaysHeader [data-cmd="dDay"],#DaysHeader [data-cmd="dAgenda"]').forEach(function (b) {
             b.classList.toggle("is-on", b.getAttribute("data-cmd") === "d" + view.charAt(0).toUpperCase() + view.slice(1));
@@ -122,7 +130,7 @@ window.VKDays = (function () {
         var host = document.getElementById("daysView");
         host.className = "vk-days-view is-" + view;
         host.innerHTML = view === "month" ? month() : view === "agenda" ? agenda() : timeGrid(view === "week" ? 7 : 1);
-        host.classList.remove("vk-days-in"); void host.offsetWidth; host.classList.add("vk-days-in");
+        if (moved) { void host.offsetWidth; host.classList.add("vk-days-in", dir > 0 ? "go-next" : dir < 0 ? "go-prev" : "go-in"); }
         if (view === "week" || view === "day") {
             var sc = host.querySelector(".vk-tg-scroll");
             var nh = new Date().getHours(); if (sc) sc.scrollTop = (sameDayInRange() && nh >= 10 ? nh - 2 : 7.5) * HOUR;
@@ -242,16 +250,38 @@ window.VKDays = (function () {
     function miniCal() {
         var host = document.getElementById("miniCal"); if (!host) return;
         var first = new Date(cursor.getFullYear(), cursor.getMonth(), 1), s = weekStart(first), t = today();
-        var html = '<div class="vk-mini-top"><b>' + MONTHS[cursor.getMonth()] + " " + cursor.getFullYear() + '</b><span><button type="button" data-cmd="dPrevMonth" aria-label="Last month"><i class="fa fa-angle-left"></i></button>' +
-            '<button type="button" data-cmd="dNextMonth" aria-label="Next month"><i class="fa fa-angle-right"></i></button></span></div><div class="vk-mini-grid">';
+        var key = cursor.getFullYear() * 12 + cursor.getMonth(), mdir = miniAt == null || miniAt === key ? 0 : key > miniAt ? 1 : -1; miniAt = key;
+        if (picker != null) { drawPicker(host, 0); return; }
+        var html = '<div class="vk-mini-top"><button type="button" class="vk-mini-title" data-cmd="dPick" title="Pick a month or year">' + MONTHS[cursor.getMonth()] + " " + cursor.getFullYear() + ' <i class="fa fa-angle-down"></i></button><span><button type="button" data-cmd="dPrevMonth" aria-label="Last month" title="Last month"><i class="fa fa-angle-left"></i></button>' +
+            '<button type="button" data-cmd="dToday" aria-label="Today" title="Today" class="vk-mini-today"><i class="fa fa-dot-circle-o"></i></button>' +
+            '<button type="button" data-cmd="dNextMonth" aria-label="Next month" title="Next month"><i class="fa fa-angle-right"></i></button></span></div><div class="vk-mini-grid' + (mdir > 0 ? " go-next" : mdir < 0 ? " go-prev" : "") + '">';
         DAYS.forEach(function (d) { html += "<span class=\"h\">" + d.charAt(0) + "</span>"; });
         for (var i = 0; i < 42; i++) {
             var d = addDays(s, i), has = events.some(function (ev) { return onDay(ev, d); });
-            html += '<button type="button" data-goday="' + dmy(d) + '" class="' + (d.getMonth() !== cursor.getMonth() ? "other " : "") + (sameDay(d, t) ? "today " : "") +
-                (sameDay(d, cursor) ? "sel " : "") + (has ? "has" : "") + '">' + d.getDate() + "</button>";
+            html += '<button type="button" data-goday="' + dmy(d) + '" style="--i:' + i + '" class="' + (d.getMonth() !== cursor.getMonth() ? "other " : "") + (sameDay(d, t) ? "today " : "") +
+                (sameDay(d, cursor) ? "sel " : "") + (i % 7 > 4 ? "we " : "") + (has ? "has" : "") + '">' + d.getDate() + "</button>";
         }
         host.innerHTML = html + "</div>";
     }
+
+    /** The month and year picker inside the small calendar: twelve months, the year with arrows. */
+    function drawPicker(host, ydir) {
+        var html = '<div class="vk-mini-top"><button type="button" class="vk-mini-title is-open" data-cmd="dPick" title="Back to the days">' + picker + ' <i class="fa fa-angle-up"></i></button><span>' +
+            '<button type="button" data-cmd="dPickYear" data-arg="-1" aria-label="Last year" title="Last year"><i class="fa fa-angle-left"></i></button>' +
+            '<button type="button" data-cmd="dPickYear" data-arg="1" aria-label="Next year" title="Next year"><i class="fa fa-angle-right"></i></button></span></div>' +
+            '<div class="vk-mini-months' + (ydir > 0 ? " go-next" : ydir < 0 ? " go-prev" : " go-in") + '">';
+        var now = today();
+        MONTHS.forEach(function (m, i) {
+            html += '<button type="button" data-pickm="' + i + '" style="--i:' + i + '" class="' + (picker === cursor.getFullYear() && i === cursor.getMonth() ? "sel " : "") + (picker === now.getFullYear() && i === now.getMonth() ? "today" : "") + '">' + m.slice(0, 3) + "</button>";
+        });
+        host.innerHTML = html + "</div>";
+    }
+    VK.on("dPick", function () {
+        var host = document.getElementById("miniCal"); if (!host) return;
+        if (picker == null) { picker = cursor.getFullYear(); drawPicker(host, 0); }
+        else { picker = null; miniAt = null; miniCal(); }
+    });
+    VK.on("dPickYear", function (d) { var host = document.getElementById("miniCal"); if (!host || picker == null) return; picker += +d; drawPicker(host, +d); });
 
     function drawUpcoming() {
         var host = document.getElementById("daysUpcoming"); if (!host) return;
@@ -439,6 +469,8 @@ window.VKDays = (function () {
         host.addEventListener("click", function (e) {
             var evb = e.target.closest("[data-ev]");
             if (evb) { var ev = byId(evb.getAttribute("data-ev")); if (ev) show(ev); return; }
+            var pm = e.target.closest("[data-pickm]");
+            if (pm) { cursor = new Date(picker, +pm.getAttribute("data-pickm"), 1); picker = null; if (view !== "month") view = "month"; load(); return; }
             var g = e.target.closest("[data-goday]");
             if (g) { cursor = parseDmy(g.getAttribute("data-goday")); if (view === "month" && g.closest(".vk-mini")) { draw(); miniCal(); load(); return; } view = view === "month" && !g.closest(".vk-mini") ? "day" : view; load(); return; }
             var col = e.target.closest(".vk-tg-col");

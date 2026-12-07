@@ -175,7 +175,7 @@
             return;
         }
         if (isShape && SL.SHAPES[b.shape] && SL.SHAPES[b.shape].line) {
-            var lc = hex(b.line, hex("var(--acc)")), lo = Object.assign({}, common, { y: y + h / 2, h: 0, line: { color: lc, width: Math.max(.75, (b.lineW || 3) * ppx), endArrowType: SL.SHAPES[b.shape].arrow ? "triangle" : undefined } });
+            var lc = hex(b.line, hex("var(--acc)")), lo = Object.assign({}, common, { y: y + h / 2, h: 0, line: { color: lc, width: Math.max(.75, (b.lineW || 3) * ppx), endArrowType: SL.SHAPES[b.shape].arrow ? "triangle" : undefined, beginArrowType: SL.SHAPES[b.shape].arrow2 ? "triangle" : undefined } });
             slide.addShape("line", lo); return;
         }
         var opts = Object.assign({
@@ -187,7 +187,7 @@
         }, common);
         if (link) opts.hyperlink = link;
         if (isShape) {
-            opts.shape = PRESET[b.shape] || "rect";
+            opts.shape = PRESET[b.shape] || (SL.SHAPES[b.shape] && SL.SHAPES[b.shape].p) || "rect";
             if (b.shape === "round") opts.rectRadius = .12;
             opts.fill = b.fill === "none" ? { type: "none" } : { color: hex(b.fill || "var(--acc)", hex("var(--acc)")), transparency: trans };
         } else if (b.fill && b.fill !== "none") opts.fill = { color: hex(b.fill, "FFFFFF"), transparency: trans };
@@ -268,7 +268,8 @@
         return xml.slice(0, at) + extra + xml.slice(at);
     }
 
-    function build(deck, fileName) {
+    function build(deck, fileName, opts) {
+        opts = opts || {};
         var pptx = new PptxGenJS(), W = SL.W(), H = SL.H, four = deck.size === "4:3";
         pptx.layout = four ? "LAYOUT_4x3" : "LAYOUT_16x9";
         var ppi = four ? 72 : 96, ppx = 72 / ppi;
@@ -285,7 +286,7 @@
                 var slide = pptx.addSlide(opts);
                 if (bgs[i]) slide.background = { data: bgs[i] };
                 else slide.background = { color: hex(s.background, th.hex) };
-                s.boxes.forEach(function (b) { try { addBox(pptx, slide, b, th, ppi, ppx, W, H, deck); } catch (e) { console.warn("Box not exported", b, e); } });
+                s.boxes.forEach(function (b0) { (b0.kind === "smart" && SL.smartToBoxes ? SL.smartToBoxes(b0) : [b0]).forEach(function (b) { try { addBox(pptx, slide, b, th, ppi, ppx, W, H, deck); } catch (e) { console.warn("Box not exported", b, e); } }); });
                 if (s.ink && s.ink.length) slide.addImage({ data: inkPng(s.ink, W, H), x: 0, y: 0, w: W / ppi, h: H / ppi });
                 if (!(f.notOnTitle && s.layout === "title")) {
                     var fc = hex(th.text), fy = H / ppi - .45;
@@ -302,7 +303,12 @@
                     var path = "ppt/slides/slide" + (i + 1) + ".xml", file = zip.file(path);
                     if (!file) return null;
                     return file.async("string").then(function (xml) { zip.file(path, patchXml(xml, s)); });
-                })).then(function () { return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", compression: "DEFLATE" }); });
+                })).then(function () {
+                    // Save as Show (.ppsx): the same package, marked to open straight into the slide show
+                    if (!opts.show) return null;
+                    var ct = zip.file("[Content_Types].xml");
+                    return ct && ct.async("string").then(function (x) { zip.file("[Content_Types].xml", x.replace("presentationml.presentation.main+xml", "presentationml.slideshow.main+xml")); });
+                }).then(function () { return zip.generateAsync({ type: "blob", mimeType: opts.show ? "application/vnd.openxmlformats-officedocument.presentationml.slideshow" : "application/vnd.openxmlformats-officedocument.presentationml.presentation", compression: "DEFLATE" }); });
             });
         }).then(function (blob) { VK.download(blob, fileName); });
     }
