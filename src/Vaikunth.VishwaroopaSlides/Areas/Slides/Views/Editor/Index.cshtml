@@ -15,8 +15,6 @@
         ("line", "Line"), ("arrowLine", "Line with arrow") };
     var icons = "lightbulb-o,rocket,line-chart,bar-chart,pie-chart,users,user,handshake-o,trophy,star,heart,flag,bullseye,check-circle,clock-o,calendar,envelope,phone,globe,map-marker,home,building,briefcase,money,inr,shopping-cart,truck,cogs,wrench,shield,lock,key,cloud,database,laptop,mobile,leaf,sun-o,graduation-cap,book,comments,thumbs-up,smile-o,gift,bell,camera,music,plane".Split(',');
     var symbols = "₹ $ € £ ¥ % ° ± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ π Ω µ α β Δ θ λ σ → ← ↑ ↓ ↔ ✓ ✗ ★ ☆ • … © ® ™ ½ ¼ ¾ ॐ ☀ ❤ ♪".Split(' ');
-    var themes = new (string Key, string Name)[] { ("white", "White"), ("sunrise", "Sunrise"), ("peacock", "Peacock"), ("night", "Night sky"), ("plain", "Plain"),
-        ("lotus", "Lotus"), ("forest", "Forest"), ("saffron", "Saffron"), ("ocean", "Ocean") };
 }
 @section Styles { <vk-bundle name="slides.css" /> }
 
@@ -97,10 +95,11 @@
                         <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="foreColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
                         <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="foreColor" value="#C24A1C" class="sl-colorin" /></label>
                     </vk-ribbon-menu>
-                    <vk-ribbon-menu cmd="hiliteColor" arg="#FDE68A" icon="pencil" tooltip="Highlight">
+                    <vk-ribbon-menu cmd="hiliteColor" arg="#FFFF00" icon="pencil" tooltip="Text highlight colour">
                         <vk-ribbon-menu-head text="Highlight" />
                         <div class="vk-rswatches">@foreach (var c in colors.Skip(16)) {<button type="button" data-cmd="hiliteColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
                         <vk-ribbon-item cmd="hiliteColor" arg="transparent" icon="ban" text="No highlight" />
+                        <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="hiliteColor" value="#ffff00" class="sl-colorin" /></label>
                     </vk-ribbon-menu>
                 </div>
             </div>
@@ -221,14 +220,7 @@
                     <vk-ribbon-item cmd="lineWidth" arg="4" icon="minus" text="4 px" />
                     <vk-ribbon-item cmd="lineWidth" arg="8" icon="minus" text="8 px" />
                 </vk-ribbon-menu>
-                <vk-ribbon-menu icon="sun-o" text="Effects" tooltip="Shape effects">
-                    <vk-ribbon-item cmd="shadow" icon="clone" text="Shadow on / off" />
-                    <vk-ribbon-menu-head text="See-through" />
-                    <vk-ribbon-item cmd="opacity" arg="1" text="Solid" />
-                    <vk-ribbon-item cmd="opacity" arg="0.75" text="75%" />
-                    <vk-ribbon-item cmd="opacity" arg="0.5" text="50%" />
-                    <vk-ribbon-item cmd="opacity" arg="0.25" text="25%" />
-                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="fxMenu" icon="sun-o" text="Effects" tooltip="Shape effects: preset, shadow, reflection, glow, soft edges, bevel, 3-D rotation" />
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Editing">
@@ -358,19 +350,28 @@
     @* ---------------- Design ---------------- *@
     <vk-ribbon-tab title="Design">
         <vk-ribbon-group label="Themes">
-            <div class="sl-themes">
-                @foreach (var t in themes) {<button type="button" class="sl-theme t-@t.Key" data-cmd="theme" data-arg="@t.Key" title="@t.Name"><span>Aa</span><small>@t.Name</small></button>}
-            </div>
-        </vk-ribbon-group>
-        <vk-ribbon-group label="Variants">
-            <div class="sl-variants" id="variants"></div>
+            <div class="sl-themegal" id="themeGal"></div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Customise">
+            <vk-ribbon-btn cmd="dsVariants" icon="clone" text="Variants" size="large" tooltip="Other colour versions of this theme" />
+            <vk-ribbon-btn cmd="dsColors" icon="tint" text="Colours" size="large" tooltip="Colour schemes, or your own two colours" />
+            <vk-ribbon-btn cmd="dsFonts" icon="font" text="Fonts" size="large" tooltip="A heading and body font pair" />
+            <vk-ribbon-btn cmd="dsEffects" icon="sun-o" text="Effects" size="large" tooltip="Shadows, glow or outlines on shapes and pictures" />
+            <vk-ribbon-btn cmd="dsBgStyles" icon="picture-o" text="Background styles" size="large" tooltip="Twelve backgrounds made from the theme colours" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="bgDialog" icon="paint-brush" text="Format background" />
+                <vk-ribbon-btn cmd="dsReset" icon="undo" text="Reset to theme" tooltip="Back to the theme's own colours, fonts, effects and background" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Slides">
+            <vk-ribbon-menu icon="th-large" text="Layout" size="large" tooltip="Change this slide's layout" menu-class="sl-layout-pop">
+                <vk-ribbon-menu-head text="Layout of this slide" />
+                <div class="sl-layouts" data-layouts="layout"></div>
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="arrows-alt" text="Slide size" size="large">
                 <vk-ribbon-item cmd="slideSize" arg="16:9" icon="television" text="Widescreen (16:9)" />
                 <vk-ribbon-item cmd="slideSize" arg="4:3" icon="square-o" text="Standard (4:3)" />
             </vk-ribbon-menu>
-            <vk-ribbon-btn cmd="bgDialog" icon="paint-brush" text="Format background" size="large" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Designer">
             <vk-ribbon-btn cmd="designIdeas" icon="magic" text="Design ideas" size="large" tooltip="Fresh layouts for this slide" />
@@ -556,26 +557,126 @@
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
-    @* ---------------- Shape Format (shows while a box is selected) ---------------- *@
+    @* ---------------- Shape Format (shows while a box is selected), laid out like PowerPoint's ---------------- *@
     <vk-ribbon-tab title="Shape Format">
-        <vk-ribbon-group label="Change shape">
-            <vk-ribbon-menu icon="star-o" text="Change shape" size="large" menu-class="wide">
-                <div class="sl-shapegal big" data-shapes="change"></div>
-            </vk-ribbon-menu>
+        <vk-ribbon-group label="Insert shapes">
+            <div class="sl-shapegal sl-fmt-ins" data-shapes="mini"></div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="pencil-square-o" text="Edit shape" tooltip="Change the shape, keeping its text and look" menu-class="wide sl-chg-pop">
+                    <vk-ribbon-menu-head text="Change shape" />
+                    <div class="sl-shapegal big" data-shapes="change"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="addText" icon="font" text="Text box" tooltip="Draw a text box" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Shape styles">
-            <div class="sl-quick inline" id="quickStyles2"></div>
+            <div class="sl-stylestrip" id="fmtStyleStrip"></div>
+            <div class="vk-stack">
+                <vk-ribbon-menu cmd="shapeFill" arg="#E8B04B" icon="tint" text="Shape fill" tooltip="Shape fill">
+                    <vk-ribbon-menu-head text="Shape fill" />
+                    <div class="vk-rswatches"></div>
+                    <vk-ribbon-item cmd="shapeFill" arg="none" icon="ban" text="No fill" />
+                    <vk-ribbon-item cmd="shapeFill" arg="gradient" icon="adjust" text="Gradient of the theme colours" />
+                    <vk-ribbon-item cmd="fmtGradient" icon="sliders" text="Gradient of this colour" />
+                    <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="shapeFill" value="#E8B04B" class="sl-colorin" /></label>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu cmd="shapeLine" arg="#1F2238" icon="square-o" text="Shape outline" tooltip="Shape outline">
+                    <vk-ribbon-menu-head text="Outline colour" />
+                    <div class="vk-rswatches"></div>
+                    <vk-ribbon-item cmd="shapeLine" arg="none" icon="ban" text="No outline" />
+                    <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="shapeLine" value="#1F2238" class="sl-colorin" /></label>
+                    <vk-ribbon-menu-head text="Weight" />
+                    <div class="sl-lnlist" data-lnlist="w"></div>
+                    <vk-ribbon-menu-head text="Dashes" />
+                    <div class="sl-lnlist" data-lnlist="d"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="fxMenu" icon="sun-o" text="Shape effects" tooltip="Preset, shadow, reflection, glow, soft edges, bevel, 3-D rotation" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="WordArt styles">
+            <div class="sl-artstrip" id="fmtArtStrip"></div>
+            <div class="vk-stack">
+                <vk-ribbon-menu cmd="textFill" arg="#1F2238" icon="font" text="Text fill" tooltip="Colour of all the text in the box">
+                    <vk-ribbon-menu-head text="Text fill" />
+                    <div class="vk-rswatches"></div>
+                    <vk-ribbon-item cmd="textFill" arg="auto" icon="undo" text="Automatic" />
+                    <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="textFill" value="#1f2238" class="sl-colorin" /></label>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu cmd="textLine" arg="#1F2238" icon="text-width" text="Text outline" tooltip="Outline around the letters">
+                    <vk-ribbon-menu-head text="Text outline" />
+                    <div class="vk-rswatches"></div>
+                    <vk-ribbon-item cmd="textLine" arg="none" icon="ban" text="No outline" />
+                    <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="textLine" value="#1f2238" class="sl-colorin" /></label>
+                    <vk-ribbon-menu-head text="Weight" />
+                    <div class="sl-lnlist" data-lnlist="tw"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="magic" text="Text effects" tooltip="Shadow, reflection and glow for the letters" menu-class="wide">
+                    <vk-ribbon-menu-head text="Shadow" />
+                    <vk-ribbon-item cmd="textFx" arg="shadow:0" icon="ban" text="No shadow" />
+                    <vk-ribbon-item cmd="textFx" arg="shadow:1" icon="clone" text="Soft shadow" />
+                    <vk-ribbon-menu-head text="Reflection" />
+                    <vk-ribbon-item cmd="textFx" arg="refl:0" icon="ban" text="No reflection" />
+                    <vk-ribbon-item cmd="textFx" arg="refl:1" icon="tint" text="Tight reflection, touching" />
+                    <vk-ribbon-item cmd="textFx" arg="refl:2" icon="tint" text="Reflection, 4 pt offset" />
+                    <vk-ribbon-menu-head text="Glow" />
+                    <div class="sl-tglow" id="fmtGlow"></div>
+                </vk-ribbon-menu>
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Accessibility">
-            <vk-ribbon-btn cmd="altText" icon="picture-o" text="Alt text" size="large" />
+            <vk-ribbon-btn cmd="altText" icon="universal-access" text="Alt text" size="large" tooltip="Describe it for people who can't see it" />
         </vk-ribbon-group>
-        <vk-ribbon-group label="Size and turn">
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-menu cmd="order" arg="forward" icon="angle-up" text="Bring forward" tooltip="Bring forward one step">
+                    <vk-ribbon-item cmd="order" arg="forward" icon="angle-up" text="Bring forward" />
+                    <vk-ribbon-item cmd="order" arg="front" icon="angle-double-up" text="Bring to front" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu cmd="order" arg="backward" icon="angle-down" text="Send backward" tooltip="Send backward one step">
+                    <vk-ribbon-item cmd="order" arg="backward" icon="angle-down" text="Send backward" />
+                    <vk-ribbon-item cmd="order" arg="back" icon="angle-double-down" text="Send to back" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="selPane" icon="list-ul" text="Selection pane" toggle="true" tooltip="See, name, hide and reorder everything on the slide" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="align-left" text="Align" tooltip="Line up the selected boxes">
+                    <vk-ribbon-item cmd="alignBoxes" arg="left" icon="align-left" text="Align left" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="center" icon="align-center" text="Align centre" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="right" icon="align-right" text="Align right" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="top" icon="long-arrow-up" text="Align top" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="middle" icon="arrows-v" text="Align middle" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="bottom" icon="long-arrow-down" text="Align bottom" />
+                    <vk-ribbon-menu-head text="Spread out" />
+                    <vk-ribbon-item cmd="distribute" arg="h" icon="arrows-h" text="Distribute horizontally" />
+                    <vk-ribbon-item cmd="distribute" arg="v" icon="arrows-v" text="Distribute vertically" />
+                    <vk-ribbon-menu-head text="Line up against" />
+                    <vk-ribbon-item cmd="fmtAlignTo" arg="slide" icon="desktop" text="Align to slide" />
+                    <vk-ribbon-item cmd="fmtAlignTo" arg="sel" icon="object-group" text="Align selected objects" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="object-group" text="Group" tooltip="Group, regroup or ungroup">
+                    <vk-ribbon-item cmd="fmtGroup" arg="group" icon="object-group" text="Group" hint="Ctrl+G" />
+                    <vk-ribbon-item cmd="fmtGroup" arg="regroup" icon="link" text="Regroup" />
+                    <vk-ribbon-item cmd="fmtGroup" arg="ungroup" icon="object-ungroup" text="Ungroup" hint="Ctrl+Shift+G" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="repeat" text="Rotate" tooltip="Turn or flip">
+                    <vk-ribbon-item cmd="rotate" arg="90" icon="rotate-right" text="Rotate right 90°" />
+                    <vk-ribbon-item cmd="rotate" arg="-90" icon="rotate-left" text="Rotate left 90°" />
+                    <vk-ribbon-item cmd="fmtFlip" arg="v" icon="arrows-v" text="Flip vertical" />
+                    <vk-ribbon-item cmd="fmtFlip" arg="h" icon="arrows-h" text="Flip horizontal" />
+                    <vk-ribbon-item cmd="formatPane" icon="sliders" text="More rotation options…" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
             <div class="vk-rows">
-                <div class="vk-row"><vk-ribbon-num cmd="boxW" label="Width" icon="arrows-h" unit="%" value="40" step="1" min="1" max="200" id="numW" /></div>
-                <div class="vk-row"><vk-ribbon-num cmd="boxH" label="Height" icon="arrows-v" unit="%" value="20" step="1" min="1" max="200" id="numH" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="boxHcm" label="Height" icon="arrows-v" unit="cm" value="5" step="0.1" min="0.1" max="60" id="numHcm" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="boxWcm" label="Width" icon="arrows-h" unit="cm" value="10" step="0.1" min="0.1" max="70" id="numWcm" /></div>
                 <div class="vk-row"><vk-ribbon-num cmd="boxRot" label="Turn" icon="repeat" unit="°" value="0" step="5" min="-360" max="360" id="numRot" /></div>
             </div>
-            <vk-ribbon-btn cmd="formatPane" icon="sliders" text="Format pane" size="large" toggle="true" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="fmtLockRatio" icon="lock" text="Lock ratio" toggle="true" tooltip="Keep height and width in proportion" />
+                <vk-ribbon-btn cmd="formatPane" icon="sliders" text="Format pane" toggle="true" />
+            </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 

@@ -19,7 +19,24 @@
         lotus: { name: "Lotus", bg: "linear-gradient(160deg,#FFF7FA 0%,#FBE3EC 100%)", hex: "FDEEF3", text: "#4A1B30", title: "#B0306E", font: "Lora", v: [["#B0306E", "#F2A7C3"], ["#8E1B3A", "#E8B04B"], ["#5B2A86", "#C9A7F0"], ["#2E9E5B", "#F2A7C3"]] },
         forest: { name: "Forest", bg: "linear-gradient(160deg,#F4FAF6 0%,#DCEFE2 100%)", hex: "E8F5EC", text: "#16352A", title: "#115C45", font: "Inter", v: [["#115C45", "#7CC49A"], ["#2E9E5B", "#E8B04B"], ["#14A3A0", "#115C45"], ["#8E5B1F", "#C9A55C"]] },
         saffron: { name: "Saffron", bg: "linear-gradient(135deg,#E8742B 0%,#C24A1C 100%)", hex: "D65F22", text: "#FFF7EE", title: "#FFFFFF", font: "Montserrat", dark: true, v: [["#FFE08A", "#7A1F0B"], ["#FFFFFF", "#7A1F0B"], ["#1E2060", "#FFE08A"], ["#115C45", "#FFE08A"]] },
-        ocean: { name: "Ocean", bg: "linear-gradient(170deg,#EEF6FF 0%,#CFE5FB 100%)", hex: "DDEDFD", text: "#0F2A4A", title: "#1F56B8", font: "Inter", v: [["#1F56B8", "#14A3A0"], ["#3F45B5", "#7FB2F0"], ["#0F4C5C", "#E8B04B"], ["#C24A1C", "#1F56B8"]] }
+        ocean: { name: "Ocean", bg: "linear-gradient(170deg,#EEF6FF 0%,#CFE5FB 100%)", hex: "DDEDFD", text: "#0F2A4A", title: "#1F56B8", font: "Inter", v: [["#1F56B8", "#14A3A0"], ["#3F45B5", "#7FB2F0"], ["#0F4C5C", "#E8B04B"], ["#C24A1C", "#1F56B8"]] },
+        // added 2026-12-12: a fuller theme gallery (our own designs; the art is in slides.css, th-*)
+        frame: { name: "Frame", bg: "#FFFFFF", hex: "FFFFFF", text: "#24273D", title: "#1A1C30", font: "Montserrat", v: [["#1F56B8", "#E8B04B"], ["#C24A1C", "#14A3A0"], ["#2E9E5B", "#5B2A86"], ["#1A1C30", "#C24A1C"]] },
+        facet: { name: "Facet", bg: "#FFFFFF", hex: "FFFFFF", text: "#1F2B24", title: "#115C45", font: "Inter", v: [["#2E9E5B", "#115C45"], ["#1F56B8", "#14A3A0"], ["#C24A1C", "#E8B04B"], ["#5B2A86", "#B0306E"]] },
+        coral: { name: "Coral", bg: "#FFFFFF", hex: "FFFFFF", text: "#3A2320", title: "#2A1714", font: "Poppins", v: [["#F2664B", "#FFB38A"], ["#E0457B", "#FFB3C9"], ["#1F56B8", "#7FB2F0"], ["#2E9E5B", "#A7E0BC"]] },
+        parchment: { name: "Parchment", bg: "linear-gradient(170deg,#FBF6EC 0%,#F1E6CF 100%)", hex: "F6EEDD", text: "#3D3122", title: "#5A3E1B", font: "Lora", v: [["#8E5B1F", "#C9A55C"], ["#7A1F0B", "#C9A55C"], ["#115C45", "#C9A55C"], ["#1E2060", "#C9A55C"]] },
+        mint: { name: "Mint", bg: "linear-gradient(160deg,#F3FBF8 0%,#DDF3EA 100%)", hex: "E7F6F0", text: "#173A31", title: "#0E5A48", font: "Nunito", v: [["#14A37A", "#F2A65A"], ["#0E7C9C", "#7FD3E8"], ["#6C4AB6", "#B9A6F0"], ["#E0457B", "#14A37A"]] },
+        sky: { name: "Sky", bg: "linear-gradient(180deg,#E6F7FD 0%,#FFFFFF 70%)", hex: "F0FAFE", text: "#14324A", title: "#0B6E99", font: "Poppins", v: [["#0BA5D9", "#FFC94A"], ["#3F45B5", "#0BA5D9"], ["#E8742B", "#0BA5D9"], ["#2E9E5B", "#0BA5D9"]] },
+        dune: { name: "Dune", bg: "linear-gradient(165deg,#FBF3E8 0%,#EED7BC 100%)", hex: "F4E4D0", text: "#43301E", title: "#7A4A1E", font: "Raleway", v: [["#C77A35", "#7A4A1E"], ["#A63D40", "#E8B04B"], ["#3E7C6B", "#C77A35"], ["#58507A", "#C77A35"]] },
+        orchid: { name: "Orchid", bg: "#FFFFFF", hex: "FFFFFF", text: "#2C1630", title: "#5E1D63", font: "Inter", hfont: "Playfair Display", v: [["#8E2A8F", "#E8B04B"], ["#5E1D63", "#E0457B"], ["#1F56B8", "#8E2A8F"], ["#115C45", "#8E2A8F"]] },
+        slate: { name: "Slate", bg: "linear-gradient(155deg,#3A3F4B 0%,#22262F 100%)", hex: "2D323C", text: "#E9ECF2", title: "#FFFFFF", font: "Inter", dark: true, v: [["#4FD1C5", "#F6AD55"], ["#F6AD55", "#FC8181"], ["#90CDF4", "#B794F4"], ["#68D391", "#F6E05E"]] },
+        graphite: { name: "Graphite", bg: "#1E2026", hex: "1E2026", text: "#E4E6EB", title: "#FFFFFF", font: "Montserrat", dark: true, v: [["#E8B04B", "#C24A1C"], ["#4FD1C5", "#1F56B8"], ["#F28AB0", "#8E2A8F"], ["#B5E35B", "#2E9E5B"]] },
+        aurora: { name: "Aurora", bg: "linear-gradient(135deg,#2A0B3D 0%,#6B1E78 45%,#C2266E 100%)", hex: "5A1A6B", text: "#FBEFFF", title: "#FFFFFF", font: "Poppins", dark: true, v: [["#FF7AB6", "#7AD7FF"], ["#FFD166", "#FF7AB6"], ["#7AD7FF", "#B79CFF"], ["#9BF6C5", "#FFD166"]] },
+        lagoon: { name: "Lagoon", bg: "radial-gradient(900px 520px at 85% 15%,#1F7A80 0%,#0D3B48 70%)", hex: "13505C", text: "#E8FAF8", title: "#FFFFFF", font: "Inter", dark: true, v: [["#F25C54", "#4FD1C5"], ["#FFD166", "#4FD1C5"], ["#FFFFFF", "#4FD1C5"], ["#B5E35B", "#F25C54"]] },
+        jade: { name: "Jade", bg: "linear-gradient(140deg,#0F3D2E 0%,#16573F 100%)", hex: "134A37", text: "#ECF8F1", title: "#FFFFFF", font: "Raleway", dark: true, v: [["#9BE15D", "#E8B04B"], ["#E8B04B", "#F28AB0"], ["#7FD3E8", "#9BE15D"], ["#FFFFFF", "#9BE15D"]] },
+        ember: { name: "Ember", bg: "#121214", hex: "121214", text: "#F1EFEA", title: "#FFFFFF", font: "Inter", hfont: "Oswald", dark: true, v: [["#FF6A2B", "#FFB020"], ["#E5383B", "#FF6A2B"], ["#FFB020", "#4FD1C5"], ["#FFFFFF", "#FF6A2B"]] },
+        ion: { name: "Ion", bg: "linear-gradient(160deg,#0B1F4D 0%,#173A8A 100%)", hex: "122C6B", text: "#EAF0FF", title: "#FFFFFF", font: "Montserrat", dark: true, v: [["#4FC3F7", "#FFD166"], ["#FF7A59", "#4FC3F7"], ["#9BF6C5", "#4FC3F7"], ["#F28AB0", "#FFD166"]] },
+        berry: { name: "Berry", bg: "linear-gradient(150deg,#FFFFFF 0%,#FFFFFF 62%,#F7E1EA 100%)", hex: "FFFFFF", text: "#331A26", title: "#7D1D4A", font: "Inter", hfont: "DM Serif Display", v: [["#B0306E", "#5B2A86"], ["#7D1D4A", "#E8B04B"], ["#1F56B8", "#B0306E"], ["#2E9E5B", "#B0306E"]] }
     };
     SL.LAYOUTS = [
         ["title", "Title slide"], ["content", "Title and content"], ["section", "Section header"], ["two", "Two columns"],
@@ -228,7 +245,7 @@
     }
     var deck = SL.deck = {
         theme: SL.THEMES[data.theme] ? data.theme : "white", variant: data.variant || 0, size: data.size === "4:3" ? "4:3" : "16:9",
-        footer: data.footer || { slideNumber: false, date: false, text: "", notOnTitle: true }, loop: !!data.loop,
+        footer: data.footer || { slideNumber: false, date: false, text: "", notOnTitle: true }, loop: !!data.loop, design: data.design || {},
         slides: (data.slides || []).map(norm1), versions: data.versions || []
     };
     if (!deck.slides.length) deck.slides.push(SL.makeSlide("title"));
@@ -250,37 +267,47 @@
         if (!f) return "var(--acc)";
         if (f === "none") return "transparent";
         if (f === "gradient") return "linear-gradient(135deg,var(--acc),var(--acc2))";
+        var g = /^grad:(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(f); if (g) return "linear-gradient(180deg," + g[1] + "," + g[2] + ")";
         return f;
     }
     SL.fillCss = fillCss;
+    SL.solidFill = function (f) { var g = /^grad:(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(f || ""); return g ? g[2] : f; };
+    /** outline dashes, as stroke-dasharray (b.dash: sysDot, sysDash, dash, dashDot, lgDash, lgDashDot) */
+    SL.DASHES = { sysDot: [1, 1], sysDash: [3, 1], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], lgDashDotDot: [8, 3, 1, 3, 1, 3] };
+    SL.dashCss = function (b, lw) { var d = b && b.dash && SL.DASHES[b.dash]; if (!d) return ""; lw = Math.max(1, lw || 2); return "stroke-dasharray:" + d.map(function (n) { return n * lw; }).join(" ") + ";" + (b.dash === "sysDot" ? "stroke-linecap:butt;" : ""); };
     function slideVars(s) {
         var t = SL.theme(), a = SL.acc();
         return "--acc:" + a[0] + ";--acc2:" + a[1] + ";--title:" + t.title + ";--text:" + t.text + ";font-family:&quot;" + t.font + "&quot;,Inter,Segoe UI,sans-serif;" +
-            (s.background ? "background:" + s.background + ";background-size:cover;background-position:center;" : "");
+            (s.background ? "background:" + s.background + ";background-size:cover;background-position:center;" : "") + (SL.slideVarsExtra ? SL.slideVarsExtra(s) : "");
     }
     function shapeSvg(b, uidp) {
         var s = SL.SHAPES[b.shape] || SL.SHAPES.rect, lw = b.lineW || (s.line ? 3 : 0), line = b.line && b.line !== "none" ? b.line : (s.line ? "var(--acc)" : "none");
         if (s.line) {
-            return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='" + (s.arrow2 ? 3 : 0) + "' y1='50' x2='" + (s.arrow ? 97 : 100) + "' y2='50' style='stroke:" + esc(line) + ";stroke-width:" + lw + "px' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>" +
+            return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='" + (s.arrow2 ? 3 : 0) + "' y1='50' x2='" + (s.arrow ? 97 : 100) + "' y2='50' style='stroke:" + esc(line) + ";stroke-width:" + lw + "px;" + SL.dashCss(b, lw) + "' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>" +
                 (s.arrow ? "<i class='sl-arrowhead' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "") +
                 (s.arrow2 ? "<i class='sl-arrowhead start' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "");
         }
-        var fill = b.fill === "gradient" ? "url(#g" + uidp + ")" : b.fill === "none" ? "none" : (b.fill || "var(--acc)");
+        var g2 = /^grad:(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(b.fill || "");
+        var fill = b.fill === "gradient" || g2 ? "url(#g" + uidp + ")" : b.fill === "none" ? "none" : (b.fill || "var(--acc)");
         return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
+            (g2 ? "<defs><linearGradient id='g" + uidp + "' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + g2[1] + "'/><stop offset='1' stop-color='" + g2[2] + "'/></linearGradient></defs>" : "") +
             (b.fill === "gradient" ? "<defs><linearGradient id='g" + uidp + "' x1='0' y1='0' x2='1' y2='1'><stop offset='0' style='stop-color:var(--acc)'/><stop offset='1' style='stop-color:var(--acc2)'/></linearGradient></defs>" : "") +
-            "<path d='" + s.d + "'" + (s.e ? " fill-rule='evenodd'" : "") + " style='fill:" + esc(fill) + ";stroke:" + esc(line) + ";stroke-width:" + (line === "none" ? 0 : lw || 2) + "px' vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>";
+            "<path d='" + s.d + "'" + (s.e ? " fill-rule='evenodd'" : "") + " style='fill:" + esc(fill) + ";stroke:" + esc(line) + ";stroke-width:" + (line === "none" ? 0 : lw || 2) + "px;" + SL.dashCss(b, lw || 2) + "' vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>";
     }
     function ytId(u) { var m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : null; }
     SL.ytId = ytId;
 
     /** One box as HTML. mode: edit | thumb | show */
     SL.boxHtml = function (b, i, mode, s) {
-        var W = SL.W(), cls = "sl-box k-" + b.kind + (b.role ? " r-" + b.role : "") + (b.art ? " art-" + b.art : "") + (b.shadow ? " shadow" : "") + (b.tshadow ? " tshadow" : "") + (b.flipH ? " flipH" : "") + (b.bullet ? " bl-" + b.bullet : "") + (b.numStyle ? " nl-" + b.numStyle : "");
+        var W = SL.W(), cls = "sl-box k-" + b.kind + (b.role ? " r-" + b.role : "") + (b.art ? " art-" + b.art : "") + (b.shadow ? " shadow" : "") + (b.tshadow ? " tshadow" : "") + (b.flipH ? " flipH" : "") + (b.flipV ? " flipV" : "") + (b.hide ? " is-hid" : "") + (b.tline || b.tglow || b.trefl ? " tfx" : "") + (b.bullet ? " bl-" + b.bullet : "") + (b.numStyle ? " nl-" + b.numStyle : "");
         var st = "left:" + b.x + "%;top:" + b.y + "%;width:" + b.w + "%;height:" + b.h + "%;" + (b.rot ? "transform:rotate(" + b.rot + "deg);" : "") + (b.opacity < 1 ? "opacity:" + b.opacity + ";" : "");
         var inner = "", tst = "font-size:" + b.fontSize + "px;" + (b.color ? "color:" + b.color + ";" : "") + (b.font ? "font-family:&quot;" + esc(b.font) + "&quot;,Inter,sans-serif;" : "") +
             (b.align ? "text-align:" + b.align + ";" : "") + (b.valign ? "justify-content:" + ({ top: "flex-start", middle: "center", bottom: "flex-end" }[b.valign]) + ";" : "") +
             (b.lineSpacing ? "line-height:" + b.lineSpacing + ";" : "") + (b.bold ? "font-weight:700;" : "") +
             (b.charSp ? "letter-spacing:" + b.charSp + "px;" : "") + (b.cols > 1 ? "display:block;column-count:" + b.cols + ";column-gap:1.4em;" : "") +
+            (b.tline ? "-webkit-text-stroke:" + (b.tlineW || 1.5) + "px " + b.tline + ";paint-order:stroke fill;" : "") +
+            (b.tglow ? "text-shadow:0 0 " + (b.tglowS || 6) + "px " + b.tglow + ",0 0 " + (b.tglowS || 6) * 2 + "px " + b.tglow + ";" : "") +
+            (b.trefl ? "-webkit-box-reflect:below " + (b.trefl === 2 ? 6 : 0) + "px linear-gradient(transparent 45%, rgba(255,255,255,.4));" : "") +
             ({ rot90: "writing-mode:vertical-rl;", rot270: "writing-mode:vertical-rl;transform:rotate(180deg);", stacked: "writing-mode:vertical-rl;text-orientation:upright;" }[b.textDir] || "");
         var ph = b.role && SL.PH[b.role] && mode === "edit" ? " data-ph='" + esc(SL.PH[b.role]) + "'" : "";
         var uidp = (mode === "thumb" ? "t" : mode === "show" ? "s" : "e") + (s ? s.id : "") + b.id;
@@ -288,7 +315,7 @@
             var sh = SL.SHAPES[b.shape] || SL.SHAPES.rect;
             if (!sh.d && !sh.line) {
                 var lw = b.line && b.line !== "none" ? (b.lineW || 2) : 0;
-                inner += "<div class='sl-shp " + b.shape + "' style='background:" + esc(fillCss(b.fill)) + ";" + (lw ? "border:" + lw + "px solid " + esc(b.line) + ";" : "") + "'></div>";
+                inner += "<div class='sl-shp " + b.shape + "' style='background:" + esc(fillCss(b.fill)) + ";" + (lw ? "border:" + lw + "px " + (b.dash ? (b.dash === "sysDot" ? "dotted" : "dashed") : "solid") + " " + esc(b.line) + ";" : "") + "'></div>";
             } else inner += shapeSvg(b, uidp);
             if (!sh.line) inner += "<div class='sl-txt' style='" + tst + (b.color ? "" : "color:" + (b.fill === "none" ? "var(--text)" : "#fff") + ";") + "'>" + b.html + "</div>";
         } else if (b.kind === "image") {
@@ -315,12 +342,13 @@
             inner += "<div class='sl-txt" + (b.kind === "table" ? " tbl ts-" + esc(b.tableStyle || "acc") : "") + "' style='" + tst + "'" + ph + ">" + b.html + "</div>";
         }
         if (b.link && mode !== "thumb") inner += "<span class='sl-linkmark' title='" + esc(b.link) + "'><i class='fa fa-link'></i></span>";
+        if (b.fx && SL.fxBox) { var fxo = SL.fxBox(b); cls += fxo.cls; st += fxo.st; }
         return "<div class='" + cls + "' data-i='" + i + "' data-id='" + b.id + "' style='" + st + "'>" + inner + "</div>";
     };
 
     /** A whole slide as HTML. */
     SL.slideHtml = function (s, mode, no) {
-        var W = SL.W(), html = "<div class='sl-slide th-" + deck.theme + " layout-" + s.layout + (s.background ? " custom-bg" : "") + "' style='" + slideVars(s) + "width:" + W + "px;height:" + H + "px'>";
+        var W = SL.W(), html = "<div class='sl-slide th-" + deck.theme + " layout-" + s.layout + (s.background ? " custom-bg" : "") + (SL.slideClassExtra ? SL.slideClassExtra(s) : "") + "' style='" + slideVars(s) + "width:" + W + "px;height:" + H + "px'>";
         html += "<div class='sl-deco'></div>";
         s.boxes.forEach(function (b, i) { html += SL.boxHtml(b, i, mode, s); });
         // header and footer
@@ -470,14 +498,14 @@
     SL.fit = fit;
     SL.scale = function () { return scale; };
     window.addEventListener("resize", function () { fit(); scaleThumbs(rail); if (SL.onResize) SL.onResize(); });
-    VK.onZoom = function (z) { SL.userZoom = z / 100; fit(); };
+    VK.onZoom = function (z) { SL.userZoom = z > 5 ? z / 100 : z; fit(); };   // vaikunth.js passes a fraction (1 = 100%)
 
     // ------------------------------------------------------------ undo, saving
     var undo = [], redo = [];
-    function state() { return JSON.stringify({ theme: deck.theme, variant: deck.variant, size: deck.size, footer: deck.footer, loop: deck.loop, slides: deck.slides }); }
+    function state() { return JSON.stringify({ theme: deck.theme, variant: deck.variant, design: deck.design, size: deck.size, footer: deck.footer, loop: deck.loop, slides: deck.slides }); }
     function restore(json) {
         var o = JSON.parse(json);
-        deck.theme = o.theme; deck.variant = o.variant; deck.size = o.size; deck.footer = o.footer; deck.loop = o.loop; deck.slides = o.slides;
+        deck.theme = o.theme; deck.variant = o.variant; deck.design = o.design || {}; deck.size = o.size; deck.footer = o.footer; deck.loop = o.loop; deck.slides = o.slides;
         SL.cur = Math.min(SL.cur, deck.slides.length - 1); SL.sel = [];
     }
     /** Call before a change: keeps the deck as it was for Undo. */

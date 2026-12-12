@@ -343,6 +343,8 @@
     on("addShape", function (k) {
         var sh = SL.SHAPES[k] || SL.SHAPES.rect, W = SL.W(), H = SL.H;
         VK.closeRibbonMenus(); noteShape(k); setTimeout(drawGalleries, 0);
+        // like PowerPoint: pick a shape, then drag on the slide to draw it (a plain click drops it at its usual size)
+        if (SL.placeShape && !SL.placingNow) { SL.placeShape(k); return; }
         if (sh.line) { SL.addBox({ kind: "shape", shape: k, x: 30, y: 49, w: 40, h: 2, lineW: 3, fontSize: 20 }); return; }
         // size in px so the shape keeps its own proportions: r = width / height
         var r = sh.r || 1, wpx = 230, hpx = wpx / r;
@@ -352,7 +354,7 @@
         SL.addBox(box);
     });
     on("changeShape", function (k) { each(function (b) { if (b.kind === "shape" || b.kind === "text") { b.kind = "shape"; b.shape = k; } }); VK.closeRibbonMenus(); });
-    on("addText", function () { var i = SL.addBox({ kind: "text", x: 30, y: 40, w: 40, h: 12, html: "", fontSize: 24 }); SL.startEdit(i); });
+    on("addText", function () { if (SL.placeShape && !SL.placingNow) { VK.closeRibbonMenus(); SL.placeShape("__text"); return; } var i = SL.addBox({ kind: "text", x: 30, y: 40, w: 40, h: 12, html: "", fontSize: 24 }); SL.startEdit(i); });
     on("order", function (how) {
         if (!need()) return;
         SL.stopEdit(true); SL.mark();
@@ -713,7 +715,7 @@
     on("theme", function (t) { if (!SL.THEMES[t]) return; SL.stopEdit(); SL.mark(); deck().theme = t; SL.draw(); SL.changed(); });
     on("variant", function (v) { SL.stopEdit(); SL.mark(); deck().variant = +v; SL.draw(); SL.changed(); });
     function drawVariants() {
-        var t = SL.theme(), el = document.getElementById("variants");
+        var t = SL.theme(), el = document.getElementById("variants"); if (!el) return;
         el.innerHTML = t.v.map(function (v, i) { return "<button type='button' class='sl-var" + (i === deck().variant ? " on" : "") + "' data-cmd='variant' data-arg='" + i + "' title='Colour variant " + (i + 1) + "' style='background:" + t.bg + "'><i style='background:" + v[0] + "'></i><i style='background:" + v[1] + "'></i></button>"; }).join("");
         document.querySelectorAll(".sl-theme").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-arg") === deck().theme); });
     }

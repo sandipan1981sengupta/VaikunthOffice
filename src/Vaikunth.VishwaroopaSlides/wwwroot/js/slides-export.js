@@ -99,7 +99,7 @@
     // the theme's background art (gradients, sun, bars) as a picture, drawn by the browser
     var bgCache = {};
     function background(deck, s) {
-        var key = deck.theme + deck.variant + s.layout + (s.background || "") + deck.size;
+        var key = deck.theme + deck.variant + JSON.stringify(deck.design || {}) + s.layout + (s.background || "") + deck.size;
         if (bgCache[key]) return bgCache[key];
         var f = deck.footer; deck.footer = {};
         var p = SL.slideCanvas({ layout: s.layout, background: s.background, boxes: [], ink: [], comments: [], id: "bg" }, 1.5)
@@ -117,8 +117,11 @@
         var common = { x: x, y: y, w: w, h: h, objectName: b.id };
         if (b.rot) common.rotate = b.rot;
         if (b.flipH) common.flipH = true;
+        if (b.flipV) common.flipV = true;
+        if (b.hide) return;
         var link = b.link ? (/^#slide:(\d+)$/.test(b.link) ? { slide: +b.link.split(":")[1] } : { url: b.link }) : null;
         var shadow = b.shadow ? { type: "outer", blur: 8, offset: 4, angle: 45, color: "000000", opacity: .35 } : undefined;
+        if (b.fx && SL.fxPptxShadow) { var fxs = SL.fxPptxShadow(b); if (fxs) shadow = fxs; }
         var trans = b.opacity < 1 ? Math.round((1 - b.opacity) * 100) : 0;
         if (b.kind === "image") {
             if (!b.src) return;
@@ -179,7 +182,7 @@
             slide.addShape("line", lo); return;
         }
         var opts = Object.assign({
-            margin: [4, 8, 4, 8], fontFace: b.font || th.font, color: color, fontSize: size,
+            margin: [4, 8, 4, 8], fontFace: b.font || (/^(title|caption|caption2)$/.test(role) && th.hfont ? th.hfont : th.font), color: color, fontSize: size,
             valign: b.valign || (/^body/.test(role) ? "top" : "middle"), align: b.align || (isShape ? "center" : "left"), fit: "shrink",
             bold: role === "title" || !!b.bold, lineSpacingMultiple: b.lineSpacing || undefined, shadow: shadow,
             charSpacing: b.charSp ? Math.round(b.charSp * ppx * 10) / 10 : undefined,
@@ -189,10 +192,12 @@
         if (isShape) {
             opts.shape = PRESET[b.shape] || (SL.SHAPES[b.shape] && SL.SHAPES[b.shape].p) || "rect";
             if (b.shape === "round") opts.rectRadius = .12;
-            opts.fill = b.fill === "none" ? { type: "none" } : { color: hex(b.fill || "var(--acc)", hex("var(--acc)")), transparency: trans };
-        } else if (b.fill && b.fill !== "none") opts.fill = { color: hex(b.fill, "FFFFFF"), transparency: trans };
-        if (b.line && b.line !== "none") opts.line = { color: hex(b.line, "1F2238"), width: Math.max(.5, (b.lineW || 2) * ppx) };
+            opts.fill = b.fill === "none" ? { type: "none" } : { color: hex(SL.solidFill(b.fill) || "var(--acc)", hex("var(--acc)")), transparency: trans };
+        } else if (b.fill && b.fill !== "none") opts.fill = { color: hex(SL.solidFill(b.fill), "FFFFFF"), transparency: trans };
+        if (b.line && b.line !== "none") opts.line = { color: hex(b.line, "1F2238"), width: Math.max(.5, (b.lineW || 2) * ppx), dashType: b.dash || undefined };
         else if (isShape) opts.line = { type: "none" };
+        if (b.tline) opts.outline = { color: hex(b.tline, "1F2238"), size: Math.max(.5, (b.tlineW || 1.5) * ppx) };
+        if (b.tglow) opts.glow = { color: hex(b.tglow, "FFD700"), size: Math.max(2, (b.tglowS || 6) * ppx), opacity: .6 };
         var r = runs(b.html || "", { color: color, size: size, bold: role === "title" || !!b.bold, ppx: ppx });
         if (!b.html && role) return;   // empty placeholders don't go into the file
         slide.addText(r, opts);
