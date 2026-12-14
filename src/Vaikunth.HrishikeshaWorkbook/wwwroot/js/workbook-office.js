@@ -405,6 +405,7 @@
     WB.lookHooks.push(function (k, ctx) {
         for (var i = 0; i < ctx.tables.length; i++) {
             var tg = ctx.tables[i].g, t = ctx.tables[i].t; if (!E.inRange(tg, k.p.c, k.p.r)) continue;
+            if (WB.isTableStyle && WB.isTableStyle(t.style)) continue;
             var base = t.style && t.style.charAt(0) === "#" ? t.style : (WB.TS[t.style] || WB.TS.green)[0] || "#1F2238", cell = k.cell || {};
             if (t.noHeader && k.p.r === tg.r1) { if (!cell.fill) k.fill = ""; if (!cell.color) k.color = ""; k.weight = cell.bold ? "700" : ""; }
             if (k.p.r > tg.r1 || t.noHeader) {

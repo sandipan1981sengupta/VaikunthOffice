@@ -384,6 +384,8 @@
         for (var i = 0; i < ctx.tables.length; i++) {
             var tg = ctx.tables[i].g, t = ctx.tables[i].t, pal = TS[t.style] || (t.style && t.style.charAt(0) === "#" ? [t.style, mix(t.style, "#FFFFFF", .86)] : TS.green);
             if (!E.inRange(tg, p.c, p.r)) continue;
+            var tl = WB.tableLook && t.style && t.style.charAt(1) === ":" ? WB.tableLook(t, p.c - tg.c1, p.r - tg.r1, tg) : null;
+            if (tl) { if (tl.fill && !fill) fill = tl.fill; if (tl.color && !color) color = tl.color; if (tl.bold) weight = "700"; if (tl.shadow) shadow = (shadow ? shadow + "," : "") + tl.shadow; continue; }
             if (p.r === tg.r1) { if (pal[0]) { if (!fill) fill = pal[0]; if (!color) color = "#fff"; } weight = "700"; if (!pal[0]) shadow = (shadow ? shadow + "," : "") + "inset 0 -2px 0 #1F2238"; }
             else if (t.totalRow && p.r === tg.r2) { weight = "700"; shadow = (shadow ? shadow + "," : "") + "inset 0 2px 0 " + (pal[0] || "#1F2238"); }
             else if (t.banded !== false && (p.r - tg.r1) % 2 === 0 && pal[1] && !fill) fill = document.documentElement.getAttribute("data-theme") === "dark" ? mix(pal[0], "#1B1E2E", .72) : pal[1];
@@ -573,7 +575,7 @@
     function push(list, step) {
         list.push(step);
         var total = 0;
-        for (var i = list.length - 1; i >= 0; i--) { total += typeof list[i] === "string" ? list[i].length : 200; if ((total > UNDO_CHARS && i < list.length - 1) || list.length - i > 80) { list.splice(0, i + 1); break; } }
+        for (var i = list.length - 1; i >= 0; i--) { total += typeof list[i] === "string" ? list[i].length : list[i] && list[i].snap ? list[i].snap.length : 200; if ((total > UNDO_CHARS && i < list.length - 1) || list.length - i > 80) { list.splice(0, i + 1); break; } }
     }
     /** Call before every change. Returns false (and says why) when the sheet is protected. */
     WB.mark = function (force) {
@@ -596,6 +598,12 @@
     /** Puts an undo step back and returns the step that reverses it. */
     function apply(step) {
         light = null;
+        if (step && step.big) {   // work done on the server in a large workbook: the settings come from the snapshot, the cells from the server
+            var back2 = { big: step.big, redo: !step.redo, snap: snap() };
+            if (step.snap) { restore(step.snap); filled = countAll(); }
+            if (WB.bigStep) WB.bigStep(step.big, !!step.redo);
+            return back2;
+        }
         if (typeof step === "string") { var back = snap(); restore(step); filled = countAll(); return back; }
         var s = book.sheets[step.si], rev = { si: step.si, cells: {} };
         if (!s) return rev;
@@ -608,6 +616,9 @@
         return rev;
     }
     /** Forgets undo and redo (after work done on the server that the browser can't take back). */
+    /** A snapshot of the whole book, and a step put on the undo list by hand (large workbooks: work done on the server). */
+    WB.snapNow = function () { return snap(); };
+    WB.pushStep = function (step) { light = null; push(undo, step); redo = []; };
     WB.clearUndo = function () { undo = []; redo = []; light = null; };
     WB.undo = function () { if (!undo.length) { VK.toast("Nothing to undo."); return; } push(redo, apply(undo.pop())); };
     WB.redo = function () { if (!redo.length) { VK.toast("Nothing to redo."); return; } push(undo, apply(redo.pop())); };
@@ -712,14 +723,36 @@
         if (filled <= WB.CAP || filled <= was) return false;   // under the limit, or the change made the workbook smaller
         var over = filled;
         if (undo.length) apply(undo.pop());
-        VK.toast("That change would make this workbook hold " + over.toLocaleString("en-IN") + " filled cells. A workbook can hold up to " +
-            WB.CAP.toLocaleString("en-IN") + ", so the change was taken back. Put some of the data on a new workbook, or clear rows you no longer need.", "error");
+        if (!VK.docId || !WB.confirm) {
+            VK.toast("That change would make this workbook hold " + over.toLocaleString("en-IN") + " filled cells. A workbook can hold up to " +
+                WB.CAP.toLocaleString("en-IN") + ", so the change was taken back. Put some of the data on a new workbook, or clear rows you no longer need.", "error");
+            return true;
+        }
+        // offer large-file mode: the cells move to the server in pieces, and the workbook can keep growing
+        setTimeout(function () {
+            WB.confirm("Switch to large-file mode?", "That change would make this workbook hold " + over.toLocaleString("en-IN") + " filled cells, more than the " + WB.CAP.toLocaleString("en-IN") +
+                " a workbook can keep in the browser, so it was taken back.\n\nIn large-file mode the cells are kept on the server in pieces and only the part you look at comes to the browser, so the workbook can grow to many millions of cells. The workbook opens again in that mode; then make the change again.",
+                "Switch to large-file mode", WB.toBig);
+        }, 50);
         return true;
     }
     if (filled > WB.CAP) setTimeout(function () { VK.toast("This workbook holds " + filled.toLocaleString("en-IN") + " filled cells, over the " + WB.CAP.toLocaleString("en-IN") + " limit. It may be slow; you can't add more until some are cleared.", "info"); }, 800);
     var lastSnap = 0;
     function content() { var o = { sheets: book.sheets, names: book.names, versions: book.versions, meta: book.meta }; return WB.contentHook ? WB.contentHook(o) : JSON.stringify(o); }
     WB.content = content;
+    /** Saves, then has the server move the cells into tiles (large-file mode), and opens the workbook again. */
+    WB.toBig = function () {
+        WB.busy("Switching to large-file mode", 0.2);
+        var t = document.querySelector('input[name="__RequestVerificationToken"]');
+        Promise.resolve(VK.save(content())).then(function (r) {
+            if (r && r.ok === false) throw new Error(r.error || "The workbook couldn't be saved first.");
+            WB.busy(null, 0.5);
+            return fetch("/workbook/editor/tobig?id=" + encodeURIComponent(VK.docId), { method: "POST", headers: { "RequestVerificationToken": t ? t.value : "" }, credentials: "same-origin" }).then(function (x) { return x.json(); });
+        }).then(function (r) {
+            if (!r.ok) throw new Error(r.error || "The switch didn't work.");
+            WB.busy(null, 1); location.href = r.url;
+        }).catch(function (e) { WB.busy(false); VK.toast(e.message || "The switch didn't work.", "error"); });
+    };
     WB.snapshot = function (force) {
         var now = Date.now();
         if (!force && now - lastSnap < 600000) return;

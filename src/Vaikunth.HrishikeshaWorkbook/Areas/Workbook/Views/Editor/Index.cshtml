@@ -119,7 +119,7 @@
         <vk-ribbon-group label="Number">
             <div class="vk-rows">
                 <div class="vk-row">
-                    <vk-ribbon-select cmd="format" options="general|General,number|Number,currency|Currency ₹,accounting|Accounting,date|Short date,longdate|Long date,time|Time,percent|Percentage,fraction|Fraction,scientific|Scientific,text|Text" width="132" tooltip="Number format" />
+                    <div class="vk-rmenu wb-nf"><button type="button" class="vk-rb wb-nf-btn" data-rmenu title="Number format" aria-label="Number format" aria-haspopup="menu"><span class="wb-nf-cur" id="wbNfIco"></span><span id="wbNfLabel">General</span><i class="fa fa-angle-down"></i></button><div class="vk-rmenu-pop wb-nf-pop" role="menu" hidden><div id="wbNfMenu"></div></div></div>
                 </div>
                 <div class="vk-row">
                     <vk-ribbon-btn cmd="format" arg="currency" icon="inr" tooltip="Rupees" />
@@ -187,6 +187,7 @@
                     <button type="button" data-cmd="tableStyle" data-arg="grey"><i class="wb-ts ts-grey"></i>Stone</button>
                     <button type="button" data-cmd="tableStyle" data-arg="plain"><i class="wb-ts ts-plain"></i>Plain</button>
                 </div>
+                <div class="wb-tsx-gal" data-wb-tstyles></div>
                 <vk-ribbon-item cmd="tableTotal" icon="plus" text="Add or remove a total row" />
                 <vk-ribbon-item cmd="tableRemove" icon="times" text="Turn the table back into cells" />
             </vk-ribbon-menu>
@@ -543,8 +544,18 @@
             <div class="vk-stack">
                 <vk-ribbon-btn cmd="getData" arg="text" icon="file-text" text="From text" />
                 <vk-ribbon-btn cmd="getData" arg="json" icon="code" text="From JSON" />
-                <vk-ribbon-btn cmd="getData" arg="web" icon="globe" text="From a web table" />
+                <vk-ribbon-btn cmd="getData" arg="web" icon="clipboard" text="Paste a web table" />
             </div>
+            <vk-ribbon-menu icon="plug" text="Connect" size="large" tooltip="Bring in data that can be refreshed later">
+                <vk-ribbon-menu-head text="Live connections" />
+                <vk-ribbon-item cmd="getWeb" icon="globe" text="From a web address" hint="CSV, JSON or a page with tables" />
+                <vk-ribbon-item cmd="getBook" icon="table" text="From another workbook" hint="A sheet or table you can open" />
+                <vk-ribbon-item cmd="getSql" icon="database" text="From SQL Server" hint="Saved, read-only queries" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Data model">
+            <vk-ribbon-btn cmd="dataModel" icon="sitemap" text="Data model" size="large" tooltip="Join tables and add measures (sum, count, average, distinct count …)" />
+            <vk-ribbon-btn cmd="dataModelReport" icon="bar-chart" text="Summarise" size="large" tooltip="A report of your measures, grouped by a column of any joined table" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Queries">
             <vk-ribbon-btn cmd="transformData" icon="magic" text="Transform data" size="large" tooltip="Clean and reshape a list with steps you can run again" />
@@ -653,6 +664,7 @@
     <vk-ribbon-tab title="View">
         <vk-ribbon-group label="Views">
             <vk-ribbon-btn cmd="viewMode" arg="normal" icon="th" text="Normal" size="large" toggle="true" />
+            <vk-ribbon-btn cmd="viewMode" arg="layout" icon="file-text-o" text="Page layout" size="large" toggle="true" tooltip="See the sheet as printed pages, with rulers, headings and footnotes you can write in" />
             <vk-ribbon-btn cmd="viewMode" arg="pages" icon="files-o" text="Page breaks" size="large" toggle="true" tooltip="Show where printed pages end" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Sheet views">
@@ -673,12 +685,8 @@
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Window">
-            <vk-ribbon-menu icon="snowflake-o" text="Freeze panes" size="large">
-                <vk-ribbon-item cmd="freeze" arg="sel" icon="th-large" text="Freeze above and left of the cell" />
-                <vk-ribbon-item cmd="freeze" arg="row" icon="window-minimize" text="Freeze top row" />
-                <vk-ribbon-item cmd="freeze" arg="col" icon="columns" text="Freeze first column" />
-                <hr />
-                <vk-ribbon-item cmd="freeze" arg="none" icon="sun-o" text="Unfreeze" />
+            <vk-ribbon-menu icon="snowflake-o" text="Freeze panes" size="large" menu-class="wb-frzmenu" tooltip="Keep rows or columns on screen while the rest of the sheet scrolls">
+                <div id="wbFrzMenu"><button type='button' class='vk-rmi wb-frz-item' role='menuitem' data-cmd='freeze' data-arg='sel'><svg class='wb-frz-ico' viewBox='0 0 24 24' aria-hidden='true'><rect x='2.5' y='2.5' width='19' height='19' rx='3' class='pg'/><path d='M2.5 9h19M9 2.5v19' class='fz'/><path d='M3 3h18v5.5H9V21H3z' class='tint'/><path d='M2.5 15h19M15 2.5v19' class='ln'/></svg><span class='wb-frz-txt'><b>Freeze at this cell</b><small>Rows above and columns left of the selected cell stay on screen.</small></span></button><button type='button' class='vk-rmi wb-frz-item' role='menuitem' data-cmd='freeze' data-arg='row'><svg class='wb-frz-ico' viewBox='0 0 24 24' aria-hidden='true'><rect x='2.5' y='2.5' width='19' height='19' rx='3' class='pg'/><path d='M3 3h18v5.5H3z' class='tint'/><path d='M2.5 9h19' class='fz'/><path d='M2.5 15h19M15 2.5v19' class='ln'/></svg><span class='wb-frz-txt'><b>Keep the top row</b><small>Row 1 stays on screen while you scroll down.</small></span></button><button type='button' class='vk-rmi wb-frz-item' role='menuitem' data-cmd='freeze' data-arg='col'><svg class='wb-frz-ico' viewBox='0 0 24 24' aria-hidden='true'><rect x='2.5' y='2.5' width='19' height='19' rx='3' class='pg'/><path d='M3 3h5.5v18H3z' class='tint'/><path d='M9 2.5v19' class='fz'/><path d='M2.5 15h19M15 2.5v19' class='ln'/></svg><span class='wb-frz-txt'><b>Keep the first column</b><small>Column A stays on screen while you scroll across.</small></span></button><hr /><button type='button' class='vk-rmi wb-frz-item' role='menuitem' data-cmd='freeze' data-arg='none'><svg class='wb-frz-ico' viewBox='0 0 24 24' aria-hidden='true'><rect x='2.5' y='2.5' width='19' height='19' rx='3' class='pg'/><path d='M2.5 9h19M2.5 15h19M9 2.5v19M15 2.5v19' class='ln'/><path d='M17.5 4.5l2 2M19.5 4.5l-2 2' class='x'/></svg><span class='wb-frz-txt'><b>Unfreeze</b><small>Every row and column scrolls freely again.</small></span></button><p class='wb-frz-now'></p></div>
             </vk-ribbon-menu>
             <vk-ribbon-btn cmd="newWindow" icon="window-restore" text="New window" size="large" tooltip="Open this workbook again in another tab" />
             <div class="vk-stack">
@@ -871,6 +879,9 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Table styles">
             <div id="tdStyleGal" class="wb-tdgal"></div>
+            <vk-ribbon-menu icon="th" text="More styles" size="large" tooltip="Light, medium and dark table styles" menu-class="wide">
+                <div class="wb-tsx-gal" data-wb-tstyles></div>
+            </vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
     <vk-ribbon-tab title="Shape Format">
@@ -1023,7 +1034,7 @@
     <vk-ribbon-item cmd="deleteSheet" icon="trash-o" text="Delete" />
 </div>
 
-<vk-status-bar views="viewMode|normal|table|Normal: the grid; viewMode|pages|file-o|Page breaks: see where each printed page ends">
+<vk-status-bar views="viewMode|normal|table|Normal: the grid; viewMode|layout|file-text-o|Page layout: the sheet as printed pages; viewMode|pages|file-o|Page breaks: see where each printed page ends">
     <span id="statMode"><i class="fa fa-check-circle"></i> Ready</span>
     <span id="statSel"></span>
     <span id="statLock" hidden><i class="fa fa-lock"></i> Protected</span>

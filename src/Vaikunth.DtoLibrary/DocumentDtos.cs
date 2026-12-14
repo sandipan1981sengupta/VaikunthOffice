@@ -436,6 +436,7 @@ public sealed class SheetXportDto
     public List<XportShapeDto> Shapes { get; set; } = new();
     public List<XportPictureDto> Pics { get; set; } = new();
     public List<XportPivotDto> Pivots { get; set; } = new();
+    public List<XportSlicerDto> Slicers { get; set; } = new();
     /// <summary>Margins in centimetres: t, b, l, r, h (header), f (footer).</summary>
     public Dictionary<string, double>? Margins { get; set; }
     public int? Scale { get; set; }
@@ -470,6 +471,27 @@ public sealed class XportChartDto
     public List<string> CatVals { get; set; } = new();
     public List<double?>? XVals { get; set; }
     public List<XportSeriesDto> Series { get; set; } = new();
+    /// <summary>Histogram bin count (null = automatic).</summary>
+    public int? Bins { get; set; }
+    /// <summary>For Excel 2016 chart kinds: a picture shown by programs that can't draw them.</summary>
+    public string? Png { get; set; }
+}
+
+/// <summary>A slicer that becomes a real Excel slicer over a table or a PivotTable.</summary>
+public sealed class XportSlicerDto
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; } = 180;
+    public double H { get; set; } = 230;
+    public double Z { get; set; }
+    public string Field { get; set; } = "";
+    public string? Table { get; set; }
+    public string? Pivot { get; set; }
+    public string? Caption { get; set; }
+    public List<string>? Sel { get; set; }
+    public string? Color { get; set; }
+    public string? Png { get; set; }
 }
 
 public sealed class XportSeriesDto

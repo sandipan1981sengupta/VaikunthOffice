@@ -482,3 +482,50 @@
     var prev = PG.afterChange;
     PG.afterChange = function () { if (prev) prev(); renumber(); PG.navList(); };
 })();
+
+/* Header and footer: edit or remove them from Insert › Header & footer, or with the small bar that shows
+   on the page while you type in one. ES5 only. */
+(function () {
+    "use strict";
+    if (!window.PG || !window.VK) return;
+    var sheet = document.getElementById("sheet"), H = PG.header, F = PG.footer;
+    if (!sheet || !H || !F) return;
+    function bar(which) {
+        var b = document.createElement("div");
+        b.className = "pg-hf-bar pg-hf-bar-" + which; b.setAttribute("contenteditable", "false");
+        b.innerHTML = "<span><i class='fa fa-window-maximize'></i> " + (which === "header" ? "Header" : "Footer") + "</span>" +
+            "<button type='button' data-cmd='hfRemove' data-arg='" + which + "'><i class='fa fa-trash-o'></i> Remove " + which + "</button>" +
+            "<button type='button' data-cmd='hfClose'><i class='fa fa-check'></i> Close</button>";
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        sheet.appendChild(b); return b;
+    }
+    var hb = bar("header"), fb = bar("footer");
+    function place() {
+        hb.style.top = (H.offsetTop + 6) + "px";
+        fb.style.top = (F.offsetTop + F.offsetHeight - fb.offsetHeight - 6) + "px";
+    }
+    function show() {
+        var a = document.activeElement;
+        sheet.classList.toggle("pg-hf-edit-h", a === H);
+        sheet.classList.toggle("pg-hf-edit-f", a === F);
+        if (a === H || a === F) place();
+    }
+    H.addEventListener("focus", show); F.addEventListener("focus", show);
+    H.addEventListener("blur", function () { setTimeout(show, 0); }); F.addEventListener("blur", function () { setTimeout(show, 0); });
+    function clear(el) { el.innerHTML = ""; }
+    VK.on("hfRemove", function (which) {
+        if (which === "header" || which === "both") clear(H);
+        if (which === "footer" || which === "both") clear(F);
+        if (which === "both") PG.setDoc("showHeader", false); else { PG.changed(); if (PG.layout) PG.layout(); }
+        if (document.activeElement === H || document.activeElement === F) document.activeElement.blur();
+        show();
+        VK.toast(which === "both" ? "Header and footer removed." : (which === "header" ? "Header" : "Footer") + " removed.", "success");
+    });
+    VK.on("hfClose", function () { if (document.activeElement === H || document.activeElement === F) document.activeElement.blur(); show(); });
+    VK.on("hfEdit", function (which) {
+        if (!PG.doc.showHeader) PG.setDoc("showHeader", true);
+        var el = which === "footer" ? F : H; el.focus(); show();
+        var r = document.createRange(); r.selectNodeContents(el); r.collapse(false); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && (document.activeElement === H || document.activeElement === F)) { document.activeElement.blur(); show(); } });
+})();

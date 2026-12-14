@@ -8,6 +8,7 @@
     var E = window.WBE, WB = window.WB;
     if (!E || !WB || !window.VK) return;
 
+    var CHARTEX = { waterfall: 1, funnel: 1, histogram: 1, treemap: 1 };
     var NATIVE = { column: 1, colStack: 1, colPct: 1, bar: 1, barStack: 1, barPct: 1, line: 1, lineSmooth: 1, linePlain: 1, lineStack: 1, linePct: 1,
         area: 1, areaStack: 1, areaPct: 1, pie: 1, pie3d: 1, pieExplode: 1, doughnut: 1, scatter: 1, scatterLineMk: 1, scatterLine: 1, scatterSmoothMk: 1, scatterSmooth: 1,
         radar: 1, combo: 1, column3d: 1, colStack3d: 1, colPct3d: 1, bar3d: 1, barStack3d: 1, barPct3d: 1 };
@@ -87,13 +88,21 @@
         (s.charts || []).forEach(function (ch) {
             if (ch.hide) return;
             var csi = ch.srcSheet != null ? ch.srcSheet : si, base = { x: ch.x, y: ch.y, w: ch.w, h: ch.h, z: ch.z != null ? ch.z : order++ };
-            var refs = NATIVE[ch.type] ? chartRefs(ch, csi) : null, d = chartData(ch, csi);
-            if (refs && d && refs.series.length) {
+            var refs = NATIVE[ch.type] || CHARTEX[ch.type] ? chartRefs(ch, csi) : null, d = chartData(ch, csi);
+            if (NATIVE[ch.type] && refs && d && refs.series.length) {
                 var pal = WB.chartPalOf ? WB.chartPalOf(ch) : WB.CHART_PAL;
                 x.charts.push({ x: base.x, y: base.y, w: base.w, h: base.h, z: base.z, type: ch.type, title: ch.showTitle ? (ch.title || "Chart") : "", legend: ch.legend === false ? "none" : (ch.legendPos || "bottom"),
                     labels: !!ch.labels, gridlines: ch.gridlines !== false, xTitle: ch.axisTitles ? (ch.xTitle || "") : "", yTitle: ch.axisTitles ? (ch.yTitle || "") : "", colors: pal.slice(0, 12), explode: !!(ch.explode || ch.type === "pieExplode"),
                     cats: refs.cats, xs: refs.xs, catVals: d.labels.map(String), xVals: d.xs,
                     series: refs.series.map(function (sr, i) { var ds = d.series[i] || { name: "Series " + (i + 1), values: [] }; return { name: sr.name, nameText: ds.name, vals: sr.vals, values: ds.values }; }) });
+            } else if (CHARTEX[ch.type] && refs && d && refs.series.length && (refs.cats || ch.type === "histogram")) {
+                // Excel 2016 chart kinds: the real chart, with our picture kept as the stand-in for older programs
+                var pal2 = WB.chartPalOf ? WB.chartPalOf(ch) : WB.CHART_PAL, s0 = refs.series[0], d0 = d.series[0] || { name: "Series 1", values: [] };
+                var cx = { x: base.x, y: base.y, w: base.w, h: base.h, z: base.z, type: ch.type, title: ch.showTitle ? (ch.title || "Chart") : "", legend: ch.legend === false ? "none" : (ch.legendPos || "bottom"),
+                    labels: !!ch.labels, gridlines: ch.gridlines !== false, colors: pal2.slice(0, 12), cats: refs.cats, catVals: d.labels.map(String),
+                    series: [{ name: s0.name, nameText: d0.name, vals: s0.vals, values: d0.values }], bins: ch.bins || null, png: null };
+                x.charts.push(cx);
+                pics.push({ x: x, si: si, o: base, svg: WB.svgChart(ch, si, ch.w, ch.h), name: ch.title || "Chart", cx: cx });
             } else pics.push({ x: x, si: si, o: base, svg: WB.svgChart(ch, si, ch.w, ch.h), name: ch.title || "Chart" });
         });
         (s.shapes || []).forEach(function (o) {
@@ -104,7 +113,22 @@
                     text: o.text || "", color: o.color || null, size: o.size || 16, bold: !!o.bold, italic: !!o.italic, align: o.align || (o.shape === "textbox" ? "left" : "center"), valign: o.valign || "middle", font: o.font || null, name: o.name || null });
             } else pics.push({ x: x, si: si, o: { x: o.x, y: o.y, w: o.w, h: o.h, z: z }, id: o.id, name: o.name || o.shape });
         });
-        (s.slicers || []).forEach(function (sl) { if (!sl.hide) pics.push({ x: x, si: si, o: { x: sl.x, y: sl.y, w: sl.w, h: sl.h, z: sl.z != null ? sl.z : order++ }, id: sl.id, name: (sl.kind === "timeline" ? "Timeline " : "Slicer ") + sl.field }); });
+        var native = {};
+        (s.pivots || []).forEach(function (pv) {
+            if ((pv.calcF && pv.calcF.length) || (pv.calcI && pv.calcI.length) || !pv.vals || !pv.vals.length) return;
+            if (pv.vals.some(function (v) { return v.show; })) return;
+            native[pv.id] = pv.name;
+        });
+        x.slicers = [];
+        (s.slicers || []).forEach(function (sl) {
+            if (sl.hide) return;
+            var o = { x: sl.x, y: sl.y, w: sl.w, h: sl.h, z: sl.z != null ? sl.z : order++ }, nm = (sl.kind === "timeline" ? "Timeline " : "Slicer ") + sl.field;
+            var real = sl.kind !== "timeline" && (sl.pivot ? !!native[sl.pivot] : !!(sl.table && (s.tables || []).some(function (t) { return t.name === sl.table; })));
+            if (!real) { pics.push({ x: x, si: si, o: o, id: sl.id, name: nm }); return; }
+            var it = { x: o.x, y: o.y, w: o.w, h: o.h, z: o.z, field: sl.field, table: sl.pivot ? null : sl.table, pivot: sl.pivot ? native[sl.pivot] : null, caption: sl.field, sel: sl.sel ? sl.sel.slice() : null, color: sl.color || null, png: null };
+            x.slicers.push(it);
+            pics.push({ x: x, si: si, o: o, id: sl.id, name: nm, cx: it });
+        });
         (s.pivots || []).forEach(function (pv) {
             if ((pv.calcF && pv.calcF.length) || (pv.calcI && pv.calcI.length) || !pv.vals || !pv.vals.length) return;   // those stay as the worked-out cells
             if (pv.vals.some(function (v) { return v.show; })) return;
@@ -131,7 +155,7 @@
                 var list = bySheet[k], needDom = list.some(function (p) { return !p.svg; });
                 if (needDom && +k !== WB.si) WB.goSheet(+k);
                 return list.reduce(function (pr, p) {
-                    return pr.then(function () { return p.svg ? svgPng(p.svg, p.o.w, p.o.h) : snap(p.id); }).then(function (png) { if (png) p.x.pics.push({ x: p.o.x, y: p.o.y, w: p.o.w, h: p.o.h, z: p.o.z, src: png, name: p.name }); });
+                    return pr.then(function () { return p.svg ? svgPng(p.svg, p.o.w, p.o.h) : snap(p.id); }).then(function (png) { if (png && p.cx) { p.cx.png = png; return; } if (png) p.x.pics.push({ x: p.o.x, y: p.o.y, w: p.o.w, h: p.o.h, z: p.o.z, src: png, name: p.name }); });
                 }, new Promise(function (ok) { setTimeout(ok, needDom ? 120 : 0); }));
             });
         });

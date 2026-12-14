@@ -421,3 +421,48 @@ body[data-app=pages] .vk-rmenu-pop .vk-rmenu-item, body[data-app=workbook] .vk-r
 :is(body[data-app=pages], body[data-app=workbook]) .vk-rb.vk-cbtn .vk-cbar { width: 20px; height: 5px; margin-left: -10px; border-radius: 1.5px; }
 :is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa-tint:first-child { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.3); background: conic-gradient(from 210deg at 50% 55%, #E5484D, #F2A93B, #2EAD5F, #2D7FE0, #8A4FE0, #E5484D); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.5); }
 :is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa-font:first-child { color: #2D3170; background: linear-gradient(150deg, #fff, #EEF0FA); box-shadow: inset 0 -4px 0 #C24A1C, inset 0 0 0 1px rgba(45,49,112,.18); }
+
+/* ---------- v40: glass drop-down menus for Pages, Workbook and Slides (user's wish: more refined, frosted) ---------- */
+.vk-rmenu-pop {
+    padding: 8px; border-radius: 18px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .86), rgba(246, 247, 252, .74));
+    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 0 0 1px rgba(30, 34, 80, .07), 0 28px 60px -22px rgba(20, 22, 60, .45), 0 8px 18px -8px rgba(20, 22, 60, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+    animation: vkGlassIn .18s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes vkGlassIn { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.vk-rmenu-pop::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 46px; border-radius: 18px 18px 0 0; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--app) 9%, transparent), transparent); }
+.vk-rmenu-pop .vk-rmh, .vk-rmenu-pop .vk-rmenu-head { position: relative; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: color-mix(in srgb, var(--app) 60%, #5B6078); padding: 8px 12px 5px; }
+.vk-rmi { position: relative; gap: 12px; padding: 7px 10px; border-radius: 11px; transition: background .12s, box-shadow .12s, transform .12s; }
+.vk-rmi > i.fa:not([class="fa fa-fw"]) {
+    flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 9px; font-size: 13.5px;
+    color: var(--app); background: linear-gradient(150deg, color-mix(in srgb, var(--app) 13%, #fff), color-mix(in srgb, var(--app) 5%, #fff));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app) 16%, transparent), 0 1px 2px rgba(20, 22, 60, .06);
+}
+.vk-rmi > i[class="fa fa-fw"] { width: 28px; flex: none; }
+.vk-rmi span { font-weight: 500; color: #23263F; }
+.vk-rmi span b, .vk-rmi span strong { font-weight: 650; }
+.vk-rmi small { font-size: 11px; color: #7E83A0; }
+.vk-rmi:hover, .vk-rmi:focus-visible {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--app) 12%, rgba(255, 255, 255, .6)), color-mix(in srgb, var(--app) 4%, rgba(255, 255, 255, .5)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app) 18%, transparent);
+}
+.vk-rmi:hover > i.fa:not([class="fa fa-fw"]) { color: #fff; background: linear-gradient(150deg, var(--app), color-mix(in srgb, var(--app) 70%, #000)); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--app) 60%, transparent); }
+.vk-rmi:active { transform: scale(.99); }
+.vk-rmi.on { background: color-mix(in srgb, var(--app) 15%, rgba(255, 255, 255, .7)); box-shadow: inset 3px 0 0 var(--app); }
+.vk-rmenu-pop hr { border: 0; height: 1px; margin: 6px 10px; background: linear-gradient(90deg, transparent, rgba(40, 44, 90, .14), transparent); }
+.vk-rmenu-pop::-webkit-scrollbar { width: 9px; }
+.vk-rmenu-pop::-webkit-scrollbar-thumb { border-radius: 9px; border: 2px solid transparent; background: color-mix(in srgb, var(--app) 30%, rgba(120, 126, 170, .4)) padding-box; }
+.vk-dark .vk-rmenu-pop { background: linear-gradient(160deg, rgba(38, 41, 62, .88), rgba(26, 28, 44, .82)); border-color: rgba(255, 255, 255, .09);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 28px 60px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.vk-dark .vk-rmi span { color: #E6E8F5; }
+.vk-dark .vk-rmi small { color: #9A9EBC; }
+.vk-dark .vk-rmi > i.fa:not([class="fa fa-fw"]) { color: color-mix(in srgb, var(--app) 40%, #fff); background: color-mix(in srgb, var(--app) 22%, #23263A); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.vk-dark .vk-rmi:hover, .vk-dark .vk-rmi:focus-visible { background: color-mix(in srgb, var(--app) 22%, rgba(255, 255, 255, .03)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.vk-dark .vk-rmenu-pop hr { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12), transparent); }
+@media (prefers-reduced-motion: reduce) { .vk-rmenu-pop { animation: none; } }
+.vk-dark .vk-rmenu-pop .vk-rmh, .vk-dark .vk-rmenu-pop .vk-rmenu-head { color: color-mix(in srgb, var(--app) 40%, #CDD0EA) !important; }
+/* the eyedropper row sits inside the padded palette: pull it back so its icon lines up with the rows below */
+.vk-cpal .vk-cp-acts { margin-left: -8px; margin-right: -8px; }

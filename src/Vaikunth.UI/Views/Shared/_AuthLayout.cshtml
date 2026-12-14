@@ -4,16 +4,31 @@
 <head>
     <partial name="_Head" />
     <title>@(ViewData["Title"] is string t ? $"{t} · Vaikunth Desk" : "Vaikunth Desk")</title>
-    <meta name="theme-color" content="#EEF0FB" />
+    <meta name="theme-color" content="#070A1F" />
+    @* Same Light/Dark choice as the person menu (saved in this browser), applied before the page paints *@
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("vk-theme"); } catch (e) { }
+            if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+            var bar = document.querySelector('meta[name="theme-color"]');
+            if (bar) bar.setAttribute("content", t === "dark" ? "#070A1F" : "#EEF0FB");
+        })();
+    </script>
 </head>
-<body class="vk-auth-body" data-app="@Current.Info.Key">
+<body class="vk-auth-body vk-aurora-on" data-app="@Current.Info.Key">
+    <div class="vk-aurora" aria-hidden="true"><i class="au-sky"></i><i class="au-stars"></i><i class="au-stars au-stars2"></i><i class="au-rib r1"></i><i class="au-rib r2"></i><i class="au-rib r3"></i><i class="au-glow"></i></div>
     <div class="vk-backdrop" aria-hidden="true">
         <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
     </div>
     <main class="vk-auth-wrap">
         @RenderBody()
     </main>
-    <button type="button" class="vk-about-link" data-open-dialog="aboutDialog"><i class="fa fa-info-circle" aria-hidden="true"></i> About Vaikunth Desk</button>
+    <footer class="vk-auth-foot">
+        <button type="button" class="vk-about-link" data-open-dialog="aboutDialog"><i class="fa fa-info-circle" aria-hidden="true"></i> About Vaikunth Desk</button>
+        @if (ViewData["CopyInCard"] is not true) { <p class="vk-copy">© @DateTime.Now.Year @SuiteOptions.Maker. All rights reserved.</p> }
+    </footer>
     <partial name="_AboutDialog" />
     <vk-bundle name="site.js" />
     @await RenderSectionAsync("Scripts", required: false)

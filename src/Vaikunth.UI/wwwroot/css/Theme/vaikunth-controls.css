@@ -178,3 +178,12 @@ html[data-theme=dark] .mb-cancel-btn { background: #1F2347; border-color: #353A6
 .mb-body .vk-mb-list small { color: #5b6075; }
 html[data-theme=dark] .mb-body .vk-mb-list { background: rgba(255, 120, 90, .1); }
 html[data-theme=dark] .mb-body .vk-mb-list small { color: #A9AECF; }
+
+/* v40: sticky heading and filter rows stay solid, so rows scrolling under them never show through */
+.vk-ws-body .mt-thead th { background: rgba(247, 248, 253, .97) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); z-index: 12; }
+.vk-ws-body .mt-thead th:hover { background: rgba(240, 242, 251, .98) !important; }
+.vk-ws-body .mt-filter-row th { background: rgba(247, 248, 253, .97) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); z-index: 11; box-shadow: 0 6px 10px -8px rgba(30, 34, 80, .25); }
+.vk-ws-body .mt-tbody tr.mt-row-selected:hover { z-index: 1; }
+html[data-theme=dark] .vk-ws-body .mt-thead th { background: rgba(30, 33, 66, .97) !important; }
+html[data-theme=dark] .vk-ws-body .mt-thead th:hover { background: rgba(38, 41, 78, .98) !important; }
+html[data-theme=dark] .vk-ws-body .mt-filter-row th { background: rgba(30, 33, 66, .97) !important; box-shadow: 0 6px 10px -8px rgba(0, 0, 0, .6); }

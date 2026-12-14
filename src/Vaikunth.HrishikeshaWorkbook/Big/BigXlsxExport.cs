@@ -13,43 +13,67 @@ public static class BigXlsxExport
     private sealed record Look(bool Bold, bool Italic, bool Underline, bool Strike, string? Font, double? Size, string? Color,
         string? Fill, string? Align, string? VAlign, bool Wrap, int Indent, int Rot, string? Format, int? Decimals, string? Code, string? Border);
 
+    private const string NsMain = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    private const string NsRel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+    /// <summary>Streams the package straight into a zip on disk, one sheet part at a time, so memory stays flat
+    /// however big the workbook is (the Open XML SDK package keeps every part in memory until it is saved).</summary>
     public static void Write(BigBook book, JsonElement stub, string path, CancellationToken ct)
     {
         var looks = new Dictionary<Look, uint> { [new Look(false, false, false, false, null, null, null, null, null, null, false, 0, 0, null, null, null, null)] = 0 };
-        using var doc = SpreadsheetDocument.Create(path, SpreadsheetDocumentType.Workbook);
-        var wbPart = doc.AddWorkbookPart();
-        var sheetsEl = new Sheets();
-        uint sid = 1;
+        var sheets = new List<(string name, int n)>();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var s in stub.GetProperty("sheets").EnumerateArray())
+        var xs = new System.Xml.XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false), CloseOutput = false };
+        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
+        using (var zip = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
         {
-            ct.ThrowIfCancellationRequested();
-            var name = s.TryGetProperty("name", out var n) ? n.GetString() ?? "Sheet" : "Sheet";
-            name = new string(name.Select(ch => "[]:*?/\\".Contains(ch) ? ' ' : ch).ToArray()); if (name.Length > 31) name = name[..31];
-            while (!used.Add(name)) name = (name.Length > 28 ? name[..28] : name) + " " + sid;
-            var bigId = s.TryGetProperty("bigId", out var b) ? b.GetString() : null;
-            var part = wbPart.AddNewPart<WorksheetPart>();
-            using (var w = OpenXmlWriter.Create(part))
+            int n = 0;
+            foreach (var s in stub.GetProperty("sheets").EnumerateArray())
             {
-                w.WriteStartElement(new Worksheet());
+                ct.ThrowIfCancellationRequested();
+                n++;
+                var name = s.TryGetProperty("name", out var nm) ? nm.GetString() ?? "Sheet" : "Sheet";
+                name = new string(name.Select(ch => "[]:*?/\\".Contains(ch) ? ' ' : ch).ToArray()); if (name.Length > 31) name = name[..31];
+                if (name.Trim().Length == 0) name = "Sheet" + n;
+                while (!used.Add(name)) name = (name.Length > 28 ? name[..28] : name) + " " + n;
+                sheets.Add((name, n));
+                var bigId = s.TryGetProperty("bigId", out var b) ? b.GetString() : null;
+                var entry = zip.CreateEntry($"xl/worksheets/sheet{n}.xml", System.IO.Compression.CompressionLevel.Fastest);
+                using var es = entry.Open();
+                using var w = System.Xml.XmlWriter.Create(es, xs);
+                w.WriteStartDocument(true);
+                w.WriteStartElement("worksheet", NsMain);
+                w.WriteAttributeString("xmlns", "r", null, NsRel);
                 int fr = s.TryGetProperty("freezeRows", out var f1) && f1.TryGetInt32(out var x1) ? x1 : 0, fc = s.TryGetProperty("freezeCols", out var f2) && f2.TryGetInt32(out var x2) ? x2 : 0;
                 if (fr > 0 || fc > 0)
                 {
-                    w.WriteStartElement(new SheetViews()); w.WriteStartElement(new SheetView { WorkbookViewId = 0 });
-                    w.WriteElement(new Pane { State = PaneStateValues.Frozen, HorizontalSplit = fc > 0 ? fc : null, VerticalSplit = fr > 0 ? fr : null, TopLeftCell = Addr.Name(fc, fr + 1), ActivePane = fr > 0 && fc > 0 ? PaneValues.BottomRight : fr > 0 ? PaneValues.BottomLeft : PaneValues.TopRight });
-                    w.WriteEndElement(); w.WriteEndElement();
+                    w.WriteStartElement("sheetViews", NsMain); w.WriteStartElement("sheetView", NsMain); w.WriteAttributeString("workbookViewId", "0");
+                    w.WriteStartElement("pane", NsMain);
+                    if (fc > 0) w.WriteAttributeString("xSplit", fc.ToString(CultureInfo.InvariantCulture));
+                    if (fr > 0) w.WriteAttributeString("ySplit", fr.ToString(CultureInfo.InvariantCulture));
+                    w.WriteAttributeString("topLeftCell", Addr.Name(fc, fr + 1));
+                    w.WriteAttributeString("activePane", fr > 0 && fc > 0 ? "bottomRight" : fr > 0 ? "bottomLeft" : "topRight");
+                    w.WriteAttributeString("state", "frozen");
+                    w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
                 }
                 if (s.TryGetProperty("colW", out var cw) && cw.ValueKind == JsonValueKind.Object && cw.EnumerateObject().Any())
                 {
-                    w.WriteStartElement(new Columns());
+                    w.WriteStartElement("cols", NsMain);
                     foreach (var p in cw.EnumerateObject().Select(p => (i: int.TryParse(p.Name, out var i) ? i : -1, px: p.Value.TryGetDouble(out var d) ? d : 96)).Where(p => p.i >= 0).OrderBy(p => p.i))
-                        w.WriteElement(new Column { Min = (uint)p.i + 1, Max = (uint)p.i + 1, Width = Math.Max(1, (p.px - 5) / 7), CustomWidth = true });
+                    {
+                        w.WriteStartElement("col", NsMain);
+                        var ix = (p.i + 1).ToString(CultureInfo.InvariantCulture);
+                        w.WriteAttributeString("min", ix); w.WriteAttributeString("max", ix);
+                        w.WriteAttributeString("width", Math.Max(1, (p.px - 5) / 7).ToString("0.##", CultureInfo.InvariantCulture));
+                        w.WriteAttributeString("customWidth", "1");
+                        w.WriteEndElement();
+                    }
                     w.WriteEndElement();
                 }
                 var heights = new Dictionary<int, double>();
                 if (s.TryGetProperty("rowH", out var rh) && rh.ValueKind == JsonValueKind.Object)
                     foreach (var p in rh.EnumerateObject()) if (int.TryParse(p.Name, out var ri) && p.Value.TryGetDouble(out var px)) heights[ri] = px;
-                w.WriteStartElement(new SheetData());
+                w.WriteStartElement("sheetData", NsMain);
                 if (BigBook.ValidSheetId(bigId))
                     book.EachBand(bigId!, (_, cells) =>
                     {
@@ -58,9 +82,9 @@ public static class BigXlsxExport
                         while (i < cells.Count)
                         {
                             var r = cells[i].r;
-                            var rowAttrs = new List<OpenXmlAttribute> { new("r", "", r.ToString(CultureInfo.InvariantCulture)) };
-                            if (heights.TryGetValue(r, out var hpx)) { rowAttrs.Add(new("ht", "", (hpx * 72 / 96).ToString("0.##", CultureInfo.InvariantCulture))); rowAttrs.Add(new("customHeight", "", "1")); }
-                            w.WriteStartElement(new Row(), rowAttrs);
+                            w.WriteStartElement("row", NsMain);
+                            w.WriteAttributeString("r", r.ToString(CultureInfo.InvariantCulture));
+                            if (heights.TryGetValue(r, out var hpx)) { w.WriteAttributeString("ht", (hpx * 72 / 96).ToString("0.##", CultureInfo.InvariantCulture)); w.WriteAttributeString("customHeight", "1"); }
                             for (; i < cells.Count && cells[i].r == r; i++) WriteCell(w, cells[i].c, r, cells[i].json, looks);
                             w.WriteEndElement();
                         }
@@ -68,21 +92,34 @@ public static class BigXlsxExport
                 w.WriteEndElement();   // sheetData
                 if (s.TryGetProperty("merges", out var ms) && ms.ValueKind == JsonValueKind.Array && ms.GetArrayLength() > 0)
                 {
-                    w.WriteStartElement(new MergeCells());
-                    foreach (var m in ms.EnumerateArray()) if (m.GetString() is string mr) w.WriteElement(new MergeCell { Reference = mr });
+                    w.WriteStartElement("mergeCells", NsMain);
+                    foreach (var m in ms.EnumerateArray()) if (m.GetString() is string mr) { w.WriteStartElement("mergeCell", NsMain); w.WriteAttributeString("ref", mr); w.WriteEndElement(); }
                     w.WriteEndElement();
                 }
                 w.WriteEndElement();   // worksheet
+                w.WriteEndDocument();
             }
-            sheetsEl.Append(new Sheet { Name = name, SheetId = sid++, Id = wbPart.GetIdOfPart(part) });
+            void Text(string entryName, string xml)
+            {
+                var e = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest);
+                using var sw = new StreamWriter(e.Open(), new System.Text.UTF8Encoding(false));
+                sw.Write(xml);
+            }
+            static string X(string v) => System.Security.SecurityElement.Escape(v) ?? "";
+            Text("xl/styles.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + Styles(looks).OuterXml);
+            Text("xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"" + NsMain + "\" xmlns:r=\"" + NsRel + "\"><sheets>" +
+                string.Concat(sheets.Select(x => $"<sheet name=\"{X(x.name)}\" sheetId=\"{x.n}\" r:id=\"rId{x.n}\"/>")) + "</sheets><calcPr fullCalcOnLoad=\"1\"/></workbook>");
+            Text("xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                string.Concat(sheets.Select(x => $"<Relationship Id=\"rId{x.n}\" Type=\"{NsRel}/worksheet\" Target=\"worksheets/sheet{x.n}.xml\"/>")) +
+                $"<Relationship Id=\"rId{sheets.Count + 1}\" Type=\"{NsRel}/styles\" Target=\"styles.xml\"/></Relationships>");
+            Text("_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" + NsRel + "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+            Text("[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+                "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>" +
+                string.Concat(sheets.Select(x => $"<Override PartName=\"/xl/worksheets/sheet{x.n}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>")) + "</Types>");
         }
-        wbPart.Workbook = new Workbook(sheetsEl, new CalculationProperties { FullCalculationOnLoad = true });
-        var stylesPart = wbPart.AddNewPart<WorkbookStylesPart>();
-        stylesPart.Stylesheet = Styles(looks);
-        wbPart.Workbook.Save();
     }
 
-    private static void WriteCell(OpenXmlWriter w, int c, int r, string json, Dictionary<Look, uint> looks)
+    private static void WriteCell(System.Xml.XmlWriter w, int c, int r, string json, Dictionary<Look, uint> looks)
     {
         using var d = JsonDocument.Parse(json);
         var e = d.RootElement;
@@ -95,36 +132,44 @@ public static class BigXlsxExport
             N("format"), e.TryGetProperty("decimals", out var dv) && dv.ValueKind == JsonValueKind.Number ? dv.GetInt32() : null, N("code"), N("border"));
         if (!looks.TryGetValue(look, out var si)) { si = (uint)looks.Count; looks[look] = si; }
         var input = S("input");
-        var attrs = new List<OpenXmlAttribute> { new("r", "", Addr.Name(c, r)) };
-        if (si > 0) attrs.Add(new("s", "", si.ToString(CultureInfo.InvariantCulture)));
+        void Open(string? t)
+        {
+            w.WriteStartElement("c", NsMain);
+            w.WriteAttributeString("r", Addr.Name(c, r));
+            if (si > 0) w.WriteAttributeString("s", si.ToString(CultureInfo.InvariantCulture));
+            if (t != null) w.WriteAttributeString("t", t);
+        }
+        void V(string v) => w.WriteElementString("v", NsMain, v);
         if (input.StartsWith('=') && input.Length > 1)
         {
             e.TryGetProperty("cv", out var cv);
-            if (cv.ValueKind == JsonValueKind.String) attrs.Add(new("t", "", "str"));
-            else if (cv.ValueKind is JsonValueKind.True or JsonValueKind.False) attrs.Add(new("t", "", "b"));
-            w.WriteStartElement(new Cell(), attrs);
-            w.WriteElement(new CellFormula(input[1..]));
-            if (cv.ValueKind == JsonValueKind.Number) w.WriteElement(new CellValue(cv.GetRawText()));
-            else if (cv.ValueKind == JsonValueKind.String) w.WriteElement(new CellValue(cv.GetString() ?? ""));
-            else if (cv.ValueKind is JsonValueKind.True or JsonValueKind.False) w.WriteElement(new CellValue(cv.ValueKind == JsonValueKind.True ? "1" : "0"));
+            Open(cv.ValueKind == JsonValueKind.String ? "str" : cv.ValueKind is JsonValueKind.True or JsonValueKind.False ? "b" : null);
+            w.WriteElementString("f", NsMain, Clean(input[1..]));
+            if (cv.ValueKind == JsonValueKind.Number) V(cv.GetRawText());
+            else if (cv.ValueKind == JsonValueKind.String) V(Clean(cv.GetString() ?? ""));
+            else if (cv.ValueKind is JsonValueKind.True or JsonValueKind.False) V(cv.ValueKind == JsonValueKind.True ? "1" : "0");
             w.WriteEndElement();
             return;
         }
-        if (input.Length == 0) { w.WriteStartElement(new Cell(), attrs); w.WriteEndElement(); return; }
+        if (input.Length == 0) { Open(null); w.WriteEndElement(); return; }
         var text = input[0] == '\'' ? input[1..] : input;
         if (input[0] != '\'' && S("format") != "text" && double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out var num))
-        {
-            w.WriteStartElement(new Cell(), attrs); w.WriteElement(new CellValue(num.ToString("R", CultureInfo.InvariantCulture))); w.WriteEndElement();
-        }
+        { Open(null); V(num.ToString("R", CultureInfo.InvariantCulture)); w.WriteEndElement(); }
         else if (input[0] != '\'' && (input.Equals("TRUE", StringComparison.OrdinalIgnoreCase) || input.Equals("FALSE", StringComparison.OrdinalIgnoreCase)))
-        {
-            attrs.Add(new("t", "", "b")); w.WriteStartElement(new Cell(), attrs); w.WriteElement(new CellValue(input.Equals("TRUE", StringComparison.OrdinalIgnoreCase) ? "1" : "0")); w.WriteEndElement();
-        }
+        { Open("b"); V(input.Equals("TRUE", StringComparison.OrdinalIgnoreCase) ? "1" : "0"); w.WriteEndElement(); }
         else
         {
-            attrs.Add(new("t", "", "inlineStr")); w.WriteStartElement(new Cell(), attrs);
-            w.WriteElement(new InlineString(new Text(text) { Space = SpaceProcessingModeValues.Preserve })); w.WriteEndElement();
+            Open("inlineStr"); w.WriteStartElement("is", NsMain); w.WriteStartElement("t", NsMain);
+            w.WriteAttributeString("xml", "space", null, "preserve"); w.WriteString(Clean(text));
+            w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
         }
+    }
+
+    /// <summary>XML can't hold most control characters: drop them rather than fail the whole export.</summary>
+    private static string Clean(string s)
+    {
+        foreach (var ch in s) if (ch < 0x20 && ch != '\t' && ch != '\n' && ch != '\r' || ch == 0xFFFE || ch == 0xFFFF) return new string(s.Where(x => !(x < 0x20 && x != '\t' && x != '\n' && x != '\r' || x == 0xFFFE || x == 0xFFFF)).ToArray());
+        return s;
     }
 
     private static string Argb(string hex) { var h = hex.TrimStart('#'); if (h.Length == 3) h = string.Concat(h.Select(ch => $"{ch}{ch}")); return h.Length == 6 ? "FF" + h.ToUpperInvariant() : "FF000000"; }

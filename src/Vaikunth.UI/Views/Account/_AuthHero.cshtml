@@ -15,12 +15,23 @@
         @{ var n = 0; }
         @foreach (var a in SuiteApps.All)
         {
-            <li style="--tile:@a.Color;--tile-tint:@a.Tint;--i:@(n++)">
+            <li style="--tile:@a.Color;--tile-tint:@a.Tint;--i:@(n++)" title="@a.Kind · @a.Tagline">
                 <img src="@a.IconUrl" alt="" width="52" height="52" />
-                <span><b>@a.Name</b><small>@a.Kind · @a.Tagline</small></span>
+                <span><b>@a.Name</b><small><i class="vk-ha-kind">@a.Kind</i><i class="vk-ha-tag"> · @a.Tagline</i></small></span>
             </li>
         }
     </ul>
+
+    @* the seven apps circling the suite's chakra: shown on the sign-in pages in place of the list above *@
+    <div class="vk-orbit" aria-hidden="true">
+        <i class="vk-orb-path"></i><i class="vk-orb-path p2"></i><i class="vk-orb-comet"></i>
+        <span class="vk-orb-core"><i class="vk-orb-wave"></i><i class="vk-orb-wave w2"></i><i class="vk-orb-wave w3"></i><vk-app-icon app="suite" size="96" /></span>
+        @{ var o = 0; }
+        @foreach (var a in SuiteApps.All)
+        {
+            <span class="vk-orb-item" style="--i:@(o++);--tile:@a.Color"><span class="vk-orb-body"><img src="@a.IconUrl" alt="" width="54" height="54" /><b>@a.Name</b><small>@a.Kind</small></span></span>
+        }
+    </div>
 
     <vk-verse variant="hero" />
 </section>

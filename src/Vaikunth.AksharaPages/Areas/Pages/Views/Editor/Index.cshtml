@@ -275,7 +275,15 @@
             <vk-ribbon-btn cmd="commentNew" icon="commenting-o" text="New comment" size="large" tooltip="Comment on the selected text (Ctrl+Alt+M)" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Header and footer">
-            <vk-ribbon-btn cmd="headerFooter" icon="window-maximize" text="Header & footer" size="large" />
+            <vk-ribbon-menu cmd="headerFooter" icon="window-maximize" text="Header & footer" size="large" tooltip="Type at the top or bottom of every page">
+                <vk-ribbon-menu-head text="Header and footer" />
+                <vk-ribbon-item cmd="hfEdit" arg="header" icon="pencil" text="Edit header" />
+                <vk-ribbon-item cmd="hfEdit" arg="footer" icon="pencil" text="Edit footer" />
+                <hr />
+                <vk-ribbon-item cmd="hfRemove" arg="header" icon="trash-o" text="Remove header" />
+                <vk-ribbon-item cmd="hfRemove" arg="footer" icon="trash-o" text="Remove footer" />
+                <vk-ribbon-item cmd="hfRemove" arg="both" icon="eraser" text="Remove header and footer" />
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="hashtag" text="Page numbers" size="large">
                 <vk-ribbon-item cmd="pageNumbers" arg="bottom-center" icon="arrow-down" text="Bottom, centre" />
                 <vk-ribbon-item cmd="pageNumbers" arg="bottom-right" icon="arrow-down" text="Bottom, right" />

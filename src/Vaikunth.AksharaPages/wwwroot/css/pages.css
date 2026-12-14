@@ -597,3 +597,15 @@ html[data-theme=dark] .pg-thandle { background: #1E2040; color: #C9CCF2; border-
 html[data-theme=dark] .pg-tmenu { background: rgba(26, 28, 52, .97); border-color: rgba(255, 255, 255, .1); }
 html[data-theme=dark] .pg-tmenu hr { border-top-color: rgba(255, 255, 255, .08); }
 html[data-theme=dark] .pg-tmenu .pg-tdanger, html[data-theme=dark] .pg-tmenu .pg-tdanger i { color: #FF8A8F; }
+/* header/footer edit bar with Remove */
+.pg-hf-bar { position: absolute; right: 18px; z-index: 6; display: none; align-items: center; gap: 6px; padding: 4px 5px 4px 10px; border-radius: 12px; font: 600 11.5px/1 "Inter", sans-serif; color: #3B3F5C;
+    background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--app) 25%, transparent); box-shadow: 0 8px 20px -10px rgba(20, 22, 60, .45); user-select: none; }
+.pg-hf-bar span { color: var(--app); display: inline-flex; gap: 5px; align-items: center; margin-right: 4px; }
+.pg-hf-bar button { border: 0; border-radius: 8px; padding: 6px 9px; font: inherit; cursor: pointer; background: color-mix(in srgb, var(--app) 9%, #fff); color: #23263F; display: inline-flex; gap: 5px; align-items: center; }
+.pg-hf-bar button:hover { background: var(--app); color: #fff; }
+.pg-hf-bar button[data-cmd="hfRemove"]:hover { background: #C0392B; }
+.pg-hf-edit-h .pg-hf-bar-header, .pg-hf-edit-f .pg-hf-bar-footer { display: inline-flex; }
+.vk-dark .pg-hf-bar { background: rgba(30, 33, 52, .92); color: #E6E8F5; border-color: rgba(255, 255, 255, .1); }
+.vk-dark .pg-hf-bar button { background: rgba(255, 255, 255, .07); color: #E6E8F5; }
+@media print { .pg-hf-bar { display: none !important; } }
+.vk-dark .pg-hf-bar span { color: color-mix(in srgb, var(--app) 35%, #fff); }

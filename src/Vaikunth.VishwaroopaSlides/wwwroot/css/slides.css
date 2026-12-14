@@ -1157,3 +1157,4 @@ body.sl-ro .sl-stage{pointer-events:none}
 .sl-new-tile:hover .sl-new-acts,.sl-new-tile:focus-within .sl-new-acts{opacity:1}
 .sl-new-acts .vk-btn{padding:6px 12px;font-size:12px}
 .vk-dark .sl-new-tile{background:rgba(30,32,48,.7);border-color:#34374f}
+.sl-cpal .sl-cp-acts { margin-left: -8px; margin-right: -8px; }

@@ -91,15 +91,28 @@ public sealed class EditorController : EditorControllerBase
 
     // ------------------------------------------------------------ large workbooks: tiles and work done on the server
 
+    /// <summary>The person and this browser session (a session cookie), so a password typed once opens the book only here.</summary>
+    private string Who(Guid user, bool make = false)
+    {
+        var t = Request.Cookies["vk_bigkey"];
+        if (string.IsNullOrEmpty(t) || t.Length != 32)
+        {
+            if (!make) return user.ToString("N") + ":-";
+            t = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+            Response.Cookies.Append("vk_bigkey", t, new CookieOptions { HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Strict, Path = "/workbook" });
+        }
+        return user.ToString("N") + ":" + t;
+    }
+
     private async Task<BigBook?> OpenBig(Guid id, bool useCache)
     {
         var user = User.UserId();
         if (useCache && Allowed.TryGetValue((user, id), out var a) && a.until > DateTime.UtcNow && a.tenant == User.TenantId())
-            return new BigBook(_files, a.tenant, id);
+            return new BigBook(_files, a.tenant, id).WithKeyOf(Who(user));
         var doc = await Documents.GetAsync(User.TenantId(), user, id);
         if (doc is null || doc.App != SuiteApp.Workbook || BigBook.StubOf(doc.Content) is null) return null;
         Allowed[(user, id)] = (DateTime.UtcNow.AddMinutes(1), User.TenantId());
-        return new BigBook(_files, User.TenantId(), id);
+        return new BigBook(_files, User.TenantId(), id).WithKeyOf(Who(user));
     }
 
     /// <summary>One tile (200 rows × 50 columns) as compressed JSON. r and c are tile numbers.</summary>
@@ -111,9 +124,11 @@ public sealed class EditorController : EditorControllerBase
         if (book is null) return NotFound();
         Response.Headers.CacheControl = "no-store";
         var path = book.TilePath(s, r, c);
+        if (book.Locked) return StatusCode(423);
         if (!System.IO.File.Exists(path)) return Content("{}", "application/json");
         Response.Headers.ContentEncoding = "gzip";
-        return PhysicalFile(path, "application/json");
+        if (!book.IsProtected) return PhysicalFile(path, "application/json");
+        return File(book.OpenPlain(path), "application/json");
     }
 
     public sealed class BigRequest
@@ -142,6 +157,8 @@ public sealed class EditorController : EditorControllerBase
         public string? NewName { get; set; }
         public string? What { get; set; }
         public List<SheetRef>? Sheets { get; set; }
+        public string? Password { get; set; }
+        public string? Hint { get; set; }
     }
     public sealed class SheetRef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; }
 
@@ -151,6 +168,30 @@ public sealed class EditorController : EditorControllerBase
         if (q is null) return BadRequest();
         var book = await OpenBig(q.Id, useCache: false);
         if (book is null) return Json(new { ok = false, error = "This large workbook isn't there any more." });
+        // the password: asking, setting, typing and taking it off
+        switch (q.Op)
+        {
+            case "lockState": return Json(new { ok = true, protectedBook = book.IsProtected, locked = book.Locked, hint = book.ReadLock()?.Hint });
+            case "unlock":
+                if (string.IsNullOrEmpty(q.Password)) return Json(new { ok = false, error = "Type the password." });
+                return Json(await Task.Run(() => book.Unlock(Who(User.UserId(), true), q.Password), ct) ? new { ok = true } : new { ok = false, error = "That password isn't right." } as object);
+            case "protect":
+            case "unprotect":
+                if (string.IsNullOrEmpty(q.Password) || q.Password.Length < 4) return Json(new { ok = false, error = "Use a password of at least 4 characters." });
+                await book.Lock.WaitAsync(ct);
+                try
+                {
+                    if (q.Op == "protect")
+                    {
+                        if (book.IsProtected) return Json(new { ok = false, error = "This workbook already has a password." });
+                        await Task.Run(() => book.Protect(Who(User.UserId(), true), q.Password, q.Hint), ct);
+                        return Json(new { ok = true });
+                    }
+                    return Json(await Task.Run(() => book.Unprotect(Who(User.UserId(), true), q.Password), ct) ? new { ok = true } : new { ok = false, error = "That password isn't right." } as object);
+                }
+                finally { book.Lock.Release(); }
+        }
+        if (book.Locked) return Json(new { ok = false, locked = true, error = "This workbook has a password. Type it to open the cells." });
         var needsSheet = q.Op is not ("find" or "rename");
         if (needsSheet && !BigBook.ValidSheetId(q.S)) return Json(new { ok = false, error = "Unknown sheet." });
         var sheets = (q.Sheets ?? new()).Where(x => BigBook.ValidSheetId(x.Id)).Select(x => (x.Id, x.Name)).ToList();
@@ -158,10 +199,25 @@ public sealed class EditorController : EditorControllerBase
         int r1 = Math.Clamp(Math.Min(q.R1, q.R2), 1, 1048576), r2 = Math.Clamp(Math.Max(q.R1, q.R2), 1, 1048576);
 
         await book.Lock.WaitAsync(ct);
+        // work that changes many tiles is recorded, so it can be undone (the last BigBook.MaxSteps steps)
+        string? step = q.Op is "replace" or "clear" or "sort" or "shift" or "copySheet" or "deleteSheet" or "rename" ? book.BeginStep(q.Op) : null;
+        var done = false;
         try
         {
+            if (step is not null)
+            {
+                var res = await BigWork(book, q, sheets, c1, r1, c2, r2, ct);
+                done = true;
+                return res is null ? Json(new { ok = false, error = "Unknown request." }) : Json(Merge(res, step));
+            }
             switch (q.Op)
             {
+                case "undo":
+                case "redo":
+                {
+                    var ok = await Task.Run(() => book.Restore(q.Text ?? "", q.Op == "redo"), ct);
+                    return Json(ok ? new { ok = true } : new { ok = false, error = "That step is too old to take back: only the last " + BigBook.MaxSteps + " big changes are kept." } as object);
+                }
                 case "edit":
                 {
                     var map = new Dictionary<string, string?>();
@@ -196,7 +252,63 @@ public sealed class EditorController : EditorControllerBase
                 default: return Json(new { ok = false, error = "Unknown request." });
             }
         }
-        finally { book.Lock.Release(); }
+        finally
+        {
+            if (step is not null) { if (done) book.EndStep(); else book.CancelStep(); }
+            book.Lock.Release();
+        }
+    }
+
+    private static Dictionary<string, object?> Merge(object res, string step)
+    {
+        var d = JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(res, new JsonSerializerOptions(JsonSerializerDefaults.Web))) ?? new();
+        d["step"] = step;
+        return d;
+    }
+
+    /// <summary>The recorded kinds of work. Null for an unknown one.</summary>
+    private static async Task<object?> BigWork(BigBook book, BigRequest q, List<(string Id, string Name)> sheets, int c1, int r1, int c2, int r2, CancellationToken ct)
+    {
+        switch (q.Op)
+        {
+            case "replace":
+                if (string.IsNullOrEmpty(q.Text)) return new { ok = false, error = "Type what to find." };
+                return new { ok = true, n = await Task.Run(() => BigOps.Replace(book, q.S, q.Text, q.With ?? "", q.MatchCase), ct) };
+            case "clear": return new { ok = true, n = await Task.Run(() => BigOps.Clear(book, q.S, c1, r1, c2, r2, q.What ?? "all"), ct) };
+            case "sort": return new { ok = true, n = await Task.Run(() => BigOps.Sort(book, q.S, c1, r1, c2, r2, Math.Clamp(q.By, 0, 16383), q.Desc, q.Header), ct) };
+            case "shift":
+                if (q.Delta == 0 || !sheets.Any(x => x.Id == q.S)) return new { ok = false, error = "Nothing to move." };
+                await Task.Run(() => BigOps.Shift(book, sheets, q.S, q.Rows, q.Rows ? Math.Max(1, q.At) : Math.Max(0, q.At), q.Delta), ct);
+                return new { ok = true };
+            case "copySheet":
+                if (!BigBook.ValidSheetId(q.To)) return new { ok = false, error = "Unknown sheet." };
+                book.CopySheet(q.S, q.To!); return new { ok = true };
+            case "deleteSheet": book.DeleteSheet(q.S); return new { ok = true };
+            case "rename":
+                if (string.IsNullOrEmpty(q.OldName) || string.IsNullOrEmpty(q.NewName)) return new { ok = false };
+                await Task.Run(() => BigOps.RenameRefs(book, sheets.Select(x => x.Id), q.OldName, q.NewName), ct);
+                return new { ok = true };
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------ an ordinary workbook that grew too big: move its cells to tiles
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToBig(Guid id, CancellationToken ct)
+    {
+        var user = User.UserId(); var tenant = User.TenantId();
+        var doc = await Documents.GetAsync(tenant, user, id);
+        if (doc is null || doc.App != SuiteApp.Workbook) return Json(new { ok = false, error = "This workbook isn't there any more." });
+        if (BigBook.StubOf(doc.Content) is not null) return Json(new { ok = true, url = CurrentApp.EditorUrl(SuiteApp.Workbook, id) });
+        var book = new BigBook(_files, tenant, id);
+        string stub;
+        try { stub = await Task.Run(() => BigConvert.ToBig(doc.Content, book, id), ct); }
+        catch (BigConvertRefused ex) { return Json(new { ok = false, error = ex.Message }); }
+        var r = await Documents.SaveAsync(tenant, user, new DocumentSave { DocumentId = id, App = SuiteApp.Workbook, Title = doc.Title, Content = stub, ExtraBytes = book.Bytes() });
+        if (!r.Succeeded) { try { Directory.Delete(book.Dir, true); } catch { } return Json(new { ok = false, error = r.Error ?? "The workbook couldn't be saved." }); }
+        Allowed.TryRemove((user, id), out _);
+        return Json(new { ok = true, url = CurrentApp.EditorUrl(SuiteApp.Workbook, id) });
     }
 
     // ------------------------------------------------------------ downloading a large workbook as .xlsx
@@ -205,10 +317,12 @@ public sealed class EditorController : EditorControllerBase
     {
         var book = await OpenBig(id, useCache: false);
         if (book is null) return NotFound("This file isn't there any more.");
+        if (book.Locked) return StatusCode(423, "Type the workbook's password first.");
         using var doc = JsonDocument.Parse(content);
         var tmp = Path.Combine(Path.GetTempPath(), "vk-" + Guid.NewGuid().ToString("N") + ".xlsx");
         await book.Lock.WaitAsync(ct);
         try { var root = doc.RootElement.Clone(); await Task.Run(() => BigXlsxExport.Write(book, root, tmp, ct), ct); }
+        catch { try { System.IO.File.Delete(tmp); } catch { } throw; }   // a stopped or failed export leaves no half file behind
         finally { book.Lock.Release(); }
         var fs = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
         return File(fs, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", SafeTitle(title) + ".xlsx");

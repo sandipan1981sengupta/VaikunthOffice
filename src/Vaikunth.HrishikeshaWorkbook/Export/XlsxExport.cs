@@ -67,10 +67,10 @@ public static partial class XlsxExport
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         // charts, shapes and pictures go into the drawing parts with the Open XML SDK (ClosedXML has no charts)
-        if (sheets.Any(s => s.Xport is { } x && (x.Charts.Count > 0 || x.Shapes.Count > 0 || x.Pics.Count > 0)))
+        if (sheets.Any(s => s.Xport is { } x && (x.Charts.Count > 0 || x.Shapes.Count > 0 || x.Pics.Count > 0 || x.Slicers.Count > 0)))
         {
             try { XlsxDrawings.Add(ms, sheets, names); }
-            catch (Exception) { ms.SetLength(0); wb.SaveAs(ms); }   // never lose the download over a drawing: send it without them
+            catch (Exception ex) { Console.Error.WriteLine("xlsx drawings left out: " + ex); ms.SetLength(0); wb.SaveAs(ms); }   // never lose the download over a drawing: send it without them
         }
         return ms.ToArray();
     }
@@ -120,7 +120,7 @@ public static partial class XlsxExport
                 if (name.Length == 0 || !char.IsLetter(name[0])) name = "Table" + name;
                 for (var i = 2; !tableNames.Add(name); i++) name = (t.Name ?? "Table") + i;
                 var table = rng.CreateTable(name);
-                table.Theme = t.Style switch
+                table.Theme = TableTheme(t.Style) ?? t.Style switch
                 {
                     "blue" => XLTableTheme.TableStyleMedium2,
                     "gold" => XLTableTheme.TableStyleMedium5,
@@ -130,6 +130,16 @@ public static partial class XlsxExport
                     _ => XLTableTheme.TableStyleMedium7
                 };
                 table.ShowRowStripes = t.Banded;
+                // a slicer's picks become the table's filter, so the slicer in Excel shows the same buttons pressed
+                foreach (var sl in sheet.Xport?.Slicers ?? new())
+                {
+                    if (sl.Pivot != null || sl.Sel is not { Count: > 0 } || !string.Equals(sl.Table, t.Name, StringComparison.Ordinal)) continue;
+                    var field = table.Fields.FirstOrDefault(f => string.Equals(f.Name, sl.Field, StringComparison.OrdinalIgnoreCase));
+                    if (field is null) continue;
+                    var fc = table.AutoFilter.Column(field.Index + 1);
+                    foreach (var v in sl.Sel) fc.AddFilter(v);
+                    table.AutoFilter.Reapply();
+                }
                 tableRanges.Add(t.Range);
             }
             catch (Exception) { /* headings Excel can't use (empty or repeated): keep the cells as they are */ }
@@ -530,5 +540,20 @@ public static partial class XlsxExport
         if (string.IsNullOrWhiteSpace(css)) return null;
         try { return XLColor.FromHtml(css.Trim().Length == 4 && css.Trim()[0] == '#' ? "#" + string.Concat(css.Trim()[1..].Select(c => $"{c}{c}")) : css.Trim()); }
         catch (Exception) { return null; }
+    }
+
+    /// <summary>Our "t:kind:colour" table looks map to the built-in Excel look in the same spot of its gallery.</summary>
+    static XLTableTheme? TableTheme(string? style)
+    {
+        var m = Regex.Match(style ?? "", @"^t:([lmd])(\d):(\d)$");
+        if (!m.Success) return null;
+        int kind = m.Groups[2].Value[0] - '1', k = m.Groups[3].Value[0] - '0';
+        var name = m.Groups[1].Value switch
+        {
+            "l" => "TableStyleLight" + (kind * 7 + k + 1),
+            "m" => "TableStyleMedium" + (kind * 7 + k + 1),
+            _ => kind == 0 ? "TableStyleDark" + (k + 1) : "TableStyleDark" + (8 + Math.Min(3, k))
+        };
+        try { return XLTableTheme.FromName(name); } catch { return null; }
     }
 }

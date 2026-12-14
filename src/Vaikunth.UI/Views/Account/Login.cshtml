@@ -2,6 +2,7 @@
 @{
     Layout = "_AuthLayout";
     ViewData["Title"] = "Sign in";
+    ViewData["CopyInCard"] = true;
 }
 <partial name="_AuthHero" />
 
@@ -61,11 +62,7 @@
             @{ var li = 0; }
             @foreach (var a in SuiteApps.All) { <span style="--i:@(li++)"><vk-app-icon app="@a.Key" size="30" /></span> }
         </div>
-        @if (Model.MockMode)
-        {
-            <p class="vk-mock-note"><i class="fa fa-flask"></i> Mock mode (no database): use any email with the password <b>vaikunth123</b>.
-            Super admin: <b>superadmin@vaikunth.local</b>.</p>
-        }
+        <p class="vk-card-copy">© @DateTime.Now.Year @SuiteOptions.Maker. All rights reserved.</p>
     </form>
 </div>
 

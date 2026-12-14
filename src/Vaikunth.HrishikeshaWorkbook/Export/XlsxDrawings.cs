@@ -30,20 +30,22 @@ public static class XlsxDrawings
         {
             var wbPart = doc.WorkbookPart!;
             var bySheet = wbPart.Workbook.Sheets!.Elements<Sheet>().ToDictionary(s => s.Name!.Value!, s => s.Id!.Value!, StringComparer.Ordinal);
+            var bk = new XlsxExtras.SlicerBook();
             for (var si = 0; si < sheets.Count; si++)
             {
                 var x = sheets[si].Xport;
-                if (x is null || (x.Charts.Count == 0 && x.Shapes.Count == 0 && x.Pics.Count == 0)) continue;
+                if (x is null || (x.Charts.Count == 0 && x.Shapes.Count == 0 && x.Pics.Count == 0 && x.Slicers.Count == 0)) continue;
                 if (!bySheet.TryGetValue(names[si], out var rid)) continue;
                 var wsPart = (WorksheetPart)wbPart.GetPartById(rid);
-                AddToSheet(wsPart, sheets[si], x, names);
+                AddToSheet(doc, wsPart, sheets[si], x, names, bk);
             }
+            XlsxExtras.BookSlicers(wbPart, bk);
             doc.Save();
         }
         xlsx.Position = 0;
     }
 
-    private static void AddToSheet(WorksheetPart wsPart, SheetDto sheet, SheetXportDto x, List<string> names)
+    private static void AddToSheet(SpreadsheetDocument doc, WorksheetPart wsPart, SheetDto sheet, SheetXportDto x, List<string> names, XlsxExtras.SlicerBook bk)
     {
         var dp = wsPart.DrawingsPart;
         XDocument xd;
@@ -68,7 +70,22 @@ public static class XlsxDrawings
 
         // everything in the order it's stacked on screen (z), so the front-most object is last
         var items = new List<(double z, Func<XElement> make)>();
-        foreach (var ch in x.Charts)
+        foreach (var ch in x.Charts.Where(c => XlsxExtras.ChartExKinds.Contains(c.Type)))
+        {
+            var c = ch;
+            items.Add((c.Z, () => Anchor(grid, c.X, c.Y, c.W, c.H, XlsxExtras.ChartExFrame(dp, c, names, nextId++, () => nextId++))));
+        }
+        var slicerRids = new List<string>();
+        foreach (var sl in x.Slicers)
+        {
+            var s0 = sl;
+            var el = XlsxExtras.Slicer(doc, wsPart, dp, s0, bk, nextId++, () => nextId++, slicerRids);
+            if (el is not null) { var a = Anchor(grid, s0.X, s0.Y, s0.W, s0.H, el); items.Add((s0.Z, () => a)); }
+            // no table or PivotTable to hang it on: keep the picture
+            else x.Pics.Add(new XportPictureDto { X = s0.X, Y = s0.Y, W = s0.W, H = s0.H, Z = s0.Z, Src = s0.Png ?? "", Name = "Slicer " + s0.Field });
+        }
+        XlsxExtras.SheetSlicers(wsPart, slicerRids);
+        foreach (var ch in x.Charts.Where(c => !XlsxExtras.ChartExKinds.Contains(c.Type)))
         {
             var c = ch;
             items.Add((c.Z, () =>
@@ -130,11 +147,11 @@ public static class XlsxDrawings
             new XElement(xdr + "clientData"));
     }
 
-    private static long Px(double px) => (long)Math.Round(Math.Max(0, px) * Emu);
-    private static string Esc(string s) => SecurityElement.Escape(s) ?? "";
-    private static string N(double d) => d.ToString("R", Inv);
+    internal static long Px(double px) => (long)Math.Round(Math.Max(0, px) * Emu);
+    internal static string Esc(string s) => SecurityElement.Escape(s) ?? "";
+    internal static string N(double d) => d.ToString("R", Inv);
 
-    private static string Hex(string? css, string fallback = "115C45")
+    internal static string Hex(string? css, string fallback = "115C45")
     {
         if (string.IsNullOrWhiteSpace(css)) return fallback;
         var c = css.Trim();
@@ -210,7 +227,7 @@ public static class XlsxDrawings
     }
 
     // ------------------------------------------------------------------ charts
-    private static string Ref(XportRefDto r, List<string> names)
+    internal static string Ref(XportRefDto r, List<string> names)
     {
         var sheet = r.Si >= 0 && r.Si < names.Count ? names[r.Si] : names[0];
         var abs = string.Join(":", r.Range.Trim().ToUpperInvariant().Split(':').Select(a => System.Text.RegularExpressions.Regex.Replace(a, @"^([A-Z]+)(\d+)$", "$$$1$$$2")));
