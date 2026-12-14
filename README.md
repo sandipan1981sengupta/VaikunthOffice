@@ -11,7 +11,7 @@ laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stor
 | `src/Vaikunth.AksharaPages` | **Akshara Pages** (Word) editor, at `/pages/editor`. Razor class library. |
 | `src/Vaikunth.HrishikeshaWorkbook` | **Hrishikesha Workbook** (Excel) editor, at `/workbook/editor`. Razor class library. |
 | `src/Vaikunth.VishwaroopaSlides` | **Vishwaroopa Slides** (PowerPoint) editor, at `/slides/editor`. Razor class library. |
-| `src/Vaikunth.ShashvataReader` | **Shashvata Reader** (PDFs), at `/reader/editor`. Razor class library; pdf.js 3.11.174 in `wwwroot/lib/pdfjs`. |
+| `src/Vaikunth.ShashvataReader` | **Shashwat Reader** (PDFs), at `/reader/editor`. Razor class library; pdf.js 3.11.174 in `wwwroot/lib/pdfjs`. |
 | `src/Vaikunth.DhruvaPlanner` | **Dhruva Planner** (projects), at `/planner/editor`. Razor class library; Excel download via ClosedXML. |
 | `src/Vaikunth.VaijayantiDays` | **Vaijayanti Days** (calendar), at `/days`. Razor class library; lives in the workspace with the side rail. |
 | `src/Vaikunth.SudarshanaInbox` | **Sudarshana Inbox** (mail), at `/inbox`. Razor class library; lives in the workspace with the side rail. |
@@ -218,7 +218,7 @@ Under it: key figures (clients, users, storage, money received this month, still
   When an existing database is upgraded, its clients are billed from the 1st of next month, so nobody is blocked by surprise.
   Change "Billing starts" in Edit client to bill from an earlier month.
 
-## Shashvata Reader (PDFs)
+## Shashwat Reader (PDFs)
 - **Open PDF** (or drop a PDF on the page), up to 100 MB. It is saved on the server in `{client}/Reader/{file}.json`
   with the PDF inside (base64), so it counts toward the client's storage.
 - Pages drawn by pdf.js, with thumbnails, page number box, zoom (Fit width, Whole page, 50 to 200%), rotate and Night reading.

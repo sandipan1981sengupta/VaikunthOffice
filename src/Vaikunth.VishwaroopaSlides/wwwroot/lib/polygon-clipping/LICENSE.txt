@@ -1,0 +1,3 @@
+polygon-clipping 0.15.7 by Mike Fogel, MIT licence (https://github.com/mfogel/polygon-clipping).
+Bundles splaytree (MIT) and tslib (0BSD/Apache-2.0 notice kept in the file).
+Used by Vishwaroopa Slides for Merge Shapes; loaded only when needed.

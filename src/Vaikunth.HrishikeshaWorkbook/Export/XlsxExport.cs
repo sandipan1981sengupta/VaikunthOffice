@@ -9,7 +9,8 @@ namespace Vaikunth.HrishikeshaWorkbook.Export;
 /// Hrishikesha Workbook → Microsoft Excel (.xlsx). Every sheet with its values and live formulas, fonts, fills, borders,
 /// alignment, number formats, merged cells, column widths and row heights, hidden rows and columns, frozen panes,
 /// comments, links, tables, filters, highlight rules, allowed values, pictures, page setup and defined names.
-/// Charts are drawn by the browser and are not part of the Excel copy.
+/// With the browser's export details (sheet.Xport): native Excel charts linked to their cells, shapes and text boxes,
+/// PivotTables, custom margins, scale and page breaks, and pictures of objects Excel has no native form for.
 /// </summary>
 public static partial class XlsxExport
 {
@@ -20,8 +21,12 @@ public static partial class XlsxExport
     private static partial Regex RangeRx();
 
     /// <summary>Functions Excel stores with the _xlfn. prefix (newer than Excel 2007).</summary>
-    [GeneratedRegex(@"(?<![A-Za-z0-9_.])(CONCAT|TEXTJOIN|IFS|SWITCH|XLOOKUP|MAXIFS|MINIFS|IFNA)\(", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<![A-Za-z0-9_.])(CONCAT|TEXTJOIN|IFS|SWITCH|XLOOKUP|XMATCH|MAXIFS|MINIFS|IFNA|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|ISOMITTED|SEQUENCE|RANDARRAY|UNIQUE|SORTBY|TEXTBEFORE|TEXTAFTER|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|WRAPROWS|WRAPCOLS|TAKE|DROP|CHOOSEROWS|CHOOSECOLS|EXPAND|ARRAYTOTEXT|VALUETOTEXT|GROUPBY|PIVOTBY|PERCENTOF|TRIMRANGE|STDEV\.S|STDEV\.P|VAR\.S|VAR\.P|MODE\.SNGL|MODE\.MULT|NORM\.DIST|NORM\.INV|NORM\.S\.DIST|NORM\.S\.INV|T\.DIST|T\.DIST\.2T|T\.DIST\.RT|T\.INV|T\.INV\.2T|T\.TEST|F\.DIST|F\.DIST\.RT|F\.INV|F\.INV\.RT|F\.TEST|CHISQ\.DIST|CHISQ\.DIST\.RT|CHISQ\.INV|CHISQ\.INV\.RT|CHISQ\.TEST|BINOM\.DIST|BINOM\.INV|BINOM\.DIST\.RANGE|NEGBINOM\.DIST|HYPGEOM\.DIST|POISSON\.DIST|EXPON\.DIST|GAMMA\.DIST|GAMMA\.INV|GAMMA|GAMMALN\.PRECISE|BETA\.DIST|BETA\.INV|LOGNORM\.DIST|LOGNORM\.INV|WEIBULL\.DIST|PERCENTILE\.INC|PERCENTILE\.EXC|QUARTILE\.INC|QUARTILE\.EXC|RANK\.EQ|RANK\.AVG|CONFIDENCE\.NORM|CONFIDENCE\.T|COVARIANCE\.P|COVARIANCE\.S|Z\.TEST|PHI|GAUSS|CEILING\.MATH|CEILING\.PRECISE|FLOOR\.MATH|FLOOR\.PRECISE|ISO\.CEILING|ERF\.PRECISE|ERFC\.PRECISE|COT|COTH|CSC|CSCH|SEC|SECH|ACOT|ACOTH|ARABIC|BASE|DECIMAL|BITAND|BITOR|BITXOR|BITLSHIFT|BITRSHIFT|COMBINA|PERMUTATIONA|DAYS|ISOWEEKNUM|ISFORMULA|FORMULATEXT|SHEET|SHEETS|NUMBERVALUE|UNICHAR|UNICODE|ENCODEURL|XOR|IFNA|AGGREGATE|DBCS|PDURATION|RRI|STOCKHISTORY|IMCOSH|IMSINH|IMTAN|IMCOT|IMCSC|IMCSCH|IMSEC|IMSECH)\(", RegexOptions.IgnoreCase)]
     private static partial Regex NewFunctions();
+
+    /// <summary>Excel 365 functions that also carry the _xlws. prefix.</summary>
+    [GeneratedRegex(@"(?<![A-Za-z0-9_.])(FILTER|SORT)\(", RegexOptions.IgnoreCase)]
+    private static partial Regex WsFunctions();
 
     [GeneratedRegex(@"^(\d{4})-(\d{1,2})-(\d{1,2})$")]
     private static partial Regex IsoDate();
@@ -35,14 +40,19 @@ public static partial class XlsxExport
         wb.Properties.Title = title;
         wb.Properties.Author = "Vaikunth Desk · Hrishikesha Workbook";
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sheets = book.Sheets.Count == 0 ? [new SheetDto()] : book.Sheets;
+        var names = new List<string>();
 
-        foreach (var sheet in book.Sheets.Count == 0 ? [new SheetDto()] : book.Sheets)
+        foreach (var sheet in sheets)
         {
             var ws = wb.Worksheets.Add(SheetName(sheet.Name, used));
+            names.Add(ws.Name);
             ws.Style.Font.FontName = "Calibri";
             ws.Style.Font.FontSize = 11;
             WriteSheet(ws, sheet);
         }
+        for (var i = 0; i < sheets.Count; i++)
+            foreach (var pv in sheets[i].Xport?.Pivots ?? new()) AddPivot(wb, wb.Worksheet(names[i]), names, pv);
 
         foreach (var (name, refersTo) in book.Names ?? new())
         {
@@ -56,13 +66,20 @@ public static partial class XlsxExport
 
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
+        // charts, shapes and pictures go into the drawing parts with the Open XML SDK (ClosedXML has no charts)
+        if (sheets.Any(s => s.Xport is { } x && (x.Charts.Count > 0 || x.Shapes.Count > 0 || x.Pics.Count > 0)))
+        {
+            try { XlsxDrawings.Add(ms, sheets, names); }
+            catch (Exception) { ms.SetLength(0); wb.SaveAs(ms); }   // never lose the download over a drawing: send it without them
+        }
         return ms.ToArray();
     }
 
     private static void WriteSheet(IXLWorksheet ws, SheetDto sheet)
     {
         // sizes (pixels → Excel units: width ≈ px / 7, height in points = px × 0.75)
-        ws.Columns(1, Math.Clamp(Math.Max(sheet.Cols, 26), 1, 16384)).Width = 13.7;
+        ws.ColumnWidth = 13;          // the grid's 96 px columns
+        ws.RowHeight = 18;            // and 24 px rows, so objects sit over the same cells as on screen
         foreach (var (k, px) in sheet.ColW ?? new())
             if (int.TryParse(k, out var c) && c >= 0 && c < 16384 && px > 0) ws.Column(c + 1).Width = Math.Round(Math.Max(1, (px - 5) / 7.0), 2);
         foreach (var (k, px) in sheet.RowH ?? new())
@@ -133,13 +150,30 @@ public static partial class XlsxExport
 
         var p = sheet.Page ?? new SheetPageDto();
         ws.PageSetup.PageOrientation = p.Orientation == "landscape" ? XLPageOrientation.Landscape : XLPageOrientation.Portrait;
-        ws.PageSetup.PaperSize = p.Size switch
+        var paper = sheet.Xport?.Paper ?? p.Size;
+        ws.PageSetup.PaperSize = paper switch
         {
-            "A3" => XLPaperSize.A3Paper, "A5" => XLPaperSize.A5Paper, "Letter" => XLPaperSize.LetterPaper, "Legal" => XLPaperSize.LegalPaper, _ => XLPaperSize.A4Paper
+            "A3" => XLPaperSize.A3Paper, "A5" => XLPaperSize.A5Paper, "A6" => (XLPaperSize)70, "Letter" => XLPaperSize.LetterPaper, "Legal" => XLPaperSize.LegalPaper,
+            "Tabloid" => XLPaperSize.TabloidPaper, "Executive" => XLPaperSize.ExecutivePaper, "Statement" => XLPaperSize.StatementPaper, "Folio" => XLPaperSize.FolioPaper,
+            "B4 (JIS)" => XLPaperSize.B4Paper, "B5 (JIS)" => XLPaperSize.B5Paper, "Envelope DL" => XLPaperSize.DlEnvelope, "Envelope C5" => XLPaperSize.C5Envelope,
+            "Envelope #10" => XLPaperSize.No10Envelope, "Index card" => (XLPaperSize)70,
+            _ => XLPaperSize.A4Paper
         };
-        var (tb, lr) = p.Margins switch { "narrow" => (1.3, 1.3), "wide" => (2.5, 2.5), _ => (1.9, 1.8) };
-        ws.PageSetup.Margins.Top = ws.PageSetup.Margins.Bottom = tb / 2.54;
-        ws.PageSetup.Margins.Left = ws.PageSetup.Margins.Right = lr / 2.54;
+        if (sheet.Xport?.Margins is { } mg)
+        {
+            double M(string k, double d) => mg.TryGetValue(k, out var v) && v >= 0 && v < 30 ? v / 2.54 : d / 2.54;
+            ws.PageSetup.Margins.Top = M("t", 1.91); ws.PageSetup.Margins.Bottom = M("b", 1.91);
+            ws.PageSetup.Margins.Left = M("l", 1.78); ws.PageSetup.Margins.Right = M("r", 1.78);
+            ws.PageSetup.Margins.Header = M("h", .76); ws.PageSetup.Margins.Footer = M("f", .76);
+        }
+        else
+        {
+            var (tb, lr) = p.Margins switch { "narrow" => (1.3, 1.3), "wide" => (2.5, 2.5), _ => (1.9, 1.8) };
+            ws.PageSetup.Margins.Top = ws.PageSetup.Margins.Bottom = tb / 2.54;
+            ws.PageSetup.Margins.Left = ws.PageSetup.Margins.Right = lr / 2.54;
+        }
+        if (sheet.Xport?.Scale is int sc && sc is >= 10 and <= 400 && sc != 100 && p.Fit is not ("width" or "page")) ws.PageSetup.Scale = sc;
+        foreach (var br in sheet.Xport?.Breaks ?? new()) if (br > 1 && br <= 1048576) ws.PageSetup.AddHorizontalPageBreak(br - 1);
         if (IsRange(p.PrintArea)) ws.PageSetup.PrintAreas.Add(p.PrintArea);
         ws.PageSetup.ShowGridlines = p.PrintGridlines;
         ws.PageSetup.ShowRowAndColumnHeadings = p.PrintHeadings;
@@ -159,7 +193,7 @@ public static partial class XlsxExport
         {
             var f = input[1..];
             if (f.TrimStart().StartsWith("SPARKLINE(", StringComparison.OrdinalIgnoreCase)) { }    // a browser-only chart: the cell stays empty
-            else x.FormulaA1 = NewFunctions().Replace(f, m => "_xlfn." + m.Groups[1].Value.ToUpperInvariant() + "(");
+            else x.FormulaA1 = ExcelFormula(f);
         }
         else if (fmt == "text" || input.StartsWith('\'')) x.Value = input.StartsWith('\'') ? input[1..] : input;
         else if (input.Length > 0)
@@ -223,6 +257,58 @@ public static partial class XlsxExport
             }
             catch (Exception) { }
         }
+    }
+
+    /// <summary>Our formula text → what Excel stores: _xlfn. before newer functions, _xlfn._xlws. before FILTER and SORT,
+    /// and _xlpm. before the parameter names of LAMBDA and LET.</summary>
+    public static string ExcelFormula(string f)
+    {
+        var names = ParamNames(f);
+        if (names.Count > 0)
+        {
+            var sb = new System.Text.StringBuilder();
+            var inStr = false;
+            for (var i = 0; i < f.Length;)
+            {
+                var ch = f[i];
+                if (ch == '"') { inStr = !inStr; sb.Append(ch); i++; continue; }
+                if (!inStr && (char.IsLetter(ch) || ch == '_') && (i == 0 || !(char.IsLetterOrDigit(f[i - 1]) || f[i - 1] is '_' or '.' or '!' or '$' or '\'')))
+                {
+                    var j = i; while (j < f.Length && (char.IsLetterOrDigit(f[j]) || f[j] is '_' or '.')) j++;
+                    var w = f[i..j];
+                    var after = j < f.Length ? f[j] : ' ';
+                    if (names.Contains(w) && after != '!') { sb.Append("_xlpm.").Append(w); i = j; continue; }
+                    sb.Append(w); i = j; continue;
+                }
+                sb.Append(ch); i++;
+            }
+            f = sb.ToString();
+        }
+        f = WsFunctions().Replace(f, m => "_xlfn._xlws." + m.Groups[1].Value.ToUpperInvariant() + "(");
+        return NewFunctions().Replace(f, m => "_xlfn." + m.Groups[1].Value.ToUpperInvariant() + "(");
+    }
+
+    /// <summary>The names a formula's LAMBDA and LET calls bring in (every LAMBDA argument but the last, every odd LET argument).</summary>
+    private static HashSet<string> ParamNames(string f)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in Regex.Matches(f, @"(?<![A-Za-z0-9_.])(LAMBDA|LET)\(", RegexOptions.IgnoreCase))
+        {
+            var args = new List<string>(); var depth = 0; var inStr = false; var start = m.Index + m.Length;
+            for (var i = start; i < f.Length; i++)
+            {
+                var ch = f[i];
+                if (ch == '"') inStr = !inStr;
+                if (inStr) continue;
+                if (ch is '(' or '{') depth++;
+                else if (ch is ')' or '}') { if (depth == 0) { args.Add(f[start..i].Trim()); break; } depth--; }
+                else if (ch == ',' && depth == 0) { args.Add(f[start..i].Trim()); start = i + 1; }
+            }
+            var isLet = m.Groups[1].Value.Equals("LET", StringComparison.OrdinalIgnoreCase);
+            for (var k = 0; k < args.Count - 1; k++)
+                if ((!isLet || k % 2 == 0) && Regex.IsMatch(args[k], @"^[A-Za-z_][A-Za-z0-9_.]*$") && !Address().IsMatch(args[k].ToUpperInvariant())) set.Add(args[k]);
+        }
+        return set;
     }
 
     private static bool TryDate(Match m, int y, int mo, int d, out DateTime date)
@@ -289,15 +375,86 @@ public static partial class XlsxExport
                 "blank" => cf.WhenIsBlank(),
                 "top" => cf.WhenIsTop(Math.Max(1, (int)v1), XLTopBottomType.Items),
                 "bottom" => cf.WhenIsBottom(Math.Max(1, (int)v1), XLTopBottomType.Items),
+                "above" => cf.WhenIsTrue(AvgTest(rule.Range, ">")),
+                "below" => cf.WhenIsTrue(AvgTest(rule.Range, "<")),
+                "notblank" => cf.WhenNotBlank(),
+                "begins" => cf.WhenStartsWith(rule.Value ?? ""),
+                "ends" => cf.WhenEndsWith(rule.Value ?? ""),
+                "ne" => cf.WhenNotEquals(v1),
+                "ge" => cf.WhenEqualOrGreaterThan(v1),
+                "le" => cf.WhenEqualOrLessThan(v1),
+                "unique" => cf.WhenIsUnique(),
                 _ => null
             };
-            if (rule.Kind == "bars") { cf.DataBar(XLColor.FromHtml("#63BE7B")).LowestValue().HighestValue(); return; }
+            if (rule.Kind is "bars" or "bars2") { cf.DataBar(Color(rule.Style) ?? XLColor.FromHtml("#63BE7B")).LowestValue().HighestValue(); return; }
             if (rule.Kind == "scale") { cf.ColorScale().LowestValue(XLColor.FromHtml("#F8696B")).Midpoint(XLCFContentType.Percentile, 50, XLColor.FromHtml("#FFEB84")).HighestValue(XLColor.FromHtml("#63BE7B")); return; }
+            if (rule.Kind == "scale2")
+            {
+                var parts = (rule.Style ?? "").Split(':', ',', ' ').Where(x => x.StartsWith('#')).ToList();
+                var lo = parts.Count > 0 ? Color(parts[0]) : null; var hi = parts.Count > 1 ? Color(parts[^1]) : null;
+                cf.ColorScale().LowestValue(lo ?? XLColor.FromHtml("#FFFFFF")).HighestValue(hi ?? XLColor.FromHtml("#63BE7B")); return;
+            }
+            if (rule.Kind == "icons")
+            {
+                var set = (rule.Style ?? "") switch
+                {
+                    var x when x.Contains("arrow") => XLIconSetStyle.ThreeArrows,
+                    var x when x.Contains("flag") => XLIconSetStyle.ThreeFlags,
+                    var x when x.Contains("sign") => XLIconSetStyle.ThreeSigns,
+                    var x when x.Contains("symbol") || x.Contains("check") => XLIconSetStyle.ThreeSymbols,
+                    _ => XLIconSetStyle.ThreeTrafficLights1
+                };
+                cf.IconSet(set).AddValue(XLCFIconSetOperator.EqualOrGreaterThan, 0, XLCFContentType.Percent).AddValue(XLCFIconSetOperator.EqualOrGreaterThan, 33, XLCFContentType.Percent).AddValue(XLCFIconSetOperator.EqualOrGreaterThan, 67, XLCFContentType.Percent);
+                return;
+            }
             if (style is null) return;
             if (rule.Style == "bold") style.Font.Bold = true;
             else { style.Fill.BackgroundColor = XLColor.FromHtml(bg); style.Font.FontColor = XLColor.FromHtml(fg); }
         }
         catch (Exception) { /* a rule Excel can't express is left out */ }
+    }
+
+    /// <summary>An Excel PivotTable over the same source. Its cells stay as worked out here, and Excel refreshes them on open.</summary>
+    private static void AddPivot(XLWorkbook wb, IXLWorksheet ws, List<string> names, XportPivotDto pv)
+    {
+        if (pv.SrcSi < 0 || pv.SrcSi >= names.Count || !IsRange(pv.SrcRange) || !Address().IsMatch((pv.At ?? "").ToUpperInvariant())) return;
+        if (pv.Vals.Any(v => v.Agg is not ("sum" or "count" or "avg" or "max" or "min"))) return;
+        try
+        {
+            var src = wb.Worksheet(names[pv.SrcSi]).Range(pv.SrcRange);
+            var heads = src.FirstRow().Cells().Select(c => c.GetString()).ToList();
+            if (heads.Any(string.IsNullOrWhiteSpace) || heads.Distinct(StringComparer.OrdinalIgnoreCase).Count() != heads.Count) return;   // Excel needs a heading on every column
+            var fields = pv.Rows.Concat(pv.Cols).Concat(pv.Filters).Concat(pv.Vals.Select(v => v.F));
+            if (fields.Any(f => !heads.Contains(f))) return;
+            // the pivot starts where our layout starts; Excel draws its own when it refreshes
+            if (IsRange(pv.Out)) ws.Range(pv.Out).Clear(XLClearOptions.Contents);
+            var name = Regex.Replace(pv.Name ?? "PivotTable", @"[^A-Za-z0-9_ ]", "").Trim();
+            if (name.Length == 0) name = "PivotTable";
+            for (var i = 2; ws.Workbook.Worksheets.Any(w => w.PivotTables.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))); i++) name = (pv.Name ?? "PivotTable") + i;
+            var pt = ws.PivotTables.Add(name, ws.Cell(pv.At.ToUpperInvariant()), src);
+            foreach (var r in pv.Rows) pt.RowLabels.Add(r);
+            foreach (var c in pv.Cols) pt.ColumnLabels.Add(c);
+            foreach (var f in pv.Filters) pt.ReportFilters.Add(f);
+            foreach (var v in pv.Vals)
+            {
+                var (sum, label) = v.Agg switch
+                {
+                    "count" => (XLPivotSummary.Count, "Count of "), "avg" => (XLPivotSummary.Average, "Average of "),
+                    "max" => (XLPivotSummary.Maximum, "Max of "), "min" => (XLPivotSummary.Minimum, "Min of "), _ => (XLPivotSummary.Sum, "Sum of ")
+                };
+                pt.Values.Add(v.F, label + v.F).SetSummaryFormula(sum);
+            }
+            pt.ShowGrandTotalsRows = pv.Grand; pt.ShowGrandTotalsColumns = pv.Grand;
+            pt.PivotCache.RefreshDataOnOpen = true;
+        }
+        catch (Exception) { /* the worked-out cells stay, as before */ }
+    }
+
+    private static string AvgTest(string range, string op)
+    {
+        var parts = range.Trim().ToUpperInvariant().Split(':');
+        var abs = string.Join(":", parts.Select(a => Regex.Replace(a, @"^([A-Z]+)(\d+)$", "$$$1$$$2")));
+        return parts[0] + op + "AVERAGE(" + abs + ")";
     }
 
     private static void AddValidation(IXLWorksheet ws, SheetValidationDto v)

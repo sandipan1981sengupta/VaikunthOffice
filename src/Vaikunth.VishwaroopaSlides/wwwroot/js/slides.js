@@ -38,6 +38,8 @@
         ion: { name: "Ion", bg: "linear-gradient(160deg,#0B1F4D 0%,#173A8A 100%)", hex: "122C6B", text: "#EAF0FF", title: "#FFFFFF", font: "Montserrat", dark: true, v: [["#4FC3F7", "#FFD166"], ["#FF7A59", "#4FC3F7"], ["#9BF6C5", "#4FC3F7"], ["#F28AB0", "#FFD166"]] },
         berry: { name: "Berry", bg: "linear-gradient(150deg,#FFFFFF 0%,#FFFFFF 62%,#F7E1EA 100%)", hex: "FFFFFF", text: "#331A26", title: "#7D1D4A", font: "Inter", hfont: "DM Serif Display", v: [["#B0306E", "#5B2A86"], ["#7D1D4A", "#E8B04B"], ["#1F56B8", "#B0306E"], ["#2E9E5B", "#B0306E"]] }
     };
+    // more themes from slides-themes.js (loaded first)
+    if (window.SL_MORE_THEMES) Object.keys(window.SL_MORE_THEMES).forEach(function (k) { if (!SL.THEMES[k]) SL.THEMES[k] = window.SL_MORE_THEMES[k]; });
     SL.LAYOUTS = [
         ["title", "Title slide"], ["content", "Title and content"], ["section", "Section header"], ["two", "Two columns"],
         ["compare", "Comparison"], ["titleOnly", "Title only"], ["picture", "Picture with caption"], ["blank", "Blank"]
@@ -227,6 +229,9 @@
     // ------------------------------------------------------------ the deck
     var data = {};
     try { data = JSON.parse(document.getElementById("docData").textContent || "{}"); } catch (e) { }
+    // a password-protected file arrives encrypted: slides-info.js asks for the password and fills the deck in later
+    SL.lockedData = null;
+    if (data && data.enc) { SL.lockedData = data; data = {}; }
     var seq = 0;
     SL.uid = function () { return "b" + Date.now().toString(36) + (seq++).toString(36); };
     function norm1(s) {
@@ -248,6 +253,8 @@
         footer: data.footer || { slideNumber: false, date: false, text: "", notOnTitle: true }, loop: !!data.loop, design: data.design || {},
         slides: (data.slides || []).map(norm1), versions: data.versions || []
     };
+    // keep every other part of the file too (masters, properties, macros, protection marks…)
+    Object.keys(data).forEach(function (k) { if (!(k in deck)) deck[k] = data[k]; });
     if (!deck.slides.length) deck.slides.push(SL.makeSlide("title"));
     SL.norm1 = norm1;
     SL.W = function () { return deck.size === "4:3" ? 720 : 960; };
@@ -262,6 +269,7 @@
     // ------------------------------------------------------------ drawing a slide
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     SL.esc = esc;
+    SL.kinds = SL.kinds || {}; SL.boxHooks = SL.boxHooks || [];
     SL.palette = function () { var a = SL.acc(); return [a[0], a[1], "#3F45B5", "#14A3A0", "#B0306E", "#2E9E5B", "#E08A2E", "#5B2A86"]; };
     function fillCss(f) {
         if (!f) return "var(--acc)";
@@ -281,7 +289,7 @@
             (s.background ? "background:" + s.background + ";background-size:cover;background-position:center;" : "") + (SL.slideVarsExtra ? SL.slideVarsExtra(s) : "");
     }
     function shapeSvg(b, uidp) {
-        var s = SL.SHAPES[b.shape] || SL.SHAPES.rect, lw = b.lineW || (s.line ? 3 : 0), line = b.line && b.line !== "none" ? b.line : (s.line ? "var(--acc)" : "none");
+        var s = b.d ? { d: b.d, e: true } : (SL.SHAPES[b.shape] || SL.SHAPES.rect), lw = b.lineW || (s.line ? 3 : 0), line = b.line && b.line !== "none" ? b.line : (s.line ? "var(--acc)" : "none");
         if (s.line) {
             return "<svg class='sl-svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='" + (s.arrow2 ? 3 : 0) + "' y1='50' x2='" + (s.arrow ? 97 : 100) + "' y2='50' style='stroke:" + esc(line) + ";stroke-width:" + lw + "px;" + SL.dashCss(b, lw) + "' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>" +
                 (s.arrow ? "<i class='sl-arrowhead' style='--lc:" + esc(line) + ";--lw:" + lw + "px'></i>" : "") +
@@ -312,7 +320,7 @@
         var ph = b.role && SL.PH[b.role] && mode === "edit" ? " data-ph='" + esc(SL.PH[b.role]) + "'" : "";
         var uidp = (mode === "thumb" ? "t" : mode === "show" ? "s" : "e") + (s ? s.id : "") + b.id;
         if (b.kind === "shape") {
-            var sh = SL.SHAPES[b.shape] || SL.SHAPES.rect;
+            var sh = b.d ? { d: b.d } : (SL.SHAPES[b.shape] || SL.SHAPES.rect);
             if (!sh.d && !sh.line) {
                 var lw = b.line && b.line !== "none" ? (b.lineW || 2) : 0;
                 inner += "<div class='sl-shp " + b.shape + "' style='background:" + esc(fillCss(b.fill)) + ";" + (lw ? "border:" + lw + "px " + (b.dash ? (b.dash === "sysDot" ? "dotted" : "dashed") : "solid") + " " + esc(b.line) + ";" : "") + "'></div>";
@@ -335,6 +343,8 @@
             inner += mode === "show" ? "<div class='sl-audio'><i class='fa fa-volume-up'></i><audio src='" + esc(b.src) + "' controls></audio></div>" : "<div class='sl-audio'><i class='fa fa-volume-up'></i><small>" + esc(b.alt || "Sound") + "</small></div>";
         } else if (b.kind === "smart") {
             inner += SL.smartHtml ? SL.smartHtml(b, mode, s) : "";
+        } else if (SL.kinds && SL.kinds[b.kind]) {
+            inner += SL.kinds[b.kind](b, mode, s, uidp);
         } else {
             // text and table
             var bg = b.fill && b.fill !== "none" ? "background:" + esc(fillCss(b.fill)) + ";" : "", bd = b.line && b.line !== "none" ? "box-shadow:inset 0 0 0 " + (b.lineW || 2) + "px " + esc(b.line) + ";" : "";
@@ -343,11 +353,13 @@
         }
         if (b.link && mode !== "thumb") inner += "<span class='sl-linkmark' title='" + esc(b.link) + "'><i class='fa fa-link'></i></span>";
         if (b.fx && SL.fxBox) { var fxo = SL.fxBox(b); cls += fxo.cls; st += fxo.st; }
+        if (SL.boxHooks) for (var hk = 0; hk < SL.boxHooks.length; hk++) { var ho = { cls: cls, st: st, inner: inner }; SL.boxHooks[hk](b, mode, ho, uidp, s); cls = ho.cls; st = ho.st; inner = ho.inner; }
         return "<div class='" + cls + "' data-i='" + i + "' data-id='" + b.id + "' style='" + st + "'>" + inner + "</div>";
     };
 
     /** A whole slide as HTML. */
     SL.slideHtml = function (s, mode, no) {
+        if (window.SL_ENSURE_THEME) window.SL_ENSURE_THEME(deck.theme);
         var W = SL.W(), html = "<div class='sl-slide th-" + deck.theme + " layout-" + s.layout + (s.background ? " custom-bg" : "") + (SL.slideClassExtra ? SL.slideClassExtra(s) : "") + "' style='" + slideVars(s) + "width:" + W + "px;height:" + H + "px'>";
         html += "<div class='sl-deco'></div>";
         s.boxes.forEach(function (b, i) { html += SL.boxHtml(b, i, mode, s); });
@@ -502,15 +514,16 @@
 
     // ------------------------------------------------------------ undo, saving
     var undo = [], redo = [];
-    function state() { return JSON.stringify({ theme: deck.theme, variant: deck.variant, design: deck.design, size: deck.size, footer: deck.footer, loop: deck.loop, slides: deck.slides }); }
+    function state() { return JSON.stringify({ theme: deck.theme, variant: deck.variant, design: deck.design, size: deck.size, footer: deck.footer, loop: deck.loop, master: deck.master, slides: deck.slides }); }
     function restore(json) {
         var o = JSON.parse(json);
-        deck.theme = o.theme; deck.variant = o.variant; deck.design = o.design || {}; deck.size = o.size; deck.footer = o.footer; deck.loop = o.loop; deck.slides = o.slides;
+        deck.theme = o.theme; deck.variant = o.variant; deck.design = o.design || {}; deck.size = o.size; deck.footer = o.footer; deck.loop = o.loop; deck.master = o.master; deck.slides = o.slides;
         SL.cur = Math.min(SL.cur, deck.slides.length - 1); SL.sel = [];
     }
     /** Call before a change: keeps the deck as it was for Undo. */
     SL.mark = function (snap) { undo.push(snap || state()); if (undo.length > 80) undo.shift(); redo = []; };
     SL.state = state;
+    SL.clearHistory = function () { undo = []; redo = []; };
     SL.undo = function () { SL.stopEdit(true); if (!undo.length) { VK.toast("Nothing to undo."); return; } redo.push(state()); restore(undo.pop()); SL.draw(); SL.changed(); if (SL.onSelect) SL.onSelect(); };
     SL.redo = function () { SL.stopEdit(true); if (!redo.length) return; undo.push(state()); restore(redo.pop()); SL.draw(); SL.changed(); if (SL.onSelect) SL.onSelect(); };
     var lastSnap = 0;
@@ -735,7 +748,15 @@
         if (d.moved) { SL.mark(d.snap); SL.commit(); }
     });
     stage.addEventListener("dblclick", function (e) {
-        var el = e.target.closest(".sl-box"); if (!el) return;
+        var el = e.target.closest(".sl-box");
+        // double-click on an empty part of the slide: a text box appears there, ready to type in
+        if (!el) {
+            var sl = e.target.closest(".sl-slide"); if (!sl || SL.showing && SL.showing()) return;
+            var r = sl.getBoundingClientRect(); if (!r.width) return;
+            var x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+            SL.mark(); var nb = { kind: "text", x: Math.max(0, Math.min(70, x - 15)), y: Math.max(0, Math.min(90, y - 5)), w: 30, h: 10, fontSize: 24, html: "" };
+            SL.slide().boxes.push(nb); SL.commit(); SL.startEdit(SL.slide().boxes.length - 1); return;
+        }
         var i = +el.getAttribute("data-i"), b = SL.slide().boxes[i];
         if (b.kind === "chart") { SL.select([i]); VK.handlers.chartEdit(); return; }
         if (b.kind === "image") { SL.select([i]); VK.handlers.addImage("fill"); return; }
@@ -963,7 +984,7 @@
     };
 })();
 
-/* Save as PDF in Shashvata Reader: one PDF page for each slide that isn't hidden. */
+/* Save as PDF in Shashwat Reader: one PDF page for each slide that isn't hidden. */
 (function () {
     "use strict";
     var SL = window.SL; if (!SL || !window.VK) return;

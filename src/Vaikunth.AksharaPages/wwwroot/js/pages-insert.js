@@ -50,10 +50,21 @@
         });
         changed();
     });
+    // removed through the editor's own delete, so Ctrl+Z brings the table back
+    function removeTable(t) {
+        try {
+            page.focus({ preventScroll: true });
+            var r = document.createRange(); r.selectNode(t); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+            document.execCommand("delete");
+        } catch (x) { }
+        if (t.isConnected) t.remove();
+        changed();
+    }
+    PG.removeTable = removeTable;
     VK.on("tableDelete", function (what) {
         var c = needCell(); if (!c) return;
         var table = c.closest("table");
-        if (what === "table") table.remove();
+        if (what === "table") { removeTable(table); return; }
         else if (what === "row") { var tr = c.parentElement; if (table.rows.length > 1) tr.remove(); else table.remove(); }
         else { var idx = c.cellIndex; Array.prototype.forEach.call(table.rows, function (row) { if (row.cells[idx]) row.cells[idx].remove(); }); if (!table.rows[0].cells.length) table.remove(); }
         changed();
@@ -366,6 +377,106 @@
             if (isTable) { el.closest("table").insertAdjacentHTML("afterend", html); changed(); } else PG.insertHTML(html);
         });
     });
+
+
+    // ------------------------------------------------------------ table handle and right-click menu (find the table tools easily)
+    var handle = document.createElement("button"), sizer = document.createElement("div"), menu = document.createElement("div"), menuTable = null, hoverTable = null, hideT = null;
+    handle.type = "button"; handle.className = "pg-thandle vk-no-pdf"; handle.title = "Select the table (then press Delete), or right-click for table options"; handle.innerHTML = "<i class='fa fa-arrows'></i>"; handle.hidden = true;
+    sizer.className = "pg-tsizer vk-no-pdf"; sizer.title = "Drag to resize the table"; sizer.hidden = true;
+    menu.className = "pg-tmenu vk-no-pdf"; menu.hidden = true;
+    document.body.appendChild(handle); document.body.appendChild(sizer); document.body.appendChild(menu);
+    function mi(cmd, arg, icon, text, danger) { return "<button type='button' class='vk-rmi" + (danger ? " pg-tdanger" : "") + "' data-tcmd='" + cmd + "' data-arg='" + (arg || "") + "'><i class='fa fa-" + icon + " fa-fw'></i><span>" + text + "</span></button>"; }
+    menu.innerHTML = "<div class='pg-tmenu-head'>Table</div>" +
+        mi("tableRow", "above", "arrow-up", "Insert a row above") + mi("tableRow", "below", "arrow-down", "Insert a row below") +
+        mi("tableCol", "left", "arrow-left", "Insert a column left") + mi("tableCol", "right", "arrow-right", "Insert a column right") + "<hr />" +
+        mi("pgMergeRight", "", "compress", "Merge with the cell to the right") + mi("pgSplitCell", "", "expand", "Split the cell") + "<hr />" +
+        mi("tableDelete", "row", "minus-square-o", "Delete the row") + mi("tableDelete", "col", "minus-square-o", "Delete the column") +
+        mi("tableDelete", "table", "trash-o", "Delete the table", true);
+    function placeCaret(td) { try { var r = document.createRange(); r.selectNodeContents(td); r.collapse(true); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); PG.setSaved(r); } catch (x) { } }
+    function selectTable(t) { try { var r = document.createRange(); r.selectNode(t); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); PG.setSaved(r); } catch (x) { } }
+    function showMenu(x, y, td) {
+        if (td) placeCaret(td);
+        menu.hidden = false;
+        menu.style.left = Math.max(6, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + "px";
+        menu.style.top = Math.max(6, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
+    }
+    function hideMenu() { menu.hidden = true; }
+    function caretTable() {
+        try { var s = window.getSelection(); if (!s.rangeCount || !page.contains(s.anchorNode)) return null; var el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement; var t = el && (el.closest("table") || (el.tagName === "TABLE" ? el : null)); return t && page.contains(t) ? t : null; } catch (x) { return null; }
+    }
+    // like Word: a small move square outside the top-left corner and a resize square at the bottom-right,
+    // shown while the pointer is over the table or the cursor is in it
+    function placeHandle() {
+        var t = hoverTable || caretTable() || (menu.hidden ? null : menuTable);
+        if (!t || !t.isConnected) { handle.hidden = sizer.hidden = true; menuTable = null; return; }
+        menuTable = t; var r = t.getBoundingClientRect();
+        handle.hidden = sizer.hidden = false;
+        handle.style.left = (r.left - 19) + "px"; handle.style.top = (r.top - 19) + "px";
+        sizer.style.left = (r.right + 2) + "px"; sizer.style.top = (r.bottom + 2) + "px";
+    }
+    document.addEventListener("selectionchange", placeHandle);
+    page.addEventListener("mousemove", function (e) { var t = e.target.closest && e.target.closest("table"); if (t && page.contains(t)) { clearTimeout(hideT); if (hoverTable !== t) { hoverTable = t; placeHandle(); } } });
+    page.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest("table"); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; clearTimeout(hideT); hideT = setTimeout(function () { hoverTable = null; placeHandle(); }, 900); });
+    [handle, sizer].forEach(function (el) { el.addEventListener("mouseenter", function () { clearTimeout(hideT); }); el.addEventListener("mouseleave", function () { hideT = setTimeout(function () { hoverTable = null; placeHandle(); }, 900); }); });
+    window.addEventListener("scroll", function () { if (!handle.hidden) placeHandle(); hideMenu(); }, true);
+    window.addEventListener("resize", placeHandle);
+    handle.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    handle.addEventListener("click", function () {   // select the whole table, like Word; then Delete or Backspace removes it
+        if (!menuTable) return; var t = menuTable;
+        page.focus({ preventScroll: true }); selectTable(t); menuTable = t;
+        var r = handle.getBoundingClientRect(); showMenu(r.left, r.bottom + 4, null); menuTable = t;
+    });
+    handle.addEventListener("contextmenu", function (e) { e.preventDefault(); handle.click(); });
+    // drag the bottom-right square to make the table wider or narrower and its rows taller or shorter
+    sizer.addEventListener("mousedown", function (e) {
+        if (!menuTable) return; e.preventDefault();
+        var t = menuTable, r0 = t.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, z = (VK.zoom || 100) / 100, rows = [].slice.call(t.rows), h0 = rows.map(function (tr) { return tr.getBoundingClientRect().height; });
+        var maxW = (t.parentElement ? t.parentElement.getBoundingClientRect().width : r0.width) / z;
+        function mv(ev) {
+            var w = Math.max(80, Math.min(maxW, (r0.width + ev.clientX - x0) / z)); t.style.width = Math.round(w) + "px";
+            var k = Math.max(.4, (r0.height + ev.clientY - y0) / r0.height); rows.forEach(function (tr, i) { tr.style.height = Math.round(h0[i] / z * k) + "px"; });
+            placeHandle();
+        }
+        function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); changed(); }
+        document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+    });
+    page.addEventListener("contextmenu", function (e) {
+        var td = e.target.closest && e.target.closest("td,th"); if (!td || !page.contains(td)) return;
+        var s = window.getSelection(); if (s && !s.isCollapsed && td.contains(s.anchorNode)) return;   // selected words: keep the browser menu (spelling, copy)
+        e.preventDefault(); menuTable = td.closest("table"); showMenu(e.clientX, e.clientY, td);
+    });
+    menu.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    menu.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-tcmd]"); if (!b) return;
+        hideMenu();
+        var cmd = b.getAttribute("data-tcmd"), arg = b.getAttribute("data-arg"), t = menuTable;
+        if (t && t.isConnected) {
+            if (cmd === "tableDelete" && arg === "table") { removeTable(t); hoverTable = null; setTimeout(placeHandle, 0); return; }
+            var c = cell(); if (!c || !t.contains(c)) placeCaret(t.querySelector("td,th"));   // whole table selected: work from its first cell
+        }
+        var f = VK.handlers[cmd]; if (f) f(arg);
+        setTimeout(placeHandle, 0);
+    });
+    document.addEventListener("mousedown", function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== handle && !handle.contains(e.target)) { hideMenu(); setTimeout(placeHandle, 0); } });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") hideMenu();
+        // Delete or Backspace with a whole table selected removes the table, like Word
+        if ((e.key === "Delete" || e.key === "Backspace") && !e.defaultPrevented) {
+            var s = window.getSelection(); if (!s.rangeCount || s.isCollapsed) return;
+            var r = s.getRangeAt(0); if (!page.contains(r.commonAncestorContainer)) return;
+            var whole = [].filter.call(page.querySelectorAll("table"), function (t) { var tr = document.createRange(); tr.selectNode(t); return r.compareBoundaryPoints(Range.START_TO_START, tr) <= 0 && r.compareBoundaryPoints(Range.END_TO_END, tr) >= 0; });
+            if (!whole.length) {   // all the cells of one table selected from inside it
+                var t0 = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest("table");
+                var t1 = (r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentElement).closest("table");
+                if (t0 && t0 === t1 && page.contains(t0)) { var all = t0.querySelectorAll("td,th"); if (all.length > 1 && r.intersectsNode(all[0]) && r.intersectsNode(all[all.length - 1]) && s.toString().replace(/\s/g, "") === t0.innerText.replace(/\s/g, "")) whole = [t0]; }
+            }
+            if (!whole.length) return;
+            e.preventDefault();
+            whole.forEach(function (t) { removeTable(t); });
+            handle.hidden = sizer.hidden = true; hoverTable = null;
+        }
+    }, true);
+    VK.on("tableSelect", function () { var c = needCell(); if (!c) return; var t = c.closest("table"), r = document.createRange(); r.selectNode(t); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); });
 
     // keep numbers, contents and the navigation pane fresh after edits
     var prev = PG.afterChange;

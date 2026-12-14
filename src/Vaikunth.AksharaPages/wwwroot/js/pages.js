@@ -21,6 +21,9 @@
         comments: Array.isArray(data.comments) ? data.comments : [], sources: Array.isArray(data.sources) ? data.sources : [],
         citeStyle: data.citeStyle || "apa", versions: Array.isArray(data.versions) ? data.versions : []
     };
+    // keys added by newer modules (theme, design, mail merge, protection…) are kept as they are
+    Object.keys(data).forEach(function (k) { if (!(k in doc) && !/^(html|Html|header|footer|enc|hint)$/.test(k)) doc[k] = data[k]; });
+    PG.rawData = data;
 
     /** Pasted or stored HTML without anything that can run (scripts, frames, on… handlers, javascript: links) or Word clutter. */
     PG.clean = function (html) {
@@ -70,7 +73,7 @@
     PG.changed = function () {
         clearTimeout(stampTimer);
         stampTimer = setTimeout(function () { counts(); PG.snapshot(false); if (PG.afterChange) PG.afterChange(); }, 400);
-        VK.changed(content);
+        VK.changed(function () { return PG.content(); });
     };
     var changed = PG.changed;
 
@@ -92,9 +95,12 @@
     PG.range = function () {
         var s = window.getSelection();
         if (s.rangeCount && inDoc(s.anchorNode)) return s.getRangeAt(0);
-        if (saved && inDoc(saved.startContainer)) { PG.restore(); return saved; }
-        page.focus({ preventScroll: true });
+        // someone is typing in a box (a window, the Find bar): read the last place in the document, but don't move the caret there
+        var ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+        if (saved && inDoc(saved.startContainer)) { if (!typing) PG.restore(); return saved; }
         var r = document.createRange(); r.selectNodeContents(page); r.collapse(false);
+        if (typing) return r;
+        page.focus({ preventScroll: true });
         var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
         return r;
     };
@@ -186,7 +192,7 @@
         PG.set("promptText", value || "");
         askFn = fn;
         d.showModal();
-        setTimeout(function () { inp.focus(); inp.select(); }, 60);
+        setTimeout(function () { var s0 = window.getSelection(); if (s0) s0.removeAllRanges(); inp.focus(); inp.select(); }, 60);
     };
     VK.on("promptOk", function () { var v = PG.val("promptText"); PG.close("promptDialog"); var f = askFn; askFn = null; if (f) { PG.restore(); f(v); } });
     document.getElementById("promptText").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); VK.handlers.promptOk(); } });
@@ -483,7 +489,7 @@
 
     // ---------------------------------------------------------------- Layout
     var MARGINS = PG.MARGINS = { normal: [2.54, 2.54, 2.54, 2.54], narrow: [1.27, 1.27, 1.27, 1.27], moderate: [2.54, 1.91, 2.54, 1.91], wide: [2.54, 5.08, 2.54, 5.08], none: [0.64, 0.64, 0.64, 0.64] };
-    var PAPER = { A4: [21, 29.7], Letter: [21.59, 27.94], Legal: [21.59, 35.56], A5: [14.8, 21], A3: [29.7, 42] };
+    var PAPER = { A4: [21, 29.7], Letter: [21.59, 27.94], Legal: [21.59, 35.56], A5: [14.8, 21], A3: [29.7, 42], DL: [11, 22], B5: [17.6, 25], Executive: [18.42, 26.67] };
     PG.paper = function () { var p = PAPER[doc.pageSize] || PAPER.A4; return doc.orientation === "landscape" ? [p[1], p[0]] : p; };
     PG.pageHeightPx = function () { return PG.paper()[1] * CM; };
     function layout() {
@@ -645,7 +651,7 @@
     VK.on("fileMenu", function () { PG.keep(); document.getElementById("bsTitle").textContent = PG.val("docTitle") || "Untitled"; bs("home"); PG.dialog("pgFileDialog"); });
     VK.on("fileSave", function () {
         PG.snapshot(true);
-        var p = VK.save(content());
+        var p = VK.save(PG.content());
         if (p) p.then(function (res) {
             if (res && res.ok) { PG.close("pgFileDialog"); VK.toast("Saved on the server at " + res.savedAt + ".", "success"); }
             else VK.toast((res && res.error) || "Not saved. Check your connection and try again.", "error");
@@ -654,7 +660,7 @@
     function token() { var t = document.querySelector('input[name="__RequestVerificationToken"]'); return t ? t.value : ""; }
     VK.on("makeCopy", function () {
         var title = "Copy of " + (PG.val("docTitle") || "Untitled");
-        var o = JSON.parse(content()); o.versions = [];
+        var o = JSON.parse(PG.content()); o.versions = [];
         fetch("/pages/editor/save", { method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": token() }, body: JSON.stringify({ documentId: null, title: title, content: JSON.stringify(o) }) })
             .then(function (r) { return r.json(); })
             .then(function (res) {
@@ -783,7 +789,9 @@
 
     // ---------------------------------------------------------------- status bar, page edges
     function counts() {
-        var text = page.innerText || "";
+        // block by block from textContent: innerText would lay out the whole document again on every key
+        var parts = []; page.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,pre,figcaption,div").forEach(function (b) { if (!b.querySelector("p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,pre,div")) parts.push(b.textContent); });
+        var text = parts.length ? parts.join(" ") : (page.textContent || "");
         var words = (text.match(/\S+/g) || []).length;
         document.getElementById("wordCount").textContent = words + (words === 1 ? " word" : " words");
         document.getElementById("charCount").textContent = text.replace(/\s/g, "").length + " characters";
@@ -844,7 +852,7 @@
 
     // ---------------------------------------------------------------- keys
     page.addEventListener("input", changed);
-    document.getElementById("docTitle").addEventListener("change", function () { VK.save(content()); });
+    document.getElementById("docTitle").addEventListener("change", function () { VK.save(PG.content()); });
     document.addEventListener("keydown", function (e) {
         var k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
         if (!c || document.querySelector("dialog[open]")) return;

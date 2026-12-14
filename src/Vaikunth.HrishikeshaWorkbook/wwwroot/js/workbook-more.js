@@ -24,12 +24,13 @@
     // ------------------------------------------------------------ charts
     var PAL = ["#115C45", "#E8B04B", "#1F56B8", "#C24A1C", "#5B2A86", "#14A3A0", "#B0306E", "#7A7E99"];
     function chartData(ch, si) {
+        if (String(ch.range || "").indexOf(",") > 0) return areasData(ch, si);
         var g = E.parseRange(ch.range); if (!g) return null;
         var v = function (c, r) { return E.value(si, E.addr(c, r)); };
         var headRow = false, labelCol = false;
         for (var c = g.c1 + (g.c2 > g.c1 ? 1 : 0); c <= g.c2; c++) if (typeof v(c, g.r1) === "string" && v(c, g.r1) !== "") headRow = true;
         if (g.c2 > g.c1) for (var r = g.r1 + (headRow ? 1 : 0); r <= g.r2; r++) if (typeof v(g.c1, r) === "string" || (sh().cells[E.addr(g.c1, r)] || {}).format === "date") labelCol = true;
-        if (ch.type === "scatter") labelCol = g.c2 > g.c1;
+        if (/^scatter/.test(ch.type)) labelCol = g.c2 > g.c1;
         var r0 = g.r1 + (headRow ? 1 : 0), labels = [], series = [];
         for (r = r0; r <= g.r2; r++) labels.push(labelCol ? WB.show(v(g.c1, r), sh().cells[E.addr(g.c1, r)]) : String(r - r0 + 1));
         for (c = g.c1 + (labelCol ? 1 : 0); c <= g.c2; c++) {
@@ -117,7 +118,23 @@
         var x = 0, parts = items.slice(0, 8).map(function (it) { var w = 18 + Math.min(18, it.name.length) * 6.4 + 14, g = "<g transform='translate(" + x + ",0)'><rect width='10' height='10' rx='2' y='-9' fill='" + it.col + "'/><text x='15' y='0'>" + esc(it.name.slice(0, 18)) + "</text></g>"; x += w; return g; });
         return "<g transform='translate(" + Math.max(6, (W - x) / 2) + "," + (H - 7) + ")' class='wb-leg'>" + parts.join("") + "</g>";
     }
-    WB.svgChart = svgChart;
+    /** A chart over separate areas, like A5:A17,C5:C17: the first area gives the labels, the others the series. */
+    function areasData(ch, si) {
+        var areas = String(ch.range).split(",").map(function (x) { return E.parseRange(x.trim()); });
+        if (areas.some(function (g) { return !g; })) return null;
+        var v = function (c, r) { return E.value(si, E.addr(c, r)); }, a0 = areas[0], labels = [], series = [];
+        if (a0.r1 === a0.r2 && a0.c2 > a0.c1) {
+            for (var c = a0.c1 + 1; c <= a0.c2; c++) labels.push(WB.show(v(c, a0.r1), sh().cells[E.addr(c, a0.r1)]));
+            areas.slice(1).forEach(function (g) { for (var r = g.r1; r <= g.r2; r++) { var vals = []; for (var c2 = a0.c1 + 1; c2 <= a0.c2; c2++) { var x = v(c2, r); vals.push(typeof x === "number" ? x : null); } series.push({ name: String(v(g.c1, r)), values: vals }); } });
+            return { labels: labels, series: series, xs: null };
+        }
+        var head = typeof v(areas[1].c1, a0.r1) === "string", r0 = a0.r1 + (head ? 1 : 0);
+        for (var r = r0; r <= a0.r2; r++) labels.push(WB.show(v(a0.c1, r), sh().cells[E.addr(a0.c1, r)]));
+        areas.slice(1).forEach(function (g) { for (var c3 = g.c1; c3 <= g.c2; c3++) { var vals = []; for (var r2 = r0; r2 <= a0.r2; r2++) { var x = v(c3, r2); vals.push(typeof x === "number" ? x : null); } series.push({ name: head ? String(v(c3, a0.r1)) : "Series " + (series.length + 1), values: vals }); } });
+        return { labels: labels, series: series, xs: null };
+    }
+    WB.svgChart = svgChart; WB.chartData = chartData; WB.niceScale = nice; WB.shortNum = short; WB.chartLegend = legend; WB.CHART_PAL = PAL;
+    WB.objHooks = WB.objHooks || [];
     var TYPES = { column: "bar-chart", bar: "align-left", line: "line-chart", area: "area-chart", pie: "pie-chart", doughnut: "circle-o-notch", scatter: "braille" };
     function drawObjects() {
         var s = sh(), selId = layer.getAttribute("data-sel");
@@ -126,14 +143,18 @@
                 "<header class='wb-obj-drag'><b title='Double-click to rename'>" + esc(ch.title || "Chart") + "</b><span class='wb-obj-tools'>" +
                 Object.keys(TYPES).map(function (t) { return "<button type='button' data-ctype='" + t + "' class='" + (ch.type === t ? "on" : "") + "' title='" + t + "'><i class='fa fa-" + TYPES[t] + "'></i></button>"; }).join("") +
                 "<button type='button' data-clegend title='Legend'><i class='fa fa-list'></i></button><button type='button' data-cdel title='Delete chart'><i class='fa fa-trash-o'></i></button></span></header>" +
-                "<div class='wb-chart-body'>" + svgChart(ch, WB.si, ch.w - 16, ch.h - 46) + "</div><i class='wb-obj-rs'></i></div>";
+                "<div class='wb-chart-body'>" + WB.svgChart(ch, WB.si, ch.w - 16, ch.h - 46) + "</div><i class='wb-obj-rs'></i></div>";
         }).join("") + s.images.map(function (im) {
             return "<div class='wb-obj wb-img" + (im.id === selId ? " sel" : "") + "' data-obj='" + im.id + "' style='left:" + im.x + "px;top:" + im.y + "px;width:" + im.w + "px;height:" + im.h + "px'><img src='" + esc(im.src) + "' alt='' draggable='false' class='wb-obj-drag' /><button type='button' class='wb-img-del' data-cdel title='Delete picture'><i class='fa fa-times'></i></button><i class='wb-obj-rs'></i></div>";
-        }).join("") + "<div id='pbLines'></div>";
+        }).join("") + WB.objHooks.map(function (fn) { return fn(s, selId) || ""; }).join("") + "<div id='pbLines'></div>";
+        // layer order and hidden objects (Page Layout › Arrange and the Selection pane)
+        WB.objLists.forEach(function (k) { (s[k] || []).forEach(function (o) { if (o.z == null && !o.hide) return; var el = layer.querySelector("[data-obj='" + o.id + "']"); if (!el) return; if (o.z != null) el.style.zIndex = 5 + o.z; if (o.hide) el.style.display = "none"; }); });
         pageBreaks();
     }
     WB.drawObjects = drawObjects;
-    function objById(id) { var s = sh(); return s.charts.filter(function (c) { return c.id === id; })[0] || s.images.filter(function (c) { return c.id === id; })[0]; }
+    WB.objLists = WB.objLists || ["charts", "images"];
+    function objById(id) { var s = sh(), o = null; WB.objLists.forEach(function (k) { if (!o && s[k]) o = s[k].filter(function (c) { return c.id === id; })[0]; }); return o; }
+    WB.objById = objById;
     on("chart", function (type) {
         var g = WB.selOrRegion();
         if (g.c1 === g.c2 && g.r1 === g.r2) { VK.toast("Select the data first: a column of labels and one or more columns of numbers.", "info"); return; }
@@ -158,7 +179,8 @@
         var o = objById(b.closest("[data-obj]").getAttribute("data-obj"));
         WB.ask("Chart title", "Title", o.title, function (v) { if (!WB.mark()) return; o.title = v; WB.commit(); });
     });
-    function delObj(id) { if (!WB.mark()) return; var s = sh(); s.charts = s.charts.filter(function (c) { return c.id !== id; }); s.images = s.images.filter(function (c) { return c.id !== id; }); layer.removeAttribute("data-sel"); WB.commit(); }
+    WB.delObj = function (id) { delObj(id); };
+    function delObj(id) { if (!WB.mark()) return; var s = sh(); WB.objLists.forEach(function (k) { if (s[k]) s[k] = s[k].filter(function (c) { return c.id !== id; }); }); layer.removeAttribute("data-sel"); WB.commit(); }
     layer.addEventListener("mousedown", function (e) {
         var box = e.target.closest("[data-obj]"); if (!box || e.target.closest("button")) return;
         var id = box.getAttribute("data-obj"), o = objById(id); if (!o) return;
@@ -179,7 +201,7 @@
     gridEl.addEventListener("mousedown", function () { if (layer.getAttribute("data-sel")) { layer.removeAttribute("data-sel"); layer.querySelectorAll(".wb-obj.sel").forEach(function (el) { el.classList.remove("sel"); }); } });
     WB.objectKey = function (e) {
         var id = layer.getAttribute("data-sel"); if (!id) return false;
-        if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); delObj(id); return true; }
+        if (e.key === "Delete" || e.key === "Backspace") { if (WB.objKeyHook && WB.objKeyHook(e, id)) return true; e.preventDefault(); delObj(id); return true; }
         if (e.key === "Escape") { layer.removeAttribute("data-sel"); drawObjects(); return true; }
         return false;
     };
@@ -440,7 +462,9 @@
 
     // ------------------------------------------------------------ printing and page layout
     var PAPER = { A4: [21, 29.7], A3: [29.7, 42], A5: [14.8, 21], Letter: [21.59, 27.94], Legal: [21.59, 35.56] }, MARG = { normal: [1.9, 1.8], narrow: [1.3, 1.3], wide: [2.5, 2.5] }, CM = 37.8;
-    function printable() { var p = sh().page, sz = PAPER[p.size] || PAPER.A4, m = MARG[p.margins] || MARG.normal, w = sz[0], h = sz[1]; if (p.orientation === "landscape") { w = sz[1]; h = sz[0]; } return { w: (w - m[1] * 2) * CM, h: (h - m[0] * 2) * CM, pw: w, ph: h, m: m }; }
+    function margOf(p) { var v = p.margins; if (v && typeof v === "object") return v; if (v === "last" && p.lastCustom) return p.lastCustom; var M = (WB.MARGINS && WB.MARGINS[v]) || null; if (M) return M; var o = MARG[v] || MARG.normal; return { t: o[0], b: o[0], l: o[1], r: o[1] }; }
+    function printable() { var p = sh().page, sz = (WB.PAPERS && WB.PAPERS[p.size]) || PAPER[p.size] || PAPER.A4, m = margOf(p), w = sz[0], h = sz[1]; if (p.orientation === "landscape") { w = sz[1]; h = sz[0]; } var k = p.fit === "none" || !p.fit ? 100 / (p.scale || 100) : 1; return { w: (w - m.l - m.r) * CM * k, h: (h - m.t - m.b) * CM * k, pw: w, ph: h, m: m }; }
+    WB.printable = printable;
     function tableHtml(g, o) {
         var s = sh(), ms = WB.merges(), covered = {}, span = {};
         ms.forEach(function (m) { span[E.addr(m.c1, m.r1)] = m; for (var r = m.r1; r <= m.r2; r++) for (var c = m.c1; c <= m.c2; c++) if (r !== m.r1 || c !== m.c1) covered[E.addr(c, r)] = 1; });
@@ -449,7 +473,8 @@
         h += "</colgroup>";
         var ctx = WB.lookCtx();
         var rowHtml = function (r) {
-            var x = "<tr" + (s.rowH[r] ? " style='height:" + s.rowH[r] + "px'" : "") + ">" + (o.heads ? "<th>" + r + "</th>" : "");
+            var brk = s.page && s.page.breaks && s.page.breaks.indexOf(r) >= 0;
+            var x = "<tr" + (s.rowH[r] || brk ? " style='" + (s.rowH[r] ? "height:" + s.rowH[r] + "px;" : "") + (brk ? "break-before:page;page-break-before:always" : "") + "'" : "") + ">" + (o.heads ? "<th>" + r + "</th>" : "");
             for (var c2 = g.c1; c2 <= g.c2; c2++) {
                 var a = E.addr(c2, r); if (covered[a] || WB.colHidden(c2)) continue;
                 var m = span[a], lk = WB.look(a, ctx, !!m), st = WB.lookStyle(lk);
@@ -476,9 +501,10 @@
         var tw = tbl.scrollWidth, th = tbl.scrollHeight;
         if (p.fit === "width" && tw > pr.w) scale = pr.w / tw;
         if (p.fit === "page") scale = Math.min(1, pr.w / tw, pr.h / th);
+        if ((!p.fit || p.fit === "none") && p.scale && p.scale !== 100) scale = p.scale / 100;
         area.querySelector(".wb-pscale").style.zoom = scale;
         var st = document.getElementById("wbPageStyle") || document.head.appendChild(Object.assign(document.createElement("style"), { id: "wbPageStyle" }));
-        st.textContent = "@page { size: " + pr.pw + "cm " + pr.ph + "cm; margin: " + pr.m[0] + "cm " + pr.m[1] + "cm; }";
+        st.textContent = "@page { size: " + pr.pw + "cm " + pr.ph + "cm; margin: " + pr.m.t + "cm " + pr.m.r + "cm " + pr.m.b + "cm " + pr.m.l + "cm; }";
         setTimeout(function () { window.print(); }, 200);
     });
     window.addEventListener("afterprint", function () { document.body.classList.remove("wb-printing"); document.getElementById("printArea").innerHTML = ""; });
@@ -487,6 +513,16 @@
     on("pageOrient", function (v) { page("orientation", v); VK.toast("Pages print " + v + "."); });
     on("pageSize", function (v) { page("size", v); VK.toast("Paper size: " + v + "."); });
     on("pageFit", function (v) { page("fit", v); });
+    on("pageScale", function (v) { if (!WB.mark()) return; sh().page.scale = +v; sh().page.fit = "none"; WB.changed(); WB.toggles(); pageBreaks(); VK.toast("Prints at " + v + "%."); });
+    on("pageBreak", function (how) {
+        var p = sh().page, list = (p.breaks || []).slice(), r = WB.range().r1;
+        if (how === "reset") { if (!list.length) { VK.toast("There are no page breaks you added.", "info"); return; } list = []; }
+        else if (how === "remove") { if (list.indexOf(r) < 0) { VK.toast("Pick a cell in the row just below the break to remove it.", "info"); return; } list.splice(list.indexOf(r), 1); }
+        else { if (r <= 1) { VK.toast("Pick a cell below row 1: the new page starts at that row.", "info"); return; } if (list.indexOf(r) < 0) list.push(r); list.sort(function (a, b) { return a - b; }); }
+        if (!WB.mark()) return; p.breaks = list; WB.changed();
+        if (!showBreaks) { showBreaks = true; WB.toggles(); }
+        pageBreaks(); VK.toast(how === "insert" ? "A new printed page starts at row " + r + "." : how === "remove" ? "Page break removed." : "All page breaks you added are gone.", "success");
+    });
     on("repeatHeader", function () { page("repeatHeader", !sh().page.repeatHeader); });
     on("printGrid", function () { page("printGridlines", !sh().page.printGridlines); });
     on("printHead", function () { page("printHeadings", !sh().page.printHeadings); });
@@ -499,10 +535,13 @@
         var pr = printable(), u = (sh().page.printArea && E.parseRange(sh().page.printArea)) || WB.used(), x = 0, y = 0, h = "";
         var left = WB.boxOf({ c1: u.c1, r1: u.r1, c2: u.c1, r2: u.r1 }); if (!left) return;
         for (var c = u.c1; c <= u.c2 + 1; c++) { var w = WB.colWidth(c); if (x + w > pr.w && x > 0) { var b = WB.boxOf({ c1: c, r1: 1, c2: c, r2: 1 }); if (b) h += "<i class='wb-pb v' style='left:" + b.x + "px'></i>"; x = 0; } x += w; }
-        for (var r = u.r1; r <= u.r2 + 1; r++) { if (WB.rowHidden(r)) continue; var rh = WB.rowHeight(r); if (y + rh > pr.h && y > 0) { h += "<i class='wb-pb h' style='top:" + WB.rowTop(r) + "px'></i>"; y = 0; } y += rh; }
+        var man = sh().page.breaks || [];
+        man.forEach(function (r0) { h += "<i class='wb-pb h man' style='top:" + WB.rowTop(r0) + "px'></i>"; });
+        for (var r = u.r1; r <= u.r2 + 1; r++) { if (WB.rowHidden(r)) continue; var rh = WB.rowHeight(r); if (man.indexOf(r) >= 0) { y = rh; continue; } if (y + rh > pr.h && y > 0) { h += "<i class='wb-pb h' style='top:" + WB.rowTop(r) + "px'></i>"; y = 0; } y += rh; }
         var end = WB.boxOf(u); if (end) h += "<i class='wb-pb area' style='left:" + end.x + "px;top:" + end.y + "px;width:" + end.w + "px;height:" + end.h + "px'></i>";
         box.innerHTML = h;
     }
+    WB.pageBreaks = pageBreaks;
     on("viewMode", function (m) { showBreaks = m === "pages"; pageBreaks(); WB.toggles(); if (showBreaks) VK.toast("Dashed lines show where printed pages end (" + sh().page.size + ", " + sh().page.orientation + ")."); });
 
     // ------------------------------------------------------------ View tab
@@ -560,7 +599,7 @@
     document.fonts && document.fonts.ready && document.fonts.ready.then(function () { WB.build(); });
 })();
 
-/* Save as PDF in Shashvata Reader: every sheet with data, as a printed table on A4 landscape pages. */
+/* Save as PDF in Shashwat Reader: every sheet with data, as a printed table on A4 landscape pages. */
 (function () {
     "use strict";
     var WB = window.WB, E = window.WBE; if (!WB || !E || !window.VK) return;

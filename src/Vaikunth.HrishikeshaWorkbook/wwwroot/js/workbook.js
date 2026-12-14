@@ -23,11 +23,15 @@
             comments: s.comments || {}, tables: s.tables || [], charts: s.charts || [], images: s.images || [], rules: s.rules || [], validations: s.validations || [],
             filter: s.filter || null, filterOut: s.filterOut || {}, ink: s.ink || null,
             page: { orientation: page.orientation || "portrait", size: page.size || "A4", margins: page.margins || "normal", printArea: page.printArea || null,
-                    printGridlines: !!page.printGridlines, printHeadings: !!page.printHeadings, repeatHeader: !!page.repeatHeader, fit: page.fit || "none" }
+                    printGridlines: !!page.printGridlines, printHeadings: !!page.printHeadings, repeatHeader: !!page.repeatHeader, fit: page.fit || "none", scale: page.scale || 100, breaks: page.breaks || [], lastCustom: page.lastCustom || null }
         };
     }
+    // keys added by newer modules (pivots, shapes, slicers, scenarios, page extras...) are kept as they are
+    var norm0 = norm;
+    norm = function (s) { var o = norm0(s); if (s) Object.keys(s).forEach(function (k) { if (!(k in o)) o[k] = s[k]; }); if (s && s.page) Object.keys(s.page).forEach(function (k) { if (!(k in o.page)) o.page[k] = s.page[k]; }); return o; };
     WB.norm = norm;
-    var book = WB.book = { sheets: (data.sheets || []).map(norm), names: data.names || {}, versions: data.versions || [] };
+    var book = WB.book = { sheets: (data.sheets || []).map(norm), names: data.names || {}, versions: data.versions || [], meta: data.meta || {} };
+    WB.rawData = data;
     if (!book.sheets.length) book.sheets.push(norm({ name: "Sheet1" }));
     WB.si = 0;
     function sh() { return book.sheets[WB.si]; }
@@ -246,6 +250,8 @@
         return true;
     }
     WB.ensureWindow = ensureWindow;
+    /** The rows and columns drawn now ({ r0, r1, c0, c1 }), for the large-file mode. */
+    WB.drawnWindow = function () { return win; };
     /** Makes the sheet at least big enough to hold column c and row r (up to Excel's size). */
     WB.grow = function (c, r) {
         var s = sh(), nc = Math.min(MAXC, Math.max(s.cols, c + 1)), nr = Math.min(MAXR, Math.max(s.rows, r));
@@ -321,7 +327,10 @@
         var l = sp.spark; if (!l.length) return "";
         var W = 100, H = 20, mn = Math.min.apply(null, l.concat(sp.type === "bar" ? [0] : [])), mx = Math.max.apply(null, l), rng = mx - mn || 1;
         var svg = "<svg class='wb-spark' viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none'>";
-        if (sp.type === "bar") {
+        if (sp.type === "winloss") {
+            var ww = W / l.length;
+            l.forEach(function (v, i) { if (!v) return; svg += "<rect x='" + (i * ww + ww * .15) + "' y='" + (v > 0 ? 2 : H / 2 + 1) + "' width='" + ww * .7 + "' height='" + (H / 2 - 3) + "' fill='" + (v > 0 ? "#2E9E5B" : "#C8322A") + "'/>"; });
+        } else if (sp.type === "bar") {
             var bw = W / l.length;
             l.forEach(function (v, i) { var hh = Math.max(1, (v - mn) / rng * (H - 2)); svg += "<rect x='" + (i * bw + bw * .15) + "' y='" + (H - hh) + "' width='" + bw * .7 + "' height='" + hh + "' fill='" + (v === mx ? "#E8B04B" : "#2E9E5B") + "'/>"; });
         } else {
@@ -332,6 +341,14 @@
     }
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     WB.esc = esc;
+    /** Two cells side by side that both have a border on the edge they share draw it once (no double lines). */
+    function sharedEdges(b, s, p) {
+        if (!b || !p) return b;
+        var left = p.c > 0 ? s.cells[E.addr(p.c - 1, p.r)] : null, up = p.r > 1 ? s.cells[E.addr(p.c, p.r - 1)] : null;
+        if (/[Ll]/.test(b) && left && /[Rr]/.test(left.border || "")) b = b.replace(/[Ll]/g, "");
+        if (/[Tt]/.test(b) && up && /[Bb]/.test(up.border || "")) b = b.replace(/[Tt]/g, "");
+        return b;
+    }
     function borderShadow(b) {
         if (!b) return "";
         var out = [], ink = "var(--wb-border, #1F2238)";
@@ -342,6 +359,8 @@
         return out.join(",");
     }
     WB.showFormulas = false;
+    WB.lookHooks = [];
+    WB.mixColor = function (a, b, t) { return mix(a, b, t); };
     /** What the look of every cell depends on: highlight rules, tables and list checks. */
     function lookCtx() {
         var s = sh(), validCells = {};
@@ -361,9 +380,9 @@
         var isNum = typeof v === "number" && !(cell && cell.format === "text");
         var cls = (isNum && !WB.showFormulas ? "num" : "") + (E.isErr(v) ? " err" : "") + (typeof v === "boolean" ? " bool" : "") +
             (cell && cell.wrap ? " wrap" : "") + (cell && cell.rot && text !== "" ? " rot" + (cell.rot < 0 && cell.rot > -90 ? " rot-d" : "") : "") + (s.comments[a] ? " has-cmt" : "") + (ctx.validCells[a] ? " has-list" : "") + (merged ? " merged" : "");
-        var fill = cell && cell.fill || "", color = cell && cell.color || "", weight = cell && cell.bold ? "700" : "", shadow = borderShadow(cell && cell.border);
+        var fill = cell && cell.fill || "", color = cell && cell.color || "", weight = cell && cell.bold ? "700" : "", shadow = borderShadow(sharedEdges(cell && cell.border, s, p));
         for (var i = 0; i < ctx.tables.length; i++) {
-            var tg = ctx.tables[i].g, t = ctx.tables[i].t, pal = TS[t.style] || TS.green;
+            var tg = ctx.tables[i].g, t = ctx.tables[i].t, pal = TS[t.style] || (t.style && t.style.charAt(0) === "#" ? [t.style, mix(t.style, "#FFFFFF", .86)] : TS.green);
             if (!E.inRange(tg, p.c, p.r)) continue;
             if (p.r === tg.r1) { if (pal[0]) { if (!fill) fill = pal[0]; if (!color) color = "#fff"; } weight = "700"; if (!pal[0]) shadow = (shadow ? shadow + "," : "") + "inset 0 -2px 0 #1F2238"; }
             else if (t.totalRow && p.r === tg.r2) { weight = "700"; shadow = (shadow ? shadow + "," : "") + "inset 0 2px 0 " + (pal[0] || "#1F2238"); }
@@ -379,6 +398,7 @@
             if (info.rule.style === "bold") { weight = "700"; return; }
             var c2 = CF[info.rule.style] || CF.red; fill = c2[0]; color = c2[1];
         });
+        if (WB.lookHooks.length) { var hk = { a: a, v: v, cell: cell, p: p, fill: fill, color: color, weight: weight, bg: bg, html: html, text: text, cls: cls, shadow: shadow }; WB.lookHooks.forEach(function (fn) { fn(hk, ctx); }); fill = hk.fill; color = hk.color; weight = hk.weight; bg = hk.bg; html = hk.html; text = hk.text; cls = hk.cls; shadow = hk.shadow; }
         // keep text readable: dark text on light fills, and no near-black text on the dark sheet
         if (fill && !color && fill.charAt(0) === "#") color = lum(fill) > .55 ? "#1F2238" : "#fff";
         else if (!fill && color && color.charAt(0) === "#" && document.documentElement.getAttribute("data-theme") === "dark" && lum(color) < .3) color = "";
@@ -448,7 +468,8 @@
     /** The selected range, grown to cover any merged cells it touches. */
     WB.range = function () {
         var g = { c1: Math.min(cur.c, anchor.c), c2: Math.max(cur.c, anchor.c), r1: Math.min(cur.r, anchor.r), r2: Math.max(cur.r, anchor.r) };
-        var ms = WB.merges(), grew = true;
+        // a whole column or row picked from its heading stays that column or row, like Excel; merged cells it cuts are not added
+        var ms = headPick ? [] : WB.merges(), grew = true;
         while (grew) {
             grew = false;
             ms.forEach(function (m) {
@@ -484,7 +505,9 @@
     WB.boxOf = boxOf;
     function place(el, g) { var b = boxOf(g); if (!b) { el.hidden = true; return; } el.hidden = false; el.style.left = b.x + "px"; el.style.top = b.y + "px"; el.style.width = b.w + "px"; el.style.height = b.h + "px"; }
     WB.place = place;
+    var headPick = null;   // "c" / "r" / "a" while a whole column, row or sheet is picked from the headings
     WB.select = function (c, r, extend, quiet) {
+        if (!quiet) headPick = null;
         c = Math.max(0, Math.min(MAXC - 1, c)); r = Math.max(1, Math.min(MAXR, r));
         var grew = WB.grow(c + (c + 1 >= sh().cols ? 10 : 0), r + (r >= sh().rows ? 50 : 0));
         cur = { c: c, r: r };
@@ -496,12 +519,18 @@
     };
     function decorate() {
         var s = sh();
-        gridEl.querySelectorAll("td.sel").forEach(function (el) { el.classList.remove("sel"); });
+        gridEl.querySelectorAll("td.sel,td.wb-cur").forEach(function (el) { el.classList.remove("sel", "wb-cur"); });
         gridEl.querySelectorAll("th.hl").forEach(function (el) { el.classList.remove("hl"); });
+        if (headPick === "c" && cur.r < s.rows && anchor.r <= 1) cur.r = s.rows;
+        if (headPick === "r" && cur.c < s.cols - 1 && anchor.c <= 0) cur.c = s.cols - 1;
         var g = WB.range(), many = g.c1 !== g.c2 || g.r1 !== g.r2;
         if (many) Object.keys(tdMap).forEach(function (a) { var p = tdPos[a]; if ((p.c !== cur.c || p.r !== cur.r) && E.inRange(g, p.c, p.r)) tdMap[a].classList.add("sel"); });
         Object.keys(thByCol).forEach(function (x) { if (+x >= g.c1 && +x <= g.c2) thByCol[x].classList.add("hl"); });
         Object.keys(trByRow).forEach(function (y) { if (+y >= g.r1 && +y <= g.r2) trByRow[y].cells[0].classList.add("hl"); });
+        // a whole column or a whole row is shaded strongly, so it stands out like a picked stripe
+        var fullC = headPick === "a" || (headPick === "c" && g.r1 <= 1 && g.r2 >= s.rows), fullR = headPick === "a" || (headPick === "r" && g.c1 <= 0 && g.c2 >= s.cols - 1);
+        gridEl.classList.toggle("wb-fullcol", fullC && !fullR); gridEl.classList.toggle("wb-fullrow", fullR && !fullC); gridEl.classList.toggle("wb-fullall", fullR && fullC);
+        if (fullC || fullR) { var cc = tdMap[E.addr(cur.c, cur.r)]; if (cc) cc.classList.add("wb-cur"); }
         place(selBox, g);
         selBox.classList.toggle("many", many);
         var b = boxOf(g); if (b) { handle.style.left = (b.x + b.w - 4) + "px"; handle.style.top = (b.y + b.h - 4) + "px"; }
@@ -540,7 +569,7 @@
     // An undo step is either the whole workbook as text (most commands), or, for typing and pasting, only the cells that changed:
     // { si, cells: { addr: cell as text, or null for an empty cell } }. Typing in a big sheet then costs nothing to remember.
     var undo = [], redo = [], light = null, UNDO_CHARS = 60000000;
-    function snap() { return JSON.stringify({ sheets: book.sheets, names: book.names, si: WB.si }); }
+    function snap() { return JSON.stringify({ sheets: book.sheets, names: book.names, meta: book.meta, si: WB.si }); }
     function push(list, step) {
         list.push(step);
         var total = 0;
@@ -561,7 +590,7 @@
     function remember(a) { if (light && light.si === WB.si && !(a in light.cells)) { var c = sh().cells[a]; light.cells[a] = c ? JSON.stringify(c) : null; } }
     function restore(json) {
         var o = JSON.parse(json);
-        book.sheets = o.sheets; book.names = o.names; WB.si = Math.min(o.si || 0, book.sheets.length - 1);
+        book.sheets = o.sheets; book.names = o.names; if (o.meta) book.meta = o.meta; WB.si = Math.min(o.si || 0, book.sheets.length - 1);
         E.clear(); WB.build(); changed();
     }
     /** Puts an undo step back and returns the step that reverses it. */
@@ -578,6 +607,8 @@
         E.dirty(Object.keys(step.cells).map(function (x) { return { si: step.si, a: x }; })); WB.build(); filled = countAll(); changed();
         return rev;
     }
+    /** Forgets undo and redo (after work done on the server that the browser can't take back). */
+    WB.clearUndo = function () { undo = []; redo = []; light = null; };
     WB.undo = function () { if (!undo.length) { VK.toast("Nothing to undo."); return; } push(redo, apply(undo.pop())); };
     WB.redo = function () { if (!redo.length) { VK.toast("Nothing to redo."); return; } push(undo, apply(redo.pop())); };
     /** After a change: draw again (build = rebuild the grid for size, merge, hide or filter changes) and autosave. */
@@ -687,7 +718,7 @@
     }
     if (filled > WB.CAP) setTimeout(function () { VK.toast("This workbook holds " + filled.toLocaleString("en-IN") + " filled cells, over the " + WB.CAP.toLocaleString("en-IN") + " limit. It may be slow; you can't add more until some are cleared.", "info"); }, 800);
     var lastSnap = 0;
-    function content() { return JSON.stringify({ sheets: book.sheets, names: book.names, versions: book.versions }); }
+    function content() { var o = { sheets: book.sheets, names: book.names, versions: book.versions, meta: book.meta }; return WB.contentHook ? WB.contentHook(o) : JSON.stringify(o); }
     WB.content = content;
     WB.snapshot = function (force) {
         var now = Date.now();
@@ -707,13 +738,15 @@
 
     // ------------------------------------------------------------ editing a cell
     var editing = null, editMode = "enter", ed = document.createElement("textarea");
-    ed.className = "wb-editor"; ed.spellcheck = false; ed.hidden = true; wrap.appendChild(ed);
+    ed.className = "wb-editor"; ed.rows = 1; ed.spellcheck = false; ed.hidden = true; wrap.appendChild(ed);
     WB.editing = function () { return !!editing; };
     function sizeEditor() {
         var m = WB.mergeAt(cur.c, cur.r), b = boxOf(m || { c1: cur.c, r1: cur.r, c2: cur.c, r2: cur.r }), el = WB.tdAt(cur.c, cur.r); if (!b) return;
         ed.style.left = b.x + "px"; ed.style.top = b.y + "px";
-        ed.style.minWidth = b.w + "px"; ed.style.height = "auto";
-        ed.style.height = Math.max(b.h, ed.scrollHeight) + "px";
+        // one line tall like the cell; it only grows when the text has more lines (Alt+Enter)
+        var lh = parseFloat(getComputedStyle(ed).lineHeight) || 20, lines = ed.value.split("\n").length;
+        ed.style.minWidth = b.w + "px";
+        ed.style.height = (lines > 1 ? Math.max(b.h + 1, lines * lh + 6) : b.h + 1) + "px";
         ed.style.width = Math.min(560, Math.max(b.w, ed.value.split("\n").reduce(function (mx, l) { return Math.max(mx, l.length); }, 0) * 7.6 + 18)) + "px";
         if (!el) return;
         var cs = el.style; ed.style.fontWeight = cs.fontWeight; ed.style.fontStyle = cs.fontStyle; ed.style.fontFamily = cs.fontFamily; ed.style.fontSize = cs.fontSize; ed.style.textAlign = cs.textAlign;
@@ -859,9 +892,9 @@
         }
         if (editing) WB.commitEdit(0, 0);
         if (e.target.closest(".wb-fbtn-f")) return;
-        if (th && th.classList.contains("vk-grid-corner")) { WB.setRange({ c1: 0, r1: 1, c2: sh().cols - 1, r2: sh().rows }); e.preventDefault(); return; }
-        if (th && th.hasAttribute("data-col")) { var c = +th.getAttribute("data-col"); if (e.shiftKey) { anchor = { c: anchor.c, r: 1 }; cur = { c: c, r: sh().rows }; WB.select(c, sh().rows, true); } else { anchor = { c: c, r: 1 }; cur = { c: c, r: sh().rows }; WB.select(c, sh().rows, true, true); } drag = { col: true }; e.preventDefault(); return; }
-        if (th && th.hasAttribute("data-row")) { var r = +th.getAttribute("data-row"); if (!e.shiftKey) anchor = { c: 0, r: r }; cur = { c: sh().cols - 1, r: r }; WB.select(sh().cols - 1, r, true, true); drag = { row: true }; e.preventDefault(); return; }
+        if (th && th.classList.contains("vk-grid-corner")) { WB.setRange({ c1: 0, r1: 1, c2: sh().cols - 1, r2: sh().rows }); headPick = "a"; decorate(); e.preventDefault(); return; }
+        if (th && th.hasAttribute("data-col")) { headPick = "c"; var c = +th.getAttribute("data-col"); if (e.shiftKey) { anchor = { c: anchor.c, r: 1 }; cur = { c: c, r: sh().rows }; WB.select(c, sh().rows, true, true); } else { anchor = { c: c, r: 1 }; cur = { c: c, r: sh().rows }; WB.select(c, sh().rows, true, true); } drag = { col: true }; e.preventDefault(); return; }
+        if (th && th.hasAttribute("data-row")) { headPick = "r"; var r = +th.getAttribute("data-row"); if (!e.shiftKey) anchor = { c: 0, r: r }; cur = { c: sh().cols - 1, r: r }; WB.select(sh().cols - 1, r, true, true); drag = { row: true }; e.preventDefault(); return; }
         if (!td) return;
         e.preventDefault();
         var p = E.parseAddr(td.getAttribute("data-addr")), cell = sh().cells[td.getAttribute("data-addr")];

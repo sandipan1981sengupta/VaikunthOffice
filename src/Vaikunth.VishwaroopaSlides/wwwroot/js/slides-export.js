@@ -123,9 +123,10 @@
         var shadow = b.shadow ? { type: "outer", blur: 8, offset: 4, angle: 45, color: "000000", opacity: .35 } : undefined;
         if (b.fx && SL.fxPptxShadow) { var fxs = SL.fxPptxShadow(b); if (fxs) shadow = fxs; }
         var trans = b.opacity < 1 ? Math.round((1 - b.opacity) * 100) : 0;
+        if (SL.exportKinds && SL.exportKinds[b.kind]) { SL.exportKinds[b.kind]({ pptx: pptx, slide: slide, b: b, common: common, x: x, y: y, w: w, h: h, th: th, ppx: ppx, hex: hex, shadow: shadow, link: link, trans: trans }); return; }
         if (b.kind === "image") {
             if (!b.src) return;
-            var io = Object.assign({ data: b.src, altText: b.alt || "", sizing: { type: "contain", w: w, h: h } }, common);
+            var io = Object.assign({ data: (SL.baked && SL.baked[b.id]) || b.src, altText: b.alt || "", sizing: { type: "contain", w: w, h: h } }, common);
             if (link) io.hyperlink = link; if (trans) io.transparency = trans;
             slide.addImage(io); return;
         }
@@ -191,6 +192,7 @@
         if (link) opts.hyperlink = link;
         if (isShape) {
             opts.shape = PRESET[b.shape] || (SL.SHAPES[b.shape] && SL.SHAPES[b.shape].p) || "rect";
+            if (b.pts && SL.custGeom) { var cg = SL.custGeom(b, w, h); if (cg) { opts.shape = pptx.ShapeType.custGeom; opts.points = cg; } }
             if (b.shape === "round") opts.rectRadius = .12;
             opts.fill = b.fill === "none" ? { type: "none" } : { color: hex(SL.solidFill(b.fill) || "var(--acc)", hex("var(--acc)")), transparency: trans };
         } else if (b.fill && b.fill !== "none") opts.fill = { color: hex(SL.solidFill(b.fill), "FFFFFF"), transparency: trans };
@@ -281,9 +283,12 @@
         pptx.title = fileName.replace(/\.pptx$/i, "");
         pptx.company = "Vaikunth Desk";
         pptx.author = VK.me || "";
+        var pr = deck.props || {};
+        if (pr.title) pptx.title = pr.title; if (pr.subject) pptx.subject = pr.subject; if (pr.company) pptx.company = pr.company; if (pr.author) pptx.author = pr.author;
         var th = Object.assign({}, SL.theme()), f = deck.footer || {};
         var sections = {};
-        return Promise.all(deck.slides.map(function (s) { return background(deck, s); })).then(function (bgs) {
+        SL.baked = {};
+        return Promise.all((SL.exportPrep || []).map(function (fn) { return fn(deck); })).then(function () { return Promise.all(deck.slides.map(function (s) { return background(deck, s); })); }).then(function (bgs) {
             deck.slides.forEach(function (s, i) {
                 var opts = {};
                 if (s.section && !sections[s.section]) { pptx.addSection({ title: s.section }); sections[s.section] = 1; }

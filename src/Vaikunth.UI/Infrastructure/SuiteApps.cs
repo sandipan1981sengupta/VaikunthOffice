@@ -22,7 +22,7 @@ public static class SuiteApps
         "#115C45", "#E3F4EC", "app-workbook.svg", "Sheets, formulas and numbers that add up");
     public static readonly SuiteAppInfo Slides = new(SuiteApp.Slides, "slides", "Vishwaroopa Slides", "PowerPoint",
         "#C24A1C", "#FBEAE2", "app-slides.svg", "Slides that tell the whole story");
-    public static readonly SuiteAppInfo Reader = new(SuiteApp.Reader, "reader", "Shashvata Reader", "PDF",
+    public static readonly SuiteAppInfo Reader = new(SuiteApp.Reader, "reader", "Shashwat Reader", "PDF",
         "#8E1B3A", "#F8E4EA", "app-reader.svg", "Read PDFs, keep notes and bookmarks");
     public static readonly SuiteAppInfo Planner = new(SuiteApp.Planner, "planner", "Dhruva Planner", "Projects",
         "#5B2A86", "#EEE6F7", "app-planner.svg", "Plan projects on a board and a timeline");

@@ -12,7 +12,7 @@
    Then set ConnectionStrings:Default in each app's appsettings.json and open /setup once
    to create the super admin.
 
-   All five apps (Akshara Pages, Vishwaroopa Slides, Hrishikesha Workbook, Shashvata Reader, Dhruva Planner)
+   All five apps (Akshara Pages, Vishwaroopa Slides, Hrishikesha Workbook, Shashwat Reader, Dhruva Planner)
    share this one database.
    Every client company is a row in Vaikunth_Tenants; everything a client owns carries its TenantId.
 
@@ -28,7 +28,7 @@
        {client id}/Pages/{file id}.json       Akshara Pages (Word): the page (its HTML) and page size
        {client id}/Workbook/{file id}.json    Hrishikesha Workbook (Excel): sheets → cells (value or =formula + format)
        {client id}/Slides/{file id}.json      Vishwaroopa Slides (PowerPoint): theme, slides → boxes, pictures, notes
-       {client id}/Reader/{file id}.json      Shashvata Reader (PDF): the PDF itself (base64), notes, bookmarks, last page
+       {client id}/Reader/{file id}.json      Shashwat Reader (PDF): the PDF itself (base64), notes, bookmarks, last page
        {client id}/Planner/{file id}.json     Dhruva Planner (projects): dates, board columns, tasks (owner, dates, progress)
    The exact JSON shapes are the classes in Vaikunth.DtoLibrary/DocumentDtos.cs.
    SizeBytes counts towards the client's storage quota.
@@ -176,7 +176,7 @@ CREATE TABLE dbo.Vaikunth_Documents
 );
 GO
 
-/* Upgrade to five apps (Shashvata Reader = 4 / flag 8, Dhruva Planner = 5 / flag 16). Runs once: while the
+/* Upgrade to five apps (Shashwat Reader = 4 / flag 8, Dhruva Planner = 5 / flag 16). Runs once: while the
    AppKind check still allows only 1-3, plans and clients that had all three apps get the two new ones too,
    and the defaults become 31. A plan or client that had only some apps keeps exactly those. */
 IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Vaikunth_Documents_AppKind'
@@ -194,7 +194,7 @@ BEGIN
         ALTER TABLE dbo.Vaikunth_Tenants DROP CONSTRAINT DF_Vaikunth_Tenants_Apps;
     ALTER TABLE dbo.Vaikunth_Tenants ADD CONSTRAINT DF_Vaikunth_Tenants_Apps DEFAULT (31) FOR AppsEnabled;
     COMMIT;
-    PRINT N'Vaikunth Desk: Shashvata Reader and Dhruva Planner added to plans and clients that had every app.';
+    PRINT N'Vaikunth Desk: Shashwat Reader and Dhruva Planner added to plans and clients that had every app.';
 END
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Vaikunth_Documents') AND name LIKE N'IX[_]%[_]Documents[_]Owner')

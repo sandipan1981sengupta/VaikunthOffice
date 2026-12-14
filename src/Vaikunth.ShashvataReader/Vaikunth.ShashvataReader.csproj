@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- Shashvata Reader (PDFs): its reader (controller, view, JS and CSS) as a library. It runs inside Vaikunth.Office.Web
+  <!-- Shashwat Reader (PDFs): its reader (controller, view, JS and CSS) as a library. It runs inside Vaikunth.Office.Web
        at /reader, in its own browser tab. PDFs are drawn in the browser with pdf.js 3.11.174 (wwwroot/lib/pdfjs, Apache-2.0).
        Sign-in, launcher, tag helpers and layouts come from Vaikunth.UI; all data access is in Vaikunth.ServiceLibrary.
        Its wwwroot is served at /_content/Vaikunth.ShashvataReader/... -->

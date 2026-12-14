@@ -5,7 +5,7 @@
          /pages     Akshara Pages (Word)            Vaikunth.AksharaPages
          /workbook  Hrishikesha Workbook (Excel)    Vaikunth.HrishikeshaWorkbook
          /slides    Vishwaroopa Slides (PowerPoint) Vaikunth.VishwaroopaSlides
-         /reader    Shashvata Reader (PDFs)         Vaikunth.ShashvataReader
+         /reader    Shashwat Reader (PDFs)         Vaikunth.ShashvataReader
          /planner   Dhruva Planner (projects)       Vaikunth.DhruvaPlanner -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

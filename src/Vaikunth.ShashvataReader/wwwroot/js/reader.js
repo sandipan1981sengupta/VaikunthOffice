@@ -1,4 +1,4 @@
-/* Shashvata Reader · read a PDF in the browser (pdf.js), with page thumbnails, find, notes and bookmarks.
+/* Shashwat Reader · read a PDF in the browser (pdf.js), with page thumbnails, find, notes and bookmarks.
    The file on the server is JSON: { fileName, pdf (base64), sizeBytes, pages, lastPage, zoom, bookmarks: [page], notes: [...] }.
    Open PDF puts a PDF into an empty Reader file, or starts a new Reader file when this one already has a PDF. */
 (function () {
@@ -66,7 +66,7 @@
 
     function openFile(file) {
         if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") { VK.toast("That isn't a PDF. Pick a file that ends in .pdf."); return; }
-        if (file.size > MAX_MB * 1048576) { VK.toast("This PDF is " + bytesText(file.size) + ". The most Shashvata Reader takes is " + MAX_MB + " MB."); return; }
+        if (file.size > MAX_MB * 1048576) { VK.toast("This PDF is " + bytesText(file.size) + ". The most Shashwat Reader takes is " + MAX_MB + " MB."); return; }
         var reader = new FileReader();
         $("loading").hidden = false;
         reader.onload = function () {

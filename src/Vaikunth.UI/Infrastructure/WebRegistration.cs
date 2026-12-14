@@ -45,6 +45,8 @@ public static class WebRegistration
 
         services.AddVaikunthServices(builder.Configuration);
         services.AddControllersWithViews();
+        // live co-authoring (slides): big messages, since a slide can hold pictures
+        services.AddSignalR(o => o.MaximumReceiveMessageSize = 16 * 1024 * 1024);
 
         // Word / Excel / PowerPoint files: empty Storage:RootPath = App_Data\VaikunthFiles in the folder the app is hosted in
         var contentRoot = builder.Environment.ContentRootPath;
@@ -134,6 +136,7 @@ public static class WebRegistration
         app.MapStaticAssets();
         app.MapVaikunthBundles();
         // /pages/editor, /workbook/editor, /slides/editor: each app's editor lives in its own area
+        app.MapHub<CoeditHub>("/hubs/coedit");
         app.MapControllerRoute("apps", "{area:exists}/{controller=Editor}/{action=Index}/{id?}").WithStaticAssets();
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
         return app;

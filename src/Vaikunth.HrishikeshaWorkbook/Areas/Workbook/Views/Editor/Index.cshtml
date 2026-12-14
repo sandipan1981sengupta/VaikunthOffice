@@ -127,6 +127,7 @@
                     <vk-ribbon-btn cmd="format" arg="comma" icon="hashtag" tooltip="Thousands separator" />
                     <vk-ribbon-btn cmd="decimals" arg="1" icon="plus-square-o" tooltip="More decimal places" />
                     <vk-ribbon-btn cmd="decimals" arg="-1" icon="minus-square-o" tooltip="Fewer decimal places" />
+                    <vk-ribbon-btn cmd="formatCells" icon="sliders" tooltip="Format cells: number codes, alignment, font, border, fill and protection (Ctrl+1)" />
                 </div>
             </div>
         </vk-ribbon-group>
@@ -148,6 +149,30 @@
                 <vk-ribbon-menu-head text="Bars and colours" />
                 <vk-ribbon-item cmd="cfAdd" arg="bars" icon="align-left" text="Data bars" />
                 <vk-ribbon-item cmd="cfAdd" arg="scale" icon="tint" text="Colour scale (low red, high green)" />
+                <div class="wb-cfmore">
+                    <span>Bars</span>
+                    <button type="button" data-cmd="cfBars2" data-arg="blue-grad" title="Blue fading bars" style="--c:#1F56B8"></button><button type="button" data-cmd="cfBars2" data-arg="green-grad" title="Green fading bars" style="--c:#2E9E5B"></button><button type="button" data-cmd="cfBars2" data-arg="red-grad" title="Red fading bars" style="--c:#DC2626"></button><button type="button" data-cmd="cfBars2" data-arg="orange-grad" title="Orange fading bars" style="--c:#F28C28"></button><button type="button" data-cmd="cfBars2" data-arg="purple-solid" title="Purple solid bars" style="--c:#7C3AED"></button><button type="button" data-cmd="cfBars2" data-arg="teal-solid" title="Teal solid bars" style="--c:#14A3A0"></button>
+                    <span>Scales</span>
+                    <button type="button" data-cmd="cfScale2" data-arg="gyr" title="Green, yellow, red" class="sc" style="--a:#63BE7B;--b:#FFEB84;--d:#F8696B"></button><button type="button" data-cmd="cfScale2" data-arg="ryg" title="Red, yellow, green" class="sc" style="--a:#F8696B;--b:#FFEB84;--d:#63BE7B"></button><button type="button" data-cmd="cfScale2" data-arg="bwr" title="Blue, white, red" class="sc" style="--a:#5B8DEF;--b:#FFFFFF;--d:#F8696B"></button><button type="button" data-cmd="cfScale2" data-arg="wg" title="White to green" class="sc" style="--a:#FFFFFF;--b:#B1DEC0;--d:#63BE7B"></button><button type="button" data-cmd="cfScale2" data-arg="purple" title="Light to deep purple" class="sc" style="--a:#F3E8FF;--b:#B794F4;--d:#7C3AED"></button><button type="button" data-cmd="cfScale2" data-arg="heat" title="Heat" class="sc" style="--a:#FFF7BC;--b:#FEC44F;--d:#D95F0E"></button>
+                </div>
+                <vk-ribbon-menu-head text="Icon sets" />
+                <div class="wb-cficons">
+                    <button type="button" data-cmd="cfIcons" data-arg="arrows" title="Arrows"><i class="fa fa-arrow-down" style="color:#C24A1C"></i><i class="fa fa-arrow-right" style="color:#E8B04B"></i><i class="fa fa-arrow-up" style="color:#2E9E5B"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="traffic" title="Traffic lights"><i class="fa fa-circle" style="color:#DC2626"></i><i class="fa fa-circle" style="color:#F59E0B"></i><i class="fa fa-circle" style="color:#16A34A"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="signs" title="Signs"><i class="fa fa-times-circle" style="color:#DC2626"></i><i class="fa fa-exclamation-circle" style="color:#F59E0B"></i><i class="fa fa-check-circle" style="color:#16A34A"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="stars" title="Stars"><i class="fa fa-star-o" style="color:#E8B04B"></i><i class="fa fa-star-half-o" style="color:#E8B04B"></i><i class="fa fa-star" style="color:#E8B04B"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="flags" title="Flags"><i class="fa fa-flag" style="color:#DC2626"></i><i class="fa fa-flag" style="color:#F59E0B"></i><i class="fa fa-flag" style="color:#16A34A"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="thumbs" title="Thumbs"><i class="fa fa-thumbs-down" style="color:#C24A1C"></i><i class="fa fa-hand-o-right" style="color:#7A7E99"></i><i class="fa fa-thumbs-up" style="color:#2E9E5B"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="hearts" title="Hearts"><i class="fa fa-heart-o" style="color:#B0306E"></i><i class="fa fa-heart" style="color:#E46FA3"></i><i class="fa fa-heart" style="color:#B0306E"></i></button>
+                    <button type="button" data-cmd="cfIcons" data-arg="ratings" title="Signal bars"><i class="fa fa-signal" style="color:#BFC2D4"></i><i class="fa fa-signal" style="color:#7A7E99"></i><i class="fa fa-signal" style="color:#1F56B8"></i></button>
+                </div>
+                <vk-ribbon-menu-head text="Dates and more" />
+                <vk-ribbon-item cmd="cfDate" arg="today" icon="calendar-check-o" text="Dates: today" />
+                <vk-ribbon-item cmd="cfDate" arg="last7" icon="calendar" text="Dates: in the last 7 days" />
+                <vk-ribbon-item cmd="cfDate" arg="thismonth" icon="calendar-o" text="Dates: this month" />
+                <vk-ribbon-item cmd="cfDate" arg="past" icon="history" text="Dates: already past (overdue)" />
+                <vk-ribbon-item cmd="cfUnique" icon="diamond" text="Values that appear once" />
+                <vk-ribbon-item cmd="cfFormula" icon="code" text="New rule with a formula…" />
                 <hr />
                 <vk-ribbon-item cmd="cfManage" icon="list" text="Manage rules…" />
                 <vk-ribbon-item cmd="cfClear" icon="eraser" text="Clear rules from the selection" />
@@ -165,27 +190,8 @@
                 <vk-ribbon-item cmd="tableTotal" icon="plus" text="Add or remove a total row" />
                 <vk-ribbon-item cmd="tableRemove" icon="times" text="Turn the table back into cells" />
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="paint-brush" text="Cell styles" size="large" menu-class="wide">
-                <div class="vk-gal wb-cstyles">
-                    <button type="button" data-cmd="cellStyle" data-arg="normal" class="cs-normal">Normal</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="good" class="cs-good">Good</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="bad" class="cs-bad">Bad</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="neutral" class="cs-neutral">Neutral</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="input" class="cs-input">Input</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="note" class="cs-note">Note</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="title" class="cs-title">Title</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="h1" class="cs-h1">Heading 1</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="h2" class="cs-h2">Heading 2</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="total" class="cs-total">Total</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="accent" class="cs-accent">Accent</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="warn" class="cs-warn">Warning</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="calc" class="cs-calc">Calculation</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="check" class="cs-check">Check cell</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="explain" class="cs-explain">Explanatory…</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="linked" class="cs-linked">Linked cell</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="output" class="cs-output">Output</button>
-                    <button type="button" data-cmd="cellStyle" data-arg="h3" class="cs-h3">Heading 3</button>
-                </div>
+            <vk-ribbon-menu icon="paint-brush" text="Cell styles" size="large" menu-class="wide wb-csmenu" tooltip="Ready-made looks for cells: good and bad, headings, theme colours, number formats">
+                <div class="wb-cs" data-wb-cstyles></div>
             </vk-ribbon-menu>
             <div class="wb-sgal" aria-label="Cell styles">
                 <button type="button" data-cmd="cellStyle" data-arg="normal" class="cs-normal" title="Normal: no colours or borders">Normal</button>
@@ -272,6 +278,9 @@
                 <vk-ribbon-item cmd="selectKind" arg="blank" icon="square-o" text="Select empty cells" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Voice">
+            <vk-ribbon-btn cmd="dictate" icon="microphone" text="Dictate" size="large" tooltip="Speak and the words go into the selected cell" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Add-ins">
             <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: tidy text, amounts in words, random numbers and more" />
         </vk-ribbon-group>
@@ -280,30 +289,55 @@
     @* ---------------- Insert ---------------- *@
     <vk-ribbon-tab title="Insert">
         <vk-ribbon-group label="Tables">
+            <vk-ribbon-btn cmd="pivotNew" icon="cubes" text="PivotTable" size="large" tooltip="Summarise a list: group by one field and total another" />
+            <vk-ribbon-btn cmd="pivotRecommend" icon="magic" text="Recommended PivotTables" size="large" tooltip="Ready-made summaries of your list to pick from" />
             <vk-ribbon-btn cmd="summaryTable" icon="cubes" text="Summary table" size="large" tooltip="Group the selection by its first column and add up the numbers, on a new sheet" />
             <vk-ribbon-btn cmd="tableStyle" arg="green" icon="table" text="Table" size="large" tooltip="Format the selection as a table (Ctrl+T)" />
         </vk-ribbon-group>
-        <vk-ribbon-group label="Pictures">
-            <vk-ribbon-btn cmd="picture" icon="picture-o" text="Picture" size="large" tooltip="A picture from this computer, on top of the sheet" />
-            <vk-ribbon-btn cmd="pen" arg="pen" icon="pencil" text="Drawing" size="large" tooltip="Draw on the sheet with a pen" />
+        <vk-ribbon-group label="Illustrations">
+            <vk-ribbon-menu icon="picture-o" text="Pictures" size="large" tooltip="Put a picture or a drawing on the sheet">
+                <vk-ribbon-item cmd="picture" icon="picture-o" text="Picture from this device…" />
+                <vk-ribbon-item cmd="artPick" icon="image" text="Painted scenes (our own art)…" />
+                <vk-ribbon-item cmd="pen" arg="pen" icon="pencil" text="Draw with a pen" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="object-ungroup" text="Shapes" size="large" tooltip="Rectangles, arrows, stars, callouts, flowchart shapes and lines">
+                <div class="wb-shmenu" data-wb-shapes="shapeAdd"></div>
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="iconPick" icon="star-o" text="Icons" tooltip="Simple pictures you can colour" />
+                <vk-ribbon-btn cmd="artPick" icon="image" text="Illustrations" tooltip="Our own painted scenes in 12 colour sets" />
+                <vk-ribbon-btn cmd="pen" arg="pen" icon="pencil" text="Drawing" tooltip="Draw on the sheet with a pen" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Charts">
-            <vk-ribbon-btn cmd="chart" arg="column" icon="bar-chart" text="Column" size="large" />
-            <div class="vk-stack">
-                <vk-ribbon-btn cmd="chart" arg="bar" icon="align-left" text="Bar" />
-                <vk-ribbon-btn cmd="chart" arg="line" icon="line-chart" text="Line" />
-                <vk-ribbon-btn cmd="chart" arg="area" icon="area-chart" text="Area" />
+            <vk-ribbon-menu id="wbRecMenu" icon="magic" text="Recommended charts" size="large" tooltip="Charts that suit the selected data, drawn with your numbers" menu-class="wb-rec-pop">
+                <vk-ribbon-menu-head text="Recommended for your selection" />
+                <div id="wbRecGal" class="wb-rec-gal"></div>
+            </vk-ribbon-menu>
+            <div class="wb-chgrid">
+                <vk-ribbon-menu icon="bar-chart" tooltip="Column or bar chart" menu-class="wb-gal-pop"><div data-wb-chfam="column"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="line-chart" tooltip="Line or area chart" menu-class="wb-gal-pop"><div data-wb-chfam="line"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="pie-chart" tooltip="Pie or doughnut chart" menu-class="wb-gal-pop"><div data-wb-chfam="pie"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="th-large" tooltip="Hierarchy and statistic charts" menu-class="wb-gal-pop"><div data-wb-chfam="hier"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="braille" tooltip="Scatter or bubble chart" menu-class="wb-gal-pop"><div data-wb-chfam="scatter"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="sort-amount-desc" tooltip="Waterfall, funnel or radar chart" menu-class="wb-gal-pop"><div data-wb-chfam="flow"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="signal" tooltip="Combo chart: columns and a line" menu-class="wb-gal-pop"><div data-wb-chfam="combo"></div></vk-ribbon-menu>
+                <vk-ribbon-btn cmd="chAllTypes" icon="th" tooltip="All chart types" />
             </div>
+            <vk-ribbon-btn cmd="pivotChart" icon="pie-chart" text="PivotChart" size="large" tooltip="A chart that follows a PivotTable" />
+            <div id="chTypeMenu" hidden></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Sparklines">
+            <vk-ribbon-btn cmd="sparkline" arg="line" icon="line-chart" text="Line" size="large" tooltip="A small trend line in the cell to the right of each row" />
             <div class="vk-stack">
-                <vk-ribbon-btn cmd="chart" arg="pie" icon="pie-chart" text="Pie" />
-                <vk-ribbon-btn cmd="chart" arg="doughnut" icon="circle-o-notch" text="Doughnut" />
-                <vk-ribbon-btn cmd="chart" arg="scatter" icon="braille" text="Scatter" />
+                <vk-ribbon-btn cmd="sparkline" arg="bar" icon="bar-chart" text="Column" tooltip="Small bars in the cell to the right of each row" />
+                <vk-ribbon-btn cmd="sparkline" arg="winloss" icon="sort" text="Win/Loss" tooltip="Up for gains, down for losses, in the cell to the right of each row" />
             </div>
         </vk-ribbon-group>
-        <vk-ribbon-group label="Mini charts">
+        <vk-ribbon-group label="Filters">
             <div class="vk-stack">
-                <vk-ribbon-btn cmd="sparkline" arg="line" icon="line-chart" text="Trend" tooltip="A small line in the cell to the right of each row" />
-                <vk-ribbon-btn cmd="sparkline" arg="bar" icon="bar-chart" text="Bars" tooltip="Small bars in the cell to the right of each row" />
+                <vk-ribbon-btn cmd="slicerNew" icon="filter" text="Slicer" tooltip="Buttons that filter a table or PivotTable" />
+                <vk-ribbon-btn cmd="slicerNew" arg="timeline" icon="calendar" text="Timeline" tooltip="Filter a table or PivotTable by month" />
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Links">
@@ -313,11 +347,25 @@
             <vk-ribbon-btn cmd="comment" icon="comment-o" text="Comment" size="large" tooltip="New comment (Ctrl+Alt+M)" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Text">
+            <vk-ribbon-btn cmd="textBox" icon="font" text="Text box" size="large" tooltip="A box of text that floats over the cells" />
+            <vk-ribbon-btn cmd="headerFooter" icon="header" text="Header and footer" size="large" tooltip="Text printed at the top and bottom of every page" />
+            <vk-ribbon-menu icon="bold" text="WordArt" size="large" tooltip="Big decorated words">
+                <vk-ribbon-menu-head text="WordArt styles" />
+                <div class="wb-wagal" data-wb-wordart="wordArt"></div>
+            </vk-ribbon-menu>
             <div class="vk-stack">
+                <vk-ribbon-btn cmd="sigLine" icon="pencil-square-o" text="Signature line" />
                 <vk-ribbon-btn cmd="insertDate" arg="date" icon="calendar" text="Today's date" tooltip="Ctrl+;" />
-                <vk-ribbon-btn cmd="insertDate" arg="time" icon="clock-o" text="Time now" tooltip="Ctrl+Shift+;" />
                 <vk-ribbon-btn cmd="checkbox" icon="check-square-o" text="Tick box" />
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Symbols">
+            <vk-ribbon-menu icon="superscript" text="Equation" size="large">
+                <vk-ribbon-item cmd="equation" arg="new" icon="plus" text="Type a new equation" />
+                <hr />
+                @{ var eqs = new[] { "Area of a circle", "Pythagoras", "Quadratic roots", "Simple interest", "Compound amount", "Loan instalment (EMI)", "Percentage change", "Mean", "Standard deviation", "Straight line", "Speed", "Profit margin", "Growth rate (CAGR)", "Break-even units" }; }
+                @for (var i = 0; i < eqs.Length; i++) { <vk-ribbon-item cmd="equation" arg="@i.ToString()" text="@eqs[i]" /> }
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="usd" text="Symbol" size="large">
                 <vk-ribbon-menu-head text="Symbols" />
                 <div class="vk-pick">@foreach (var s in symbols) {<button type="button" data-cmd="symbol" data-arg="@s">@s</button>}</div>
@@ -341,26 +389,34 @@
 
     @* ---------------- Page Layout ---------------- *@
     <vk-ribbon-tab title="Page Layout">
+        <vk-ribbon-group label="Themes">
+            <vk-ribbon-menu icon="paint-brush" text="Themes" size="large" tooltip="Colours and fonts for the whole workbook">
+                <vk-ribbon-menu-head text="Workbook themes" />
+                <div class="wb-themes" data-wb-themes></div>
+                <hr />
+                <vk-ribbon-item cmd="themeGallery" icon="th-large" text="Show them bigger" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="tint" text="Colours"><div data-wb-themecolors></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="font" text="Fonts"><div data-wb-themefonts></div></vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Background">
+            <vk-ribbon-btn cmd="sheetBg" icon="picture-o" text="Background" size="large" tooltip="A picture behind the cells of this sheet" />
+            <vk-ribbon-btn cmd="sheetBgClear" icon="eraser" text="Delete background" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Page setup">
-            <vk-ribbon-menu icon="columns" text="Margins" size="large">
-                <vk-ribbon-item cmd="pageMargins" arg="normal" text="Normal" hint="1.9 cm top and bottom, 1.8 cm sides" />
-                <vk-ribbon-item cmd="pageMargins" arg="narrow" text="Narrow" hint="1.3 cm all round" />
-                <vk-ribbon-item cmd="pageMargins" arg="wide" text="Wide" hint="2.5 cm all round" />
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="file-o" text="Orientation" size="large">
-                <vk-ribbon-item cmd="pageOrient" arg="portrait" icon="file-o" text="Portrait" />
-                <vk-ribbon-item cmd="pageOrient" arg="landscape" icon="file-o fa-rotate-90" text="Landscape" />
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="file-text-o" text="Size" size="large">
-                <vk-ribbon-item cmd="pageSize" arg="A4" text="A4" hint="21 × 29.7 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="A3" text="A3" hint="29.7 × 42 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="A5" text="A5" hint="14.8 × 21 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="Letter" text="Letter" hint="21.6 × 27.9 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="Legal" text="Legal" hint="21.6 × 35.6 cm" />
-            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="columns" text="Margins" size="large" tooltip="Space around the printed sheet" menu-class="wb-pg-pop"><div data-wb-pg="margins"></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="file-o" text="Orientation" size="large" tooltip="Tall or wide pages" menu-class="wb-pg-pop"><div data-wb-pg="orient"></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="file-text-o" text="Size" size="large" tooltip="Paper size" menu-class="wb-pg-pop wb-pg-sizes"><div data-wb-pg="size"></div></vk-ribbon-menu>
             <vk-ribbon-menu icon="crop" text="Print area" size="large">
                 <vk-ribbon-item cmd="printArea" arg="set" text="Set print area to the selection" />
                 <vk-ribbon-item cmd="printArea" arg="clear" text="Clear print area" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="scissors" text="Breaks" size="large" tooltip="Start a new printed page here">
+                <vk-ribbon-item cmd="pageBreak" arg="insert" icon="plus" text="Insert page break" hint="Above the selected row" />
+                <vk-ribbon-item cmd="pageBreak" arg="remove" icon="minus" text="Remove page break" hint="At the selected row" />
+                <vk-ribbon-item cmd="pageBreak" arg="reset" icon="refresh" text="Reset all page breaks" />
             </vk-ribbon-menu>
             <vk-ribbon-btn cmd="repeatHeader" icon="header" text="Print titles" size="large" toggle="true" tooltip="Repeat the first row on every printed page" />
         </vk-ribbon-group>
@@ -369,6 +425,13 @@
                 <vk-ribbon-btn cmd="pageFit" arg="none" icon="expand" text="Actual size" toggle="true" />
                 <vk-ribbon-btn cmd="pageFit" arg="width" icon="arrows-h" text="Fit all columns on one page" toggle="true" />
                 <vk-ribbon-btn cmd="pageFit" arg="page" icon="compress" text="Fit sheet on one page" toggle="true" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="search-plus" text="Scale" tooltip="Print bigger or smaller">
+                    <vk-ribbon-item cmd="pageScale" arg="50" text="50%" /><vk-ribbon-item cmd="pageScale" arg="75" text="75%" /><vk-ribbon-item cmd="pageScale" arg="90" text="90%" />
+                    <vk-ribbon-item cmd="pageScale" arg="100" text="100% (actual size)" /><vk-ribbon-item cmd="pageScale" arg="110" text="110%" /><vk-ribbon-item cmd="pageScale" arg="125" text="125%" /><vk-ribbon-item cmd="pageScale" arg="150" text="150%" /><vk-ribbon-item cmd="pageScale" arg="200" text="200%" />
+                </vk-ribbon-menu>
+                <span class="wb-scale-now" id="wbScaleNow"></span>
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Sheet options">
@@ -379,6 +442,34 @@
             <div class="vk-stack">
                 <vk-ribbon-btn cmd="headings" icon="font" text="Headings: view" toggle="true" />
                 <vk-ribbon-btn cmd="printHead" icon="print" text="Headings: print" toggle="true" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <vk-ribbon-menu cmd="objOrder" arg="fwd" icon="level-up" text="Bring forward" size="large" tooltip="Move the selected chart, picture or shape one layer up">
+                <vk-ribbon-item cmd="objOrder" arg="fwd" icon="level-up" text="Bring forward" />
+                <vk-ribbon-item cmd="objOrder" arg="front" icon="clone" text="Bring to front" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu cmd="objOrder" arg="bwd" icon="level-down" text="Send backward" size="large" tooltip="Move the selected chart, picture or shape one layer down">
+                <vk-ribbon-item cmd="objOrder" arg="bwd" icon="level-down" text="Send backward" />
+                <vk-ribbon-item cmd="objOrder" arg="back" icon="clone fa-flip-horizontal" text="Send to back" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="selPane" icon="list-ul" text="Selection pane" size="large" tooltip="See, pick, show or hide every chart, picture and shape on this sheet" />
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="align-left" text="Align" tooltip="Line up the selected object">
+                    <vk-ribbon-item cmd="objAlign" arg="left" icon="align-left" text="Align left" />
+                    <vk-ribbon-item cmd="objAlign" arg="center" icon="align-center" text="Align centre" />
+                    <vk-ribbon-item cmd="objAlign" arg="right" icon="align-right" text="Align right" />
+                    <vk-ribbon-item cmd="objAlign" arg="top" icon="long-arrow-up" text="Align top" />
+                    <vk-ribbon-item cmd="objAlign" arg="middle" icon="arrows-v" text="Align middle" />
+                    <vk-ribbon-item cmd="objAlign" arg="bottom" icon="long-arrow-down" text="Align bottom" />
+                    <vk-ribbon-item cmd="objAlign" arg="cell" icon="crosshairs" text="Snap to the selected cell" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="repeat" text="Rotate" tooltip="Turn or flip the selected shape or picture">
+                    <vk-ribbon-item cmd="objRotate" arg="90" icon="repeat" text="Turn right 90°" />
+                    <vk-ribbon-item cmd="objRotate" arg="-90" icon="undo" text="Turn left 90°" />
+                    <vk-ribbon-item cmd="objRotate" arg="v" icon="arrows-v" text="Flip down" />
+                    <vk-ribbon-item cmd="objRotate" arg="h" icon="arrows-h" text="Flip across" />
+                </vk-ribbon-menu>
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Preview">
@@ -404,19 +495,43 @@
             <vk-ribbon-menu icon="search" text="Lookup" size="large" id="fnLookup"><div data-fn-cat="lookup"></div></vk-ribbon-menu>
             <vk-ribbon-menu icon="plus" text="Maths" size="large" id="fnMath"><div data-fn-cat="math"></div></vk-ribbon-menu>
             <vk-ribbon-menu icon="area-chart" text="Statistics" size="large" id="fnStats"><div data-fn-cat="stats"></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="ellipsis-h" text="More functions" size="large" menu-class="wide">
+                <vk-ribbon-menu-head text="Trigonometry" /><div data-fn-cat="trig"></div>
+                <vk-ribbon-menu-head text="Dynamic arrays" /><div data-fn-cat="array"></div>
+                <vk-ribbon-menu-head text="Information" /><div data-fn-cat="info"></div>
+                <vk-ribbon-menu-head text="Engineering" /><div data-fn-cat="eng"></div>
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Defined names">
             <vk-ribbon-btn cmd="nameManager" icon="tags" text="Name manager" size="large" tooltip="Give a cell or range a name you can use in formulas" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="useName" icon="tag" text="Use in formula" />
+                <vk-ribbon-btn cmd="namesFromSel" icon="th-list" text="Create from selection" tooltip="Name each column of the selection after its heading" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Formula checks">
             <div class="vk-stack">
                 <vk-ribbon-btn cmd="showFormulas" icon="code" text="Show formulas" toggle="true" tooltip="Ctrl+`" />
                 <vk-ribbon-btn cmd="traceRefs" icon="crosshairs" text="Show what it uses" tooltip="Outline the cells this formula reads" />
-                <vk-ribbon-btn cmd="nextError" icon="exclamation-triangle" text="Next error" />
+                <vk-ribbon-btn cmd="nextError" icon="exclamation-triangle" text="Error checking" />
             </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tracePrec" icon="long-arrow-right" text="Trace precedents" tooltip="Arrows from the cells this formula uses" />
+                <vk-ribbon-btn cmd="traceDep" icon="long-arrow-left" text="Trace dependents" tooltip="Arrows to the formulas that use this cell" />
+                <vk-ribbon-btn cmd="traceClear" icon="eraser" text="Remove arrows" />
+            </div>
+            <vk-ribbon-btn cmd="evalFormula" icon="search-plus" text="Evaluate formula" size="large" tooltip="See a formula worked out step by step" />
+            <vk-ribbon-menu icon="eye" text="Watch window" size="large">
+                <vk-ribbon-item cmd="watchAdd" icon="plus" text="Add the selected cells" />
+                <vk-ribbon-item cmd="watchWindow" icon="eye" text="Show or hide the window" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Calculation">
-            <vk-ribbon-btn cmd="calcNow" icon="refresh" text="Calculate now" size="large" tooltip="F9" />
+            <vk-ribbon-menu icon="sliders" text="Calculation options" size="large">
+                <vk-ribbon-item cmd="calcMode" arg="auto" icon="bolt" text="Automatic" />
+                <vk-ribbon-item cmd="calcMode" arg="manual" icon="hand-paper-o" text="Manual (press F9)" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="calcFull" icon="refresh" text="Calculate now" size="large" tooltip="F9" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -424,6 +539,20 @@
     <vk-ribbon-tab title="Data">
         <vk-ribbon-group label="Get data">
             <vk-ribbon-btn cmd="importCsv" icon="file-text-o" text="From CSV" size="large" tooltip="Bring in a .csv or .txt file as a new sheet" />
+            <vk-ribbon-btn cmd="openExcel" icon="file-excel-o" text="Open Excel file" size="large" tooltip="Open an .xlsx or .csv file from this computer as a new workbook (up to 2 GB)" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="getData" arg="text" icon="file-text" text="From text" />
+                <vk-ribbon-btn cmd="getData" arg="json" icon="code" text="From JSON" />
+                <vk-ribbon-btn cmd="getData" arg="web" icon="globe" text="From a web table" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Queries">
+            <vk-ribbon-btn cmd="transformData" icon="magic" text="Transform data" size="large" tooltip="Clean and reshape a list with steps you can run again" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="queriesPane" icon="database" text="Queries" />
+                <vk-ribbon-btn cmd="queryRefreshAll" icon="refresh" text="Refresh all" />
+                <vk-ribbon-btn cmd="pivotRefreshAll" icon="cubes" text="Refresh PivotTables" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Sort and filter">
             <div class="vk-stack">
@@ -446,16 +575,36 @@
                 <vk-ribbon-item cmd="clearValidation" icon="eraser" text="Clear allowed values" />
             </vk-ribbon-menu>
             <vk-ribbon-btn cmd="trimCells" icon="scissors" text="Tidy spaces" size="large" tooltip="Remove extra spaces from text in the selection" />
+            <vk-ribbon-btn cmd="flashFill" icon="bolt" text="Flash fill" size="large" tooltip="Type one or two examples next to a column, then fill the rest the same way (Ctrl+E)" />
+            <vk-ribbon-btn cmd="consolidate" icon="object-group" text="Consolidate" size="large" tooltip="Add up matching labels from several lists" />
         </vk-ribbon-group>
         <vk-ribbon-group label="What-if">
-            <vk-ribbon-btn cmd="goalSeek" icon="bullseye" text="Goal seek" size="large" tooltip="Find the input that gives the answer you want" />
+            <vk-ribbon-menu icon="question-circle" text="What-if analysis" size="large">
+                <vk-ribbon-item cmd="scenarios" icon="sitemap" text="Scenario manager…" />
+                <vk-ribbon-item cmd="goalSeek" icon="bullseye" text="Goal seek…" />
+                <vk-ribbon-item cmd="dataTable" icon="table" text="Data table…" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="forecast" icon="line-chart" text="Forecast sheet" size="large" tooltip="Continue a series into the future, with a chart" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Analyze">
+            <vk-ribbon-btn cmd="solver" icon="crosshairs" text="Solver" size="large" tooltip="Find the best values for some cells: the largest profit, the smallest cost, or an exact target, within your rules" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Outline">
             <div class="vk-stack">
-                <vk-ribbon-btn cmd="hideRows" icon="minus-square-o" text="Group (hide rows)" />
+                <vk-ribbon-btn cmd="hideRows" icon="minus-square-o" text="Hide rows" />
                 <vk-ribbon-btn cmd="unhideAll" icon="plus-square-o" text="Show all" />
                 <vk-ribbon-btn cmd="subtotals" icon="list-ol" text="Subtotals" tooltip="Add a total under each group of the first column" />
             </div>
+            <vk-ribbon-menu icon="object-group" text="Group" size="large">
+                <vk-ribbon-item cmd="groupRows" arg="rows" icon="bars" text="Group the selected rows" />
+                <vk-ribbon-item cmd="groupRows" arg="cols" icon="columns" text="Group the selected columns" />
+                <vk-ribbon-item cmd="ungroup" icon="object-ungroup" text="Ungroup" />
+                <hr />
+                <vk-ribbon-item cmd="groupFold" arg="hide" icon="minus" text="Hide detail" />
+                <vk-ribbon-item cmd="groupFold" arg="show" icon="plus" text="Show detail" />
+                <vk-ribbon-item cmd="groupFold" arg="all-hide" icon="compress" text="Hide every group" />
+                <vk-ribbon-item cmd="groupFold" arg="all-show" icon="expand" text="Show every group" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -480,8 +629,23 @@
             </div>
             <vk-ribbon-btn cmd="commentsPane" icon="comments-o" text="Show comments" size="large" toggle="true" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Notes">
+            <vk-ribbon-menu icon="sticky-note-o" text="Notes" size="large">
+                <vk-ribbon-item cmd="noteEdit" icon="sticky-note-o" text="New or edit note" />
+                <vk-ribbon-item cmd="notesShowAll" icon="eye" text="Show all notes" />
+                <vk-ribbon-item cmd="noteToComment" icon="comments-o" text="Turn notes into comments" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Protect">
             <vk-ribbon-btn cmd="protect" icon="lock" text="Protect sheet" size="large" toggle="true" tooltip="Stop changes to this sheet until you turn it off" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="protectBook" icon="shield" text="Protect workbook" tooltip="Stop sheets being added, moved, renamed or deleted" />
+                <vk-ribbon-btn cmd="protectPw" icon="key" text="Password" tooltip="Lock the whole file with a password" />
+                <vk-ribbon-btn cmd="markFinal" icon="check-circle-o" text="Mark as final" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Changes">
+            <vk-ribbon-btn cmd="showChanges" icon="history" text="Show changes" size="large" tooltip="Who changed which cells, and when" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -490,6 +654,9 @@
         <vk-ribbon-group label="Views">
             <vk-ribbon-btn cmd="viewMode" arg="normal" icon="th" text="Normal" size="large" toggle="true" />
             <vk-ribbon-btn cmd="viewMode" arg="pages" icon="files-o" text="Page breaks" size="large" toggle="true" tooltip="Show where printed pages end" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Sheet views">
+            <vk-ribbon-btn cmd="customViews" icon="bookmark-o" text="Custom views" size="large" tooltip="Save and bring back zoom, hidden rows, filters and the selection" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Show">
             <div class="vk-stack">
@@ -513,7 +680,19 @@
                 <hr />
                 <vk-ribbon-item cmd="freeze" arg="none" icon="sun-o" text="Unfreeze" />
             </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="newWindow" icon="window-restore" text="New window" size="large" tooltip="Open this workbook again in another tab" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="hideSheet" icon="eye-slash" text="Hide sheet" />
+                <vk-ribbon-btn cmd="unhideSheet" icon="eye" text="Unhide sheet" />
+            </div>
             <vk-ribbon-btn cmd="focusMode" icon="arrows-alt" text="Full screen" size="large" tooltip="Hide the ribbon. Esc brings it back." />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Macros">
+            <vk-ribbon-menu icon="play-circle-o" text="Macros" size="large">
+                <vk-ribbon-item cmd="macros" icon="list" text="View macros" />
+                <vk-ribbon-item cmd="macroRecord" icon="circle" text="Record macro" />
+                <vk-ribbon-item cmd="macroStop" icon="stop" text="Stop recording" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Appearance">
             <vk-ribbon-btn cmd="darkMode" icon="moon-o" text="Dark mode" size="large" toggle="true" />
@@ -549,6 +728,249 @@
             <vk-ribbon-btn cmd="shortcuts" icon="keyboard-o" text="Shortcuts" size="large" />
             <vk-ribbon-btn cmd="fnDialog" icon="book" text="Functions" size="large" tooltip="Every function Workbook knows, with what it does" />
             <vk-ribbon-btn cmd="about" icon="info-circle" text="About" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    @* ---------------- contextual tabs (shown while a chart or table is selected) ---------------- *@
+    <vk-ribbon-tab title="Chart Design">
+        <vk-ribbon-group label="Chart layouts">
+            <vk-ribbon-menu icon="plus-square" text="Add element" size="large" menu-class="wide">
+                <vk-ribbon-item cmd="chElement" arg="title" icon="header" text="Chart title (show or hide)" />
+                <vk-ribbon-item cmd="chTitleEdit" icon="pencil" text="Edit chart title…" />
+                <vk-ribbon-item cmd="chElement" arg="axisTitles" icon="arrows" text="Axis titles (show or hide)" />
+                <vk-ribbon-item cmd="chAxisEdit" icon="pencil-square-o" text="Edit axis titles…" />
+                <vk-ribbon-item cmd="chElement" arg="labels" icon="tag" text="Data labels" />
+                <vk-ribbon-item cmd="chElement" arg="gridlines" icon="th" text="Gridlines" />
+                <vk-ribbon-item cmd="chElement" arg="trend" icon="line-chart" text="Trendline" />
+                <vk-ribbon-menu-head text="Legend" />
+                <vk-ribbon-item cmd="chElement" arg="legendNone" icon="ban" text="None" />
+                <vk-ribbon-item cmd="chElement" arg="legendBottom" icon="arrow-down" text="Bottom" />
+                <vk-ribbon-item cmd="chElement" arg="legendTop" icon="arrow-up" text="Top" />
+                <vk-ribbon-item cmd="chElement" arg="legendRight" icon="arrow-right" text="Right" />
+                <vk-ribbon-item cmd="chElement" arg="legendLeft" icon="arrow-left" text="Left" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="th-large" text="Quick layout" size="large">
+                <vk-ribbon-item cmd="chLayout" arg="0" icon="square-o" text="Title and legend below" />
+                <vk-ribbon-item cmd="chLayout" arg="1" icon="square-o" text="Legend right, values shown" />
+                <vk-ribbon-item cmd="chLayout" arg="2" icon="square-o" text="Clean: values, no grid" />
+                <vk-ribbon-item cmd="chLayout" arg="3" icon="square-o" text="With axis titles" />
+                <vk-ribbon-item cmd="chLayout" arg="4" icon="square-o" text="Values only, no legend" />
+                <vk-ribbon-item cmd="chLayout" arg="5" icon="square-o" text="Trend with legend left" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Chart styles">
+            <vk-ribbon-menu icon="tint" text="Colours" size="large" menu-class="wide"><div id="chPalGal" class="wb-menucols"></div></vk-ribbon-menu>
+            <div id="chStyleGal" class="wb-chstyles"></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Data">
+            <vk-ribbon-btn cmd="chSwitch" icon="exchange" text="Switch row/column" size="large" tooltip="Show rows as series instead of columns" />
+            <vk-ribbon-btn cmd="chData" icon="table" text="Select data" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Type">
+            <vk-ribbon-btn cmd="chType" icon="bar-chart" text="Change chart type" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Location">
+            <vk-ribbon-btn cmd="chMove" icon="external-link" text="Move chart" size="large" tooltip="Put the chart on a sheet of its own" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Chart Format">
+        <vk-ribbon-group label="Shape styles">
+            <vk-ribbon-color cmd="chFill" icon="paint-brush" value="#F7F8FC" tooltip="Chart background" />
+            <vk-ribbon-color cmd="chSeriesColor" icon="square" value="#115C45" tooltip="Colour of one series" />
+            <vk-ribbon-btn cmd="chFill" arg="" icon="eraser" text="No background" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Text">
+            <vk-ribbon-btn cmd="chFont" arg="1" icon="text-height" text="Bigger text" />
+            <vk-ribbon-btn cmd="chFont" arg="-1" icon="text-width" text="Smaller text" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="objOrder" arg="front" icon="clone" text="Bring to front" />
+                <vk-ribbon-btn cmd="objOrder" arg="back" icon="clone fa-flip-horizontal" text="Send to back" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="objAlign" arg="cell" icon="crosshairs" text="Snap to selected cell" />
+                <vk-ribbon-btn cmd="objAlign" arg="left" icon="align-left" text="Align left" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-btn cmd="chSize" icon="arrows-alt" text="Size and alt text" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="PivotTable Analyze">
+        <vk-ribbon-group label="PivotTable">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="pivotName" icon="tag" text="Rename" />
+                <vk-ribbon-btn cmd="pivotFields" icon="list-alt" text="Field list" />
+                <vk-ribbon-btn cmd="pivotGrand" icon="calculator" text="Grand totals on/off" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Data">
+            <vk-ribbon-menu icon="refresh" text="Refresh" size="large">
+                <vk-ribbon-item cmd="pivotRefresh" icon="refresh" text="Refresh this PivotTable" />
+                <vk-ribbon-item cmd="pivotRefreshAll" icon="retweet" text="Refresh all" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="pivotSource" icon="database" text="Change data source" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Filter">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="slicerNew" icon="filter" text="Insert slicer" />
+                <vk-ribbon-btn cmd="slicerNew" arg="timeline" icon="calendar" text="Insert timeline" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Calculations">
+            <vk-ribbon-menu icon="percent" text="Show values as" size="large">
+                <vk-ribbon-item cmd="pivotShow" arg="" icon="hashtag" text="The values themselves" />
+                <vk-ribbon-item cmd="pivotShow" arg="pctGrand" icon="percent" text="% of grand total" />
+                <vk-ribbon-item cmd="pivotShow" arg="pctRow" icon="arrows-h" text="% of row total" />
+                <vk-ribbon-item cmd="pivotShow" arg="pctCol" icon="arrows-v" text="% of column total" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="calculator" text="Fields, items" size="large" tooltip="Calculated fields and calculated items">
+                <vk-ribbon-item cmd="pivotCalcField" icon="calculator" text="Calculated field…" />
+                <vk-ribbon-item cmd="pivotCalcItem" icon="plus-square-o" text="Calculated item…" />
+                <hr />
+                <vk-ribbon-item cmd="pivotCalcList" icon="list-ol" text="List formulas" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="sort" text="Sort" size="large">
+                <vk-ribbon-item cmd="pivotSort" arg="az" icon="sort-alpha-asc" text="Labels A to Z" />
+                <vk-ribbon-item cmd="pivotSort" arg="za" icon="sort-alpha-desc" text="Labels Z to A" />
+                <vk-ribbon-item cmd="pivotSort" arg="value" icon="sort-amount-desc" text="Largest values first" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Tools">
+            <vk-ribbon-btn cmd="pivotChart" arg="column" icon="bar-chart" text="PivotChart" size="large" />
+            <vk-ribbon-color cmd="pivotColor" icon="paint-brush" value="#1F56B8" tooltip="PivotTable colour" />
+            <vk-ribbon-btn cmd="pivotDelete" icon="trash-o" text="Delete" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Table Design">
+        <vk-ribbon-group label="Properties">
+            <div class="vk-stack">
+                <span class="wb-tdname">Name: <b id="tdNameShow"></b></span>
+                <vk-ribbon-btn cmd="tdName" icon="tag" text="Rename table" />
+                <vk-ribbon-btn cmd="tdResize" icon="expand" text="Resize table" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Tools">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="pivotNew" icon="cubes" text="Summarise with PivotTable" />
+                <vk-ribbon-btn cmd="removeDups" icon="clone" text="Remove duplicates" />
+                <vk-ribbon-btn cmd="tdToRange" icon="th" text="Convert to range" />
+            </div>
+            <vk-ribbon-btn cmd="slicerNew" icon="filter" text="Insert slicer" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Table style options">
+            <div class="wb-tdopts">
+                <button type="button" data-cmd="tdOpt" data-arg="header"><input type="checkbox" tabindex="-1" /> Header row</button>
+                <button type="button" data-cmd="tdOpt" data-arg="totalRow"><input type="checkbox" tabindex="-1" /> Total row</button>
+                <button type="button" data-cmd="tdOpt" data-arg="banded"><input type="checkbox" tabindex="-1" /> Banded rows</button>
+                <button type="button" data-cmd="tdOpt" data-arg="firstCol"><input type="checkbox" tabindex="-1" /> First column</button>
+                <button type="button" data-cmd="tdOpt" data-arg="lastCol"><input type="checkbox" tabindex="-1" /> Last column</button>
+                <button type="button" data-cmd="tdOpt" data-arg="bandedCols"><input type="checkbox" tabindex="-1" /> Banded columns</button>
+                <button type="button" data-cmd="tdOpt" data-arg="filterBtn"><input type="checkbox" tabindex="-1" /> Filter button</button>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Table styles">
+            <div id="tdStyleGal" class="wb-tdgal"></div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Shape Format">
+        <vk-ribbon-group label="Insert shapes">
+            <vk-ribbon-menu icon="object-ungroup" text="Shapes" size="large"><div class="wb-shmenu" data-wb-shapes="shapeAdd"></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="random" text="Change shape" size="large"><div class="wb-shmenu" data-wb-shapes="shChange"></div></vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Shape styles">
+            <vk-ribbon-menu icon="magic" text="Styles" size="large"><vk-ribbon-menu-head text="Shape styles" /><div class="wb-shstyles" data-wb-shstyles></div></vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-color cmd="shFill" icon="paint-brush" value="#127A4F" tooltip="Shape fill" />
+                <vk-ribbon-color cmd="shLine" icon="pencil" value="#0B5A39" tooltip="Shape outline" />
+                <vk-ribbon-btn cmd="shFill" arg="none" icon="square-o" text="No fill" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="minus" text="Outline width">
+                    <vk-ribbon-item cmd="shLineW" arg="0" text="None" /><vk-ribbon-item cmd="shLineW" arg="1" text="1 px" /><vk-ribbon-item cmd="shLineW" arg="2" text="2 px" /><vk-ribbon-item cmd="shLineW" arg="4" text="4 px" /><vk-ribbon-item cmd="shLineW" arg="6" text="6 px" />
+                    <hr /><vk-ribbon-item cmd="shDash" arg="" text="Solid" /><vk-ribbon-item cmd="shDash" arg="dash" text="Dashes" /><vk-ribbon-item cmd="shDash" arg="dot" text="Dots" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="shShadow" icon="clone" text="Shadow" />
+                <vk-ribbon-menu icon="adjust" text="Transparency">
+                    <vk-ribbon-item cmd="shAlpha" arg="1" text="Solid" /><vk-ribbon-item cmd="shAlpha" arg=".75" text="25%" /><vk-ribbon-item cmd="shAlpha" arg=".5" text="50%" /><vk-ribbon-item cmd="shAlpha" arg=".25" text="75%" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="WordArt styles">
+            <vk-ribbon-menu icon="bold" text="Quick styles" size="large"><div class="wb-wagal" data-wb-wordart="shWordArt"></div></vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-color cmd="shTextColor" icon="font" value="#FFFFFF" tooltip="Text colour" />
+                <vk-ribbon-btn cmd="shFontSize" arg="2" icon="text-height" text="Bigger" />
+                <vk-ribbon-btn cmd="shFontSize" arg="-2" icon="text-width" text="Smaller" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="shBold" icon="bold" tooltip="Bold" />
+                <vk-ribbon-btn cmd="shItalic" icon="italic" tooltip="Italic" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="shAlign" arg="left" icon="align-left" tooltip="Text left" />
+                <vk-ribbon-btn cmd="shAlign" arg="center" icon="align-center" tooltip="Text centre" />
+                <vk-ribbon-btn cmd="shAlign" arg="right" icon="align-right" tooltip="Text right" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="objOrder" arg="front" icon="clone" text="Bring to front" />
+                <vk-ribbon-btn cmd="objOrder" arg="back" icon="clone fa-flip-horizontal" text="Send to back" />
+                <vk-ribbon-btn cmd="shDup" icon="copy" text="Duplicate" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="shRotate" arg="90" icon="repeat" text="Turn right 90°" />
+                <vk-ribbon-btn cmd="shRotate" arg="h" icon="arrows-h" text="Flip across" />
+                <vk-ribbon-btn cmd="shRotate" arg="v" icon="arrows-v" text="Flip down" />
+            </div>
+            <vk-ribbon-btn cmd="objAlign" arg="cell" icon="crosshairs" text="Snap to cell" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-btn cmd="shSize" icon="arrows-alt" text="Size and alt text" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Picture Format">
+        <vk-ribbon-group label="Adjust">
+            <vk-ribbon-menu icon="sliders" text="Corrections" size="large">
+                <vk-ribbon-item cmd="picAdjust" arg="b+15" icon="sun-o" text="Brighter" /><vk-ribbon-item cmd="picAdjust" arg="b-15" icon="moon-o" text="Darker" />
+                <vk-ribbon-item cmd="picAdjust" arg="c+20" icon="adjust" text="More contrast" /><vk-ribbon-item cmd="picAdjust" arg="c-20" icon="adjust" text="Less contrast" />
+                <vk-ribbon-item cmd="picAdjust" arg="s+25" icon="tint" text="More colour" /><vk-ribbon-item cmd="picAdjust" arg="s-25" icon="tint" text="Less colour" />
+                <hr /><vk-ribbon-item cmd="picAdjust" arg="reset" icon="undo" text="Reset corrections" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="filter" text="Artistic looks" size="large"><div class="wb-pfilters" data-wb-filters></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="adjust" text="Transparency" size="large">
+                <vk-ribbon-item cmd="picAlpha" arg="1" text="Solid" /><vk-ribbon-item cmd="picAlpha" arg=".8" text="20%" /><vk-ribbon-item cmd="picAlpha" arg=".6" text="40%" /><vk-ribbon-item cmd="picAlpha" arg=".4" text="60%" /><vk-ribbon-item cmd="picAlpha" arg=".2" text="80%" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="picChange" icon="exchange" text="Change picture" />
+                <vk-ribbon-btn cmd="picReset" icon="undo" text="Reset picture" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Picture styles">
+            <vk-ribbon-menu icon="picture-o" text="Frames" size="large"><vk-ribbon-menu-head text="Picture styles" /><div class="wb-frames" data-wb-frames></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="crop" text="Crop to shape" size="large">
+                <vk-ribbon-item cmd="picCrop" arg="none" text="No crop" /><vk-ribbon-item cmd="picCrop" arg="circle" icon="circle-o" text="Circle" /><vk-ribbon-item cmd="picCrop" arg="round" icon="square-o" text="Rounded" />
+                <vk-ribbon-item cmd="picCrop" arg="hex" text="Hexagon" /><vk-ribbon-item cmd="picCrop" arg="tri" text="Triangle" /><vk-ribbon-item cmd="picCrop" arg="diamond" text="Diamond" /><vk-ribbon-item cmd="picCrop" arg="star" icon="star-o" text="Star" /><vk-ribbon-item cmd="picCrop" arg="arch" text="Arch" /><vk-ribbon-item cmd="picCrop" arg="wave" text="Wavy edge" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Accessibility">
+            <vk-ribbon-btn cmd="picAlt" icon="universal-access" text="Alt text" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="objOrder" arg="front" icon="clone" text="Bring to front" />
+                <vk-ribbon-btn cmd="objOrder" arg="back" icon="clone fa-flip-horizontal" text="Send to back" />
+                <vk-ribbon-btn cmd="objAlign" arg="cell" icon="crosshairs" text="Snap to cell" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="picRotate" arg="90" icon="repeat" text="Turn right 90°" />
+                <vk-ribbon-btn cmd="picRotate" arg="h" icon="arrows-h" text="Flip across" />
+                <vk-ribbon-btn cmd="picRotate" arg="v" icon="arrows-v" text="Flip down" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-btn cmd="picSize" icon="arrows-alt" text="Size" size="large" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 </vk-ribbon>
@@ -595,6 +1017,8 @@
     <div class="vk-rswatches">@foreach (var c in colors.Take(16)) {<button type="button" data-cmd="tabColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
     <vk-ribbon-item cmd="tabColor" arg="" icon="ban" text="No colour" />
     <hr />
+    <vk-ribbon-item cmd="hideSheet" icon="eye-slash" text="Hide" />
+    <vk-ribbon-item cmd="unhideSheet" icon="eye" text="Unhide..." />
     <vk-ribbon-item cmd="protect" icon="lock" text="Protect sheet" />
     <vk-ribbon-item cmd="deleteSheet" icon="trash-o" text="Delete" />
 </div>
@@ -608,6 +1032,7 @@
 <div class="wb-print" id="printArea" aria-hidden="true"></div>
 
 @* ---------------- windows ---------------- *@
+<vk-dialog id="wbxDialog" title="Options" title-id="wbxTitle" body-id="wbxBody" icon="cog" ok-text="OK" ok-cmd="wbxOk" width="560px"></vk-dialog>
 <vk-dialog id="addinsDialog" title="Add-ins" icon="puzzle-piece" subtitle="Small tools built into Hrishikesha Workbook. They work on the selected cells." cancel-text="Close" width="640px">
     <div class="wb-addins">
         <button type="button" class="wb-addin" data-cmd="addinRun" data-arg="trim"><i class="fa fa-scissors"></i><span><b>Tidy spaces</b><small>Removes extra spaces before, after and inside the text.</small></span></button>
@@ -621,12 +1046,13 @@
     </div>
 </vk-dialog>
 
-<vk-dialog id="wbFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="760px">
+<vk-dialog id="wbFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="980px">
     <div class="vk-backstage">
         <nav class="vk-bs-nav">
             <button type="button" class="on" data-bs="home"><i class="fa fa-home"></i> Home</button>
-            <a href="/workbook/editor/new" target="_blank"><i class="fa fa-plus-circle"></i> New</a>
+            <button type="button" data-bs="new"><i class="fa fa-plus-circle"></i> New</button>
             <a href="/" target="_blank"><i class="fa fa-folder-open-o"></i> Open</a>
+            <button type="button" data-cmd="openExcel"><i class="fa fa-file-excel-o"></i> Open Excel file</button>
             <button type="button" data-cmd="share"><i class="fa fa-share-alt"></i> Share</button>
             <button type="button" data-cmd="makeCopy"><i class="fa fa-clone"></i> Make a copy</button>
             <button type="button" data-bs="export"><i class="fa fa-sign-out"></i> Download</button>
@@ -642,10 +1068,17 @@
                 <h4 id="bsTitle">@Model.Title</h4>
                 <p class="vk-muted"><i class="fa fa-cloud"></i> Saved on the Vaikunth Desk server as you type.</p>
                 <div class="vk-file-actions">
+                    <button type="button" class="vk-file-act" data-cmd="openExcel"><i class="fa fa-folder-open"></i><span><b>Open an Excel or CSV file</b><small>From this computer, up to 2 GB. Big files open in large-file mode and stay smooth.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="fileSave"><i class="fa fa-cloud-upload"></i><span><b>Save now</b><small>And keep this moment in Versions.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="fileExport"><i class="fa fa-file-excel-o"></i><span><b>Download for Excel (.xlsx)</b><small>Every sheet, formula, format, merged cell, comment and table.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="print"><i class="fa fa-file-pdf-o"></i><span><b>Print or save as PDF</b><small>Choose "Save as PDF" as the printer.</small></span></button>
                 </div>
+            </section>
+            <section data-bs-panel="new" hidden>
+                <div class="wb-new-head"><h4>New workbook</h4><span class="vk-muted" id="wbNewCount"></span></div>
+                <input class="vk-input wb-new-q" id="wbNewQ" placeholder="Search templates: budget, invoice, attendance, loan, travel..." autocomplete="off" />
+                <div class="wb-new-cats" id="wbNewCats"></div>
+                <div class="wb-new-grid" id="wbNewGrid"></div>
             </section>
             <section data-bs-panel="export" hidden>
                 <h4>Download a copy</h4>

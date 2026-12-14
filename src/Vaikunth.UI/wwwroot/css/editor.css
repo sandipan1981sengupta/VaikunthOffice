@@ -341,3 +341,83 @@
 .vk-dark .vk-views { background: rgba(255, 255, 255, .05); }
 .vk-dark .vk-view-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 .vk-dark .vk-view-btn.on { background: color-mix(in srgb, var(--app) 40%, #24263A); color: #fff; box-shadow: none; }
+
+/* font picker: each font in its own look (glass list) */
+.vk-fp{position:fixed;z-index:2147482500;width:290px;display:flex;flex-direction:column;border-radius:18px;padding:8px;background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(255,255,255,.82));backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 60px -20px rgba(30,32,96,.45),0 0 0 1px rgba(20,22,52,.06);animation:vkPopIn .14s ease-out}
+.vk-fp-q{border:1px solid #DADCE7;border-radius:20px;padding:7px 12px;font-size:13px;outline:none;margin-bottom:6px}
+.vk-fp-q:focus{border-color:var(--app)}
+.vk-fp-list{overflow:auto;flex:1;min-height:0}
+.vk-fp-head{position:sticky;top:0;z-index:1;font:700 11px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6B6F88;background:rgba(240,241,248,.96);padding:7px 10px;border-radius:8px;margin:4px 0 2px}
+.vk-fp-head em{font-style:normal;font-weight:500;opacity:.7;margin-left:4px}
+.vk-fp-row{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:6px 10px;border-radius:9px;cursor:pointer;font-size:16px;color:#1F2238;text-align:left}
+.vk-fp-row:hover{background:color-mix(in srgb,var(--app) 12%,transparent)}
+.vk-fp-row span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vk-fp-row small{font:11px Inter,sans-serif;color:#6B6F88}.vk-fp-row small .fa-check{color:var(--app)}
+.vk-fp-more{margin-top:6px;border:1px dashed #C9CCDA;background:transparent;border-radius:12px;padding:7px;font-size:12.5px;cursor:pointer;color:var(--app)}
+.vk-dark .vk-fp,html[data-theme=dark] .vk-fp{background:linear-gradient(150deg,rgba(44,47,88,.95),rgba(28,30,58,.9));border-color:rgba(255,255,255,.12)}
+.vk-dark .vk-fp-row,html[data-theme=dark] .vk-fp-row{color:#E6E8F5}
+.vk-dark .vk-fp-head,html[data-theme=dark] .vk-fp-head{background:rgba(40,43,80,.96);color:#A9ADC8}
+.vk-dark .vk-fp-q,html[data-theme=dark] .vk-fp-q{background:rgba(0,0,0,.25);border-color:#3A3D57;color:#E6E8F5}
+
+/* ---- colour pickers for Pages and Workbook (vk-colors.js) ---- */
+.vk-rb.vk-cbtn { position: relative; }
+.vk-rb.vk-cbtn .vk-cbar { position: absolute; left: 50%; bottom: 3px; width: 18px; height: 4px; margin-left: -9px; border-radius: 2px; background: var(--cbar, #C24A1C); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; }
+.vk-rb.vk-rb-lg.vk-cbtn .vk-cbar, .vk-rb.vk-cbtn:has(span) .vk-cbar { left: 13px; margin-left: -9px; bottom: 4px; }
+.vk-rb.vk-cbtn > i.fa { transform: translateY(-2px); }
+.vk-rmenu-pop.vk-cpop { min-width: 262px; }
+.vk-cpal { padding: 2px 8px 4px; }
+.vk-cp-h { font-size: 11px; font-weight: 700; color: #5B6080; margin: 8px 0 5px; }
+.vk-cp-h:first-child { margin-top: 2px; }
+.vk-cp-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 4px; }
+.vk-cp-grid.steps { gap: 0 4px; margin-top: 5px; }
+.vk-cp-grid.steps .vk-csw { border-radius: 0; height: 17px; border-bottom-width: 0; }
+.vk-cp-grid.steps .vk-csw:nth-child(-n+10) { border-radius: 4px 4px 0 0; }
+.vk-cp-grid.steps .vk-csw:nth-last-child(-n+10) { border-radius: 0 0 4px 4px; border-bottom-width: 1px; }
+.vk-cp-grid[style] { }
+.vk-csw { width: 20px; height: 20px; padding: 0; border: 1px solid rgba(0,0,0,.14); border-radius: 5px; cursor: pointer; position: relative; }
+.vk-csw:hover { z-index: 1; transform: scale(1.18); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--app); border-radius: 4px !important; }
+.vk-cp-acts:empty { display: none; }
+.vk-cp-acts { margin-top: 6px; }
+.vk-dark .vk-cp-h { color: #A9ADC8; } .vk-dark .vk-csw { border-color: rgba(255,255,255,.16); } .vk-dark .vk-csw:hover { box-shadow: 0 0 0 2px #1E2030, 0 0 0 3.5px var(--app); }
+
+/* ---- v30: bigger pop-ups (Pages and Workbook) ---- */
+.vk-rmenu-pop.wide { max-width: 720px; }
+.vk-rmenu-pop:has(.wb-shmenu, .pg-shmenu, .wb-cs, .vk-cpal) { max-width: none; overflow-x: hidden; }
+body[data-app=pages] .vk-rmenu-pop, body[data-app=workbook] .vk-rmenu-pop { max-width: 520px; max-height: 78vh; overflow-x: hidden; }
+body[data-app=pages] .vk-rmenu-pop.wide, body[data-app=workbook] .vk-rmenu-pop.wide { max-width: 760px; }
+body[data-app=pages] .vk-rmenu-pop .vk-rmenu-item, body[data-app=workbook] .vk-rmenu-pop .vk-rmenu-item { min-height: 32px; }
+
+/* ---- v30: clear, coloured ribbon icons (our own colour scheme) for Pages and Workbook ---- */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :not(.vk-rmenu-lg) > .vk-rb:not(.vk-rb-lg) > i.fa:first-child { color: var(--ic, #3B3F5C); }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa:first-child { color: var(--ic, var(--app));
+    background: linear-gradient(150deg, color-mix(in srgb, var(--ic, var(--app)) 16%, #fff), color-mix(in srgb, var(--ic, var(--app)) 5%, #fff));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--app)) 18%, transparent), inset 0 1px 0 #fff; }
+.vk-dark:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa:first-child { background: linear-gradient(150deg, color-mix(in srgb, var(--ic, var(--app)) 30%, #262839), color-mix(in srgb, var(--ic, var(--app)) 12%, #1E2030)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+/* blues: pictures, tables, files, links */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-picture-o,.fa-image,.fa-file-image-o,.fa-link,.fa-external-link,.fa-globe,.fa-table,.fa-th,.fa-th-large,.fa-th-list,.fa-file-o,.fa-file-text-o,.fa-file-text,.fa-folder-open-o,.fa-floppy-o,.fa-clone,.fa-copy,.fa-files-o,.fa-clipboard,.fa-cloud,.fa-envelope-o,.fa-address-card-o,.fa-database,.fa-language,.fa-keyboard-o) { --ic: #2563C9; }
+/* greens: charts, data, filters, sort, success */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-bar-chart,.fa-line-chart,.fa-area-chart,.fa-filter,.fa-sort,.fa-sort-alpha-asc,.fa-sort-alpha-desc,.fa-sort-numeric-asc,.fa-sort-amount-asc,.fa-sort-amount-desc,.fa-check,.fa-check-circle,.fa-check-circle-o,.fa-check-square-o,.fa-calculator,.fa-file-excel-o,.fa-calendar,.fa-calendar-o,.fa-calendar-check-o,.fa-tasks,.fa-list-alt,.fa-usd,.fa-inr,.fa-percent,.fa-hashtag) { --ic: #16884F; }
+/* oranges: shapes, illustrations, smart art, icons */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-cubes,.fa-pie-chart,.fa-circle-o-notch,.fa-object-ungroup,.fa-object-group,.fa-square-o,.fa-square,.fa-circle,.fa-circle-o,.fa-star-o,.fa-heart-o,.fa-smile-o,.fa-puzzle-piece,.fa-sitemap,.fa-cubes,.fa-diamond,.fa-bolt,.fa-sun-o,.fa-snowflake-o,.fa-map-signs,.fa-map-pin,.fa-flag-checkered,.fa-random,.fa-crop) { --ic: #E07A12; }
+/* purples: design, styles, magic, WordArt, themes */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-paint-brush,.fa-magic,.fa-adjust,.fa-sliders,.fa-columns,.fa-header,.fa-paragraph,.fa-quote-left,.fa-book,.fa-bookmark-o,.fa-tag,.fa-tags,.fa-moon-o,.fa-code,.fa-terminal,.fa-cog,.fa-braille) { --ic: #7A3FD1; }
+/* reds: delete, clear, protect, media */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-trash-o,.fa-eraser,.fa-ban,.fa-times,.fa-times-circle,.fa-times-circle-o,.fa-scissors,.fa-lock,.fa-key,.fa-shield,.fa-film,.fa-youtube-play,.fa-play-circle-o,.fa-microphone,.fa-file-pdf-o,.fa-exclamation-triangle,.fa-stop) { --ic: #C8322A; }
+/* teals: comments, review, people, view */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-comment-o,.fa-comments-o,.fa-commenting-o,.fa-sticky-note-o,.fa-eye,.fa-eye-slash,.fa-search,.fa-search-plus,.fa-users,.fa-user,.fa-user-plus,.fa-share,.fa-volume-up,.fa-universal-access,.fa-history,.fa-clock-o,.fa-info-circle,.fa-question-circle,.fa-question-circle-o,.fa-print,.fa-expand,.fa-compress,.fa-arrows-alt,.fa-window-maximize,.fa-window-restore,.fa-window-minimize) { --ic: #0E8C95; }
+/* text tools: dark navy, so formatting reads crisp */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-bold,.fa-italic,.fa-underline,.fa-strikethrough,.fa-subscript,.fa-superscript,.fa-align-left,.fa-align-center,.fa-align-right,.fa-align-justify,.fa-indent,.fa-outdent,.fa-list-ul,.fa-list-ol,.fa-list,.fa-text-height,.fa-text-width,.fa-i-cursor,.fa-arrows-h,.fa-arrows-v,.fa-level-up,.fa-level-down,.fa-long-arrow-right,.fa-long-arrow-left,.fa-long-arrow-up,.fa-long-arrow-down,.fa-undo,.fa-repeat,.fa-refresh) { --ic: #23264A; }
+/* colour tools always show a colour */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :not(.vk-rmenu-lg) > .vk-rb:not(.vk-rb-lg) > i.fa-tint { --ic: transparent; background: conic-gradient(from 200deg, #E5484D, #F2A93B, #2EAD5F, #2D7FE0, #8A4FE0, #E5484D); -webkit-background-clip: text; background-clip: text; text-shadow: none; }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i.fa-font { --ic: #23264A; }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i.fa-tint { --ic: #D2453A; }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop) > i.fa-font { --ic: #2D3170; }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb:not(.vk-rb-lg).on > i.fa:first-child { --ic: var(--app); }
+/* dark mode: lighter tones */
+.vk-dark:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i.fa:first-child { filter: brightness(1.5) saturate(1.1); }
+.vk-dark:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body .vk-rb > i:is(.fa-bold,.fa-italic,.fa-underline,.fa-strikethrough,.fa-subscript,.fa-superscript,.fa-align-left,.fa-align-center,.fa-align-right,.fa-align-justify,.fa-indent,.fa-outdent,.fa-list-ul,.fa-list-ol,.fa-list,.fa-text-height,.fa-text-width,.fa-i-cursor,.fa-arrows-h,.fa-arrows-v,.fa-level-up,.fa-level-down,.fa-long-arrow-right,.fa-long-arrow-left,.fa-long-arrow-up,.fa-long-arrow-down,.fa-undo,.fa-repeat,.fa-refresh,.fa-font) { --ic: #E4E6F5; filter: none; }
+
+/* colour bar on fill and font colour buttons (Workbook/Pages), like a paint pot with its colour under it */
+:is(body[data-app=pages], body[data-app=workbook]) .vk-rb.vk-cbtn .vk-cbar { width: 20px; height: 5px; margin-left: -10px; border-radius: 1.5px; }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa-tint:first-child { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.3); background: conic-gradient(from 210deg at 50% 55%, #E5484D, #F2A93B, #2EAD5F, #2D7FE0, #8A4FE0, #E5484D); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.5); }
+:is(body[data-app=pages], body[data-app=workbook]) .vk-ribbon-body :is(.vk-rb-lg, .vk-rmenu-lg .vk-rb-drop):not(.on) > i.fa-font:first-child { color: #2D3170; background: linear-gradient(150deg, #fff, #EEF0FA); box-shadow: inset 0 -4px 0 #C24A1C, inset 0 0 0 1px rgba(45,49,112,.18); }

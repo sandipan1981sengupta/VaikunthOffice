@@ -197,7 +197,7 @@
     on("fmtLockRatio", function () { lockRatio = !lockRatio; SL.setOn("fmtLockRatio", null, lockRatio); });
     on("boxWcm", function (v) { v = +v; if (!(v > 0)) return; each(function (b) { var nw = v / cmW() * 100; if (lockRatio && b.w) b.h = b.h * nw / b.w; b.w = nw; }); });
     on("boxHcm", function (v) { v = +v; if (!(v > 0)) return; each(function (b) { var nh = v / CMH * 100; if (lockRatio && b.h) b.w = b.w * nh / b.h; b.h = nh; }); });
-    function setNum(id, v) { var e = document.getElementById(id); if (e && document.activeElement !== e) e.value = v; }
+    function setNum(id, v) { var cmd = id === "numWcm" ? "boxWcm" : id === "numHcm" ? "boxHcm" : null; document.querySelectorAll(cmd ? 'input[data-cmd="' + cmd + '"]' : "#" + id).forEach(function (e) { if (document.activeElement !== e) e.value = v; }); }
 
     // ------------------------------------------------------------ Selection pane: everything on the slide, top first
     var KIND = { text: "Text box", shape: "Shape", image: "Picture", chart: "Chart", table: "Table", icon: "Icon", video: "Video", audio: "Sound", smart: "SmartArt", ink: "Ink" };

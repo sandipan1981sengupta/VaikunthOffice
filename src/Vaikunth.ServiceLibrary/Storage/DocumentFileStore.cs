@@ -43,6 +43,10 @@ public interface IDocumentFileStore
     Task<string?> ReadAsync(string relativePath, CancellationToken ct = default);
     bool Exists(string relativePath);
 
+    /// <summary>The full path on disk for a path relative to <see cref="Root"/> (refuses paths that leave the root).
+    /// Used by Hrishikesha Workbook's large-file mode, which keeps a folder of row blocks next to the file.</summary>
+    string FullPathOf(string relativePath);
+
     /// <summary>Removes a deleted client's folder ({client}/) with all its files. Returns false when it couldn't (the error is logged).</summary>
     bool DeleteClientFolder(Guid tenantId);
 }
@@ -107,6 +111,8 @@ public sealed class DocumentFileStore : IDocumentFileStore
     }
 
     public bool Exists(string relativePath) => File.Exists(Full(relativePath));
+
+    public string FullPathOf(string relativePath) => Full(relativePath);
 
     public bool DeleteClientFolder(Guid tenantId)
     {

@@ -64,6 +64,7 @@ public sealed class DocumentService : IDocumentService
         var isNew = save.DocumentId is null;
         var id = save.DocumentId ?? Guid.NewGuid();
         var path = _files.PathFor(tenantId, save.App, id);
+        size += Math.Max(0, save.ExtraBytes);   // a large workbook's row blocks count towards the storage quota too
 
         // 1. write the content next to the real file, 2. record it in the database (checks rights and quota), 3. swap the file in
         var staged = await _files.StageAsync(path, content);

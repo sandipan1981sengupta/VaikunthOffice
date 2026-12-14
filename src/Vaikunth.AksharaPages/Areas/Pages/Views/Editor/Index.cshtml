@@ -213,6 +213,12 @@
     @* ---------------- Insert ---------------- *@
     <vk-ribbon-tab title="Insert">
         <vk-ribbon-group label="Pages">
+            <vk-ribbon-menu icon="file-image-o" text="Cover page" size="large" menu-class="wide" tooltip="A full first page with a painted picture, title and date">
+                <vk-ribbon-menu-head text="Cover pages" />
+                <div class="pg-covers" data-pg-covers></div>
+                <hr />
+                <vk-ribbon-item cmd="coverRemove" icon="trash-o" text="Remove the cover page" />
+            </vk-ribbon-menu>
             <vk-ribbon-btn cmd="pageBreak" icon="scissors" text="Page break" size="large" tooltip="Start a new page here (Ctrl+Enter)" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Tables">
@@ -230,40 +236,40 @@
                 <vk-ribbon-item cmd="tableDelete" arg="row" icon="minus-square-o" text="Delete the row" />
                 <vk-ribbon-item cmd="tableDelete" arg="col" icon="minus-square-o" text="Delete the column" />
                 <vk-ribbon-item cmd="tableDelete" arg="table" icon="trash-o" text="Delete the table" />
+                <vk-ribbon-item cmd="tableSelect" icon="object-group" text="Select the table" />
                 <vk-ribbon-item cmd="tableStyle" arg="banded" icon="bars" text="Banded rows" />
                 <vk-ribbon-item cmd="tableStyle" arg="plain" icon="square-o" text="Plain grid" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Illustrations">
             <vk-ribbon-btn cmd="insertImage" icon="picture-o" text="Picture" size="large" tooltip="A picture from this computer" />
-            <vk-ribbon-btn cmd="drawing" icon="paint-brush" text="Drawing" size="large" tooltip="Draw with the mouse or a pen and put it in the page" />
-            <vk-ribbon-menu icon="star-o" text="Shapes" size="large">
-                <vk-ribbon-item cmd="shape" arg="rect" icon="square" text="Rectangle" />
-                <vk-ribbon-item cmd="shape" arg="round" icon="square-o" text="Rounded box" />
-                <vk-ribbon-item cmd="shape" arg="circle" icon="circle" text="Circle" />
-                <vk-ribbon-item cmd="shape" arg="arrow" icon="long-arrow-right" text="Arrow" />
-                <vk-ribbon-item cmd="shape" arg="star" icon="star" text="Star" />
-                <vk-ribbon-item cmd="shape" arg="callout" icon="comment" text="Callout" />
+            <vk-ribbon-menu icon="object-ungroup" text="Shapes" size="large" menu-class="wide" tooltip="45 shapes: lines, boxes, arrows, stars, callouts, flowchart">
+                <div class="pg-shmenu" data-pg-shapes="pgShape"></div>
             </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="pgIcons" icon="heart-o" text="Icons" tooltip="Hundreds of simple icons, in any colour" />
+                <vk-ribbon-btn cmd="pgIllustration" icon="image" text="Illustrations" tooltip="Painted scenes in 12 colour sets, our own art" />
+                <vk-ribbon-btn cmd="drawing" icon="paint-brush" text="Drawing" tooltip="Draw with the mouse or a pen and put it in the page" />
+            </div>
+            <vk-ribbon-btn cmd="pgDiagram" icon="sitemap" text="Diagram" size="large" tooltip="Process, cycle, pyramid, tree, list or target" />
+            <vk-ribbon-btn cmd="pgChart" icon="bar-chart" text="Chart" size="large" tooltip="Column, bar, line, area, pie or doughnut" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Media">
+            <vk-ribbon-btn cmd="video" icon="youtube-play" text="Online video" size="large" tooltip="A YouTube or Vimeo video, as a picture that opens it" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Links">
             <vk-ribbon-menu cmd="insertLink" icon="link" text="Link" size="large" tooltip="Link (Ctrl+K)">
                 <vk-ribbon-item cmd="insertLink" icon="link" text="Insert link…" hint="Ctrl+K" />
                 <vk-ribbon-item cmd="removeLink" icon="chain-broken" text="Remove link" />
             </vk-ribbon-menu>
-        </vk-ribbon-group>
-        <vk-ribbon-group label="Contents">
-            <vk-ribbon-btn cmd="tocInsert" icon="list-alt" text="Table of contents" size="large" />
-        </vk-ribbon-group>
-        <vk-ribbon-group label="Bookmarks">
             <vk-ribbon-menu icon="bookmark-o" text="Bookmarks" size="large" id="bookmarkMenu">
                 <vk-ribbon-item cmd="bookmarkAdd" icon="plus" text="Add a bookmark here…" />
                 <vk-ribbon-menu-head text="Go to" />
                 <div id="bookmarkList" class="pg-menu-list"></div>
             </vk-ribbon-menu>
         </vk-ribbon-group>
-        <vk-ribbon-group label="Media">
-            <vk-ribbon-btn cmd="video" icon="youtube-play" text="Online video" size="large" tooltip="A YouTube or Vimeo video, as a picture that opens it" />
+        <vk-ribbon-group label="Contents">
+            <vk-ribbon-btn cmd="tocInsert" icon="list-alt" text="Table of contents" size="large" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Comments">
             <vk-ribbon-btn cmd="commentNew" icon="commenting-o" text="New comment" size="large" tooltip="Comment on the selected text (Ctrl+Alt+M)" />
@@ -279,17 +285,6 @@
                 <vk-ribbon-item cmd="pageNumbers" arg="none" icon="ban" text="No page numbers" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
-        <vk-ribbon-group label="Symbols">
-            <vk-ribbon-btn cmd="equation" icon="superscript" text="Equation" size="large" tooltip="A formula such as x^2 + y_1 = 10" />
-            <vk-ribbon-menu icon="usd" text="Symbol" size="large" menu-class="wide">
-                <vk-ribbon-menu-head text="Symbols" />
-                <div class="pg-glyphs">@foreach (var s in symbols) {<button type="button" data-cmd="insertText" data-arg="@s" title="@s">@s</button>}</div>
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="smile-o" text="Emoji" size="large" menu-class="wide">
-                <vk-ribbon-menu-head text="Emoji" />
-                <div class="pg-glyphs emoji">@foreach (var s in emojis) {<button type="button" data-cmd="insertText" data-arg="@s">@s</button>}</div>
-            </vk-ribbon-menu>
-        </vk-ribbon-group>
         <vk-ribbon-group label="Text">
             <div class="pg-stack">
                 <vk-ribbon-menu icon="calendar" text="Date and time" id="dateMenu">
@@ -301,10 +296,102 @@
                 <vk-ribbon-btn cmd="insertHr" icon="minus" text="Line" />
                 <vk-ribbon-btn cmd="insertVerse" icon="sun-o" text="Verse" />
             </div>
+            <vk-ribbon-btn cmd="pgTextBox" icon="font" text="Text box" size="large" tooltip="A box of text that can sit beside the paragraphs" />
+            <vk-ribbon-menu icon="bold" text="WordArt" size="large" menu-class="wide">
+                <vk-ribbon-menu-head text="Fancy text" />
+                <div class="pg-wagal" data-pg-wordart="pgWordArt"></div>
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="cubes" text="Quick parts" size="large" id="quickMenu">
+                <vk-ribbon-menu-head text="Fields" />
+                <vk-ribbon-item cmd="pgField" arg="title" icon="header" text="Title" />
+                <vk-ribbon-item cmd="pgField" arg="author" icon="user" text="Author" />
+                <vk-ribbon-item cmd="pgField" arg="subject" icon="tag" text="Subject" />
+                <vk-ribbon-item cmd="pgField" arg="company" icon="building-o" text="Company" />
+                <vk-ribbon-item cmd="pgField" arg="date" icon="calendar" text="Date" />
+                <vk-ribbon-item cmd="pgField" arg="time" icon="clock-o" text="Time" />
+                <vk-ribbon-item cmd="pgField" arg="pages" icon="files-o" text="Number of pages" />
+                <vk-ribbon-item cmd="pgField" arg="words" icon="sort-numeric-asc" text="Number of words" />
+                <vk-ribbon-item cmd="pgFieldsUpdate" icon="refresh" text="Update fields" hint="F9" />
+                <vk-ribbon-menu-head text="Saved parts" />
+                <div class="pg-menu-list" data-pg-quick></div>
+                <vk-ribbon-item cmd="pgQuickSave" icon="floppy-o" text="Save the selection as a quick part…" />
+            </vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="text-height" text="Drop cap">
+                    <vk-ribbon-item cmd="pgDropCap" arg="drop" text="In the text" />
+                    <vk-ribbon-item cmd="pgDropCap" arg="margin" text="In the margin" />
+                    <vk-ribbon-item cmd="pgDropCap" arg="none" icon="ban" text="None" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="pgSignature" icon="pencil-square-o" text="Signature line" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Symbols">
+            <vk-ribbon-btn cmd="equation" icon="superscript" text="Equation" size="large" tooltip="A formula such as x^2 + y_1 = 10" />
+            <vk-ribbon-menu icon="usd" text="Symbol" size="large" menu-class="wide">
+                <vk-ribbon-menu-head text="Symbols" />
+                <div class="pg-glyphs">@foreach (var s in symbols) {<button type="button" data-cmd="insertText" data-arg="@s" title="@s">@s</button>}</div>
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="smile-o" text="Emoji" size="large" menu-class="wide">
+                <vk-ribbon-menu-head text="Emoji" />
+                <div class="pg-glyphs emoji">@foreach (var s in emojis) {<button type="button" data-cmd="insertText" data-arg="@s">@s</button>}</div>
+            </vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- Layout ---------------- *@
+    @* ---------------- Design ---------------- *@
+    <vk-ribbon-tab title="Design">
+        <vk-ribbon-group label="Document formatting">
+            <vk-ribbon-menu icon="paint-brush" text="Themes" size="large" menu-class="wide" tooltip="Colours and fonts for headings, tables and quotes">
+                <vk-ribbon-menu-head text="Themes" />
+                <div class="pg-themes" data-pg-themes></div>
+                <hr />
+                <vk-ribbon-item cmd="themeGallery" icon="th" text="See every theme…" />
+                <vk-ribbon-item cmd="designReset" icon="undo" text="Back to the plain look" />
+            </vk-ribbon-menu>
+            <div class="pg-sets" data-pg-sets></div>
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="tint" text="Colours" menu-class="wide"><vk-ribbon-menu-head text="Theme colours" /><div class="pg-colorsets" data-pg-colors></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="font" text="Fonts"><vk-ribbon-menu-head text="Theme fonts" /><div class="pg-fontsets" data-pg-fonts></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="text-height" text="Paragraph spacing">
+                    <vk-ribbon-item cmd="paraSpace" arg="" text="As the style set" />
+                    <vk-ribbon-item cmd="paraSpace" arg="compact" text="Compact" />
+                    <vk-ribbon-item cmd="paraSpace" arg="normal" text="Normal" />
+                    <vk-ribbon-item cmd="paraSpace" arg="open" text="Open" />
+                    <vk-ribbon-item cmd="paraSpace" arg="relaxed" text="Relaxed" />
+                    <vk-ribbon-item cmd="paraSpace" arg="double" text="Double" />
+                </vk-ribbon-menu>
+            </div>
+            <vk-ribbon-btn cmd="designDefault" icon="check-square-o" text="Set as default" size="large" tooltip="New documents start with this theme and style set" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Page background">
+            <vk-ribbon-menu icon="square-o" text="Page borders" size="large">
+                <vk-ribbon-item cmd="pageBorder" arg="none" icon="ban" text="None" />
+                <vk-ribbon-item cmd="pageBorder" arg="line" icon="square-o" text="Thin line" />
+                <vk-ribbon-item cmd="pageBorder" arg="double" icon="clone" text="Double line" />
+                <vk-ribbon-item cmd="pageBorder" arg="gold" icon="star-o" text="Gold frame" />
+                <vk-ribbon-item cmd="pageBorder" arg="shadow" icon="square" text="Shadow box" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="tint" text="Page colour" size="large">
+                <div class="vk-rswatches">@foreach (var c in new[] { "#FFFFFF", "#FBF6EA", "#FFF7ED", "#F0FDF4", "#EFF6FF", "#F5F3FF", "#FDF2F8", "#F3F4F6", "#FEFCE8", "#ECFEFF", "#E6F7F6", "#EEF0FF" }) {<button type="button" data-cmd="pageColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                <vk-ribbon-item cmd="pageColor" arg="" icon="ban" text="No colour" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="picture-o" text="Picture background" size="large" tooltip="A painted picture on every page: top, band, side, corner or full">
+                <vk-ribbon-item cmd="pageArt" icon="picture-o" text="Choose a picture…" />
+                <vk-ribbon-item cmd="pageArtClear" icon="ban" text="No picture" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="tag" text="Watermark" size="large">
+                <vk-ribbon-item cmd="watermark" arg="DRAFT" text="DRAFT" />
+                <vk-ribbon-item cmd="watermark" arg="CONFIDENTIAL" text="CONFIDENTIAL" />
+                <vk-ribbon-item cmd="watermark" arg="DO NOT COPY" text="DO NOT COPY" />
+                <vk-ribbon-item cmd="watermark" arg="SAMPLE" text="SAMPLE" />
+                <vk-ribbon-item cmd="watermark" arg="custom" icon="pencil" text="Your own text…" />
+                <hr />
+                <vk-ribbon-item cmd="watermark" arg="" icon="ban" text="Remove watermark" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
     <vk-ribbon-tab title="Layout">
         <vk-ribbon-group label="Page setup">
             <vk-ribbon-menu icon="columns" text="Margins" size="large" id="marginMenu">
@@ -351,28 +438,6 @@
                 </div>
             </div>
         </vk-ribbon-group>
-        <vk-ribbon-group label="Page background">
-            <vk-ribbon-menu icon="square-o" text="Page borders" size="large">
-                <vk-ribbon-item cmd="pageBorder" arg="none" icon="ban" text="None" />
-                <vk-ribbon-item cmd="pageBorder" arg="line" icon="square-o" text="Thin line" />
-                <vk-ribbon-item cmd="pageBorder" arg="double" icon="clone" text="Double line" />
-                <vk-ribbon-item cmd="pageBorder" arg="gold" icon="star-o" text="Gold frame" />
-                <vk-ribbon-item cmd="pageBorder" arg="shadow" icon="square" text="Shadow box" />
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="tint" text="Page colour" size="large">
-                <div class="vk-rswatches">@foreach (var c in new[] { "#FFFFFF", "#FBF6EA", "#FFF7ED", "#F0FDF4", "#EFF6FF", "#F5F3FF", "#FDF2F8", "#F3F4F6", "#FEFCE8", "#ECFEFF", "#E6F7F6", "#EEF0FF" }) {<button type="button" data-cmd="pageColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
-                <vk-ribbon-item cmd="pageColor" arg="" icon="ban" text="No colour" />
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="tag" text="Watermark" size="large">
-                <vk-ribbon-item cmd="watermark" arg="DRAFT" text="DRAFT" />
-                <vk-ribbon-item cmd="watermark" arg="CONFIDENTIAL" text="CONFIDENTIAL" />
-                <vk-ribbon-item cmd="watermark" arg="DO NOT COPY" text="DO NOT COPY" />
-                <vk-ribbon-item cmd="watermark" arg="SAMPLE" text="SAMPLE" />
-                <vk-ribbon-item cmd="watermark" arg="custom" icon="pencil" text="Your own text…" />
-                <hr />
-                <vk-ribbon-item cmd="watermark" arg="" icon="ban" text="Remove watermark" />
-            </vk-ribbon-menu>
-        </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- References ---------------- *@
@@ -406,10 +471,69 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Captions">
             <vk-ribbon-btn cmd="caption" icon="font" text="Insert caption" size="large" tooltip="Figure 1, Table 1 … under a picture or table" />
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="list-ol" text="Table of figures">
+                    <vk-ribbon-item cmd="figuresInsert" arg="Figure" text="Figures" />
+                    <vk-ribbon-item cmd="figuresInsert" arg="Table" text="Tables" />
+                    <vk-ribbon-item cmd="figuresUpdate" icon="refresh" text="Update table of figures" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="crossRef" icon="exchange" text="Cross-reference" tooltip="Point to a heading, caption or bookmark (“see page 4”)" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Index">
+            <vk-ribbon-btn cmd="indexMark" icon="map-pin" text="Mark entry" size="large" tooltip="Add the selected words to the index" />
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="indexInsert" icon="sort-alpha-asc" text="Insert index" />
+                <vk-ribbon-btn cmd="indexUpdate" icon="refresh" text="Update index" />
+            </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- Review ---------------- *@
+    @* ---------------- Mailings ---------------- *@
+    <vk-ribbon-tab title="Mailings">
+        <vk-ribbon-group label="Create">
+            <vk-ribbon-btn cmd="mailEnvelope" icon="envelope-o" text="Envelopes" size="large" tooltip="A DL envelope with the address, in a new document" />
+            <vk-ribbon-btn cmd="mailLabels" icon="th-large" text="Labels" size="large" tooltip="A sheet of address labels" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Start mail merge">
+            <vk-ribbon-btn cmd="mailRecipients" icon="users" text="Select recipients" size="large" tooltip="Paste a list, load a CSV file or use a sample list" />
+            <vk-ribbon-btn cmd="mailEdit" icon="list" text="Edit recipient list" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Write and insert fields">
+            <vk-ribbon-btn cmd="mailHighlight" icon="paint-brush" text="Highlight fields" size="large" toggle="true" />
+            <vk-ribbon-btn cmd="mailAddress" icon="address-card-o" text="Address block" size="large" />
+            <vk-ribbon-menu icon="hand-paper-o" text="Greeting line" size="large">
+                <vk-ribbon-item cmd="mailGreeting" arg="formal" text="Dear Mr Sharma," />
+                <vk-ribbon-item cmd="mailGreeting" arg="casual" text="Hi Ravi," />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="plus-square-o" text="Insert field" size="large">
+                <vk-ribbon-menu-head text="Fields in the list" />
+                <div class="pg-menu-list" data-pg-mergefields></div>
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Preview results">
+            <vk-ribbon-btn cmd="mailPreview" icon="eye" text="Preview" size="large" toggle="true" />
+            <div class="pg-stack">
+                <div class="pg-mailnav">
+                    <vk-ribbon-btn cmd="mailNav" arg="first" icon="step-backward" tooltip="First" />
+                    <vk-ribbon-btn cmd="mailNav" arg="-1" icon="chevron-left" tooltip="Previous" />
+                    <span id="mailRec" class="pg-mailrec">–</span>
+                    <vk-ribbon-btn cmd="mailNav" arg="1" icon="chevron-right" tooltip="Next" />
+                    <vk-ribbon-btn cmd="mailNav" arg="last" icon="step-forward" tooltip="Last" />
+                </div>
+                <span class="pg-mailcount"><i class="fa fa-users"></i> <span id="mailCount">No list yet</span></span>
+                <vk-ribbon-btn cmd="mailCheck" icon="check-circle-o" text="Check for errors" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Finish">
+            <vk-ribbon-menu icon="flag-checkered" text="Finish & merge" size="large">
+                <vk-ribbon-item cmd="mailFinish" arg="new" icon="file-text-o" text="Edit each copy (new document)" />
+                <vk-ribbon-item cmd="mailFinish" arg="print" icon="print" text="Print every copy" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
     <vk-ribbon-tab title="Review">
         <vk-ribbon-group label="Proofing">
             <vk-ribbon-btn cmd="spell" icon="check-square-o" text="Spelling" size="large" tooltip="Underline spelling mistakes" toggle="true" />
@@ -449,6 +573,8 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Protect">
             <vk-ribbon-btn cmd="lock" icon="lock" text="Read only" size="large" tooltip="Stop changes on this screen until you switch it off" toggle="true" />
+            <vk-ribbon-btn cmd="restrict" icon="shield" text="Restrict editing" size="large" tooltip="Allow only comments, or only tracked changes" />
+            <vk-ribbon-btn cmd="protectPw" icon="key" text="Password" size="large" tooltip="Encrypt the document with a password" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -476,9 +602,199 @@
             <vk-ribbon-btn cmd="showHeader" icon="window-maximize" text="Header & footer" size="large" toggle="true" />
             <vk-ribbon-btn cmd="marks" icon="paragraph" text="Marks" size="large" toggle="true" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Window">
+            <vk-ribbon-btn cmd="newWindow" icon="window-restore" text="New window" size="large" tooltip="The same document in another tab" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Macros">
+            <vk-ribbon-menu icon="play-circle-o" text="Macros" size="large">
+                <vk-ribbon-item cmd="macros" icon="list" text="See macros…" />
+                <vk-ribbon-item cmd="macroRecord" icon="circle" text="Record a macro…" />
+                <vk-ribbon-item cmd="macroStop" icon="stop" text="Stop recording" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Dark mode">
             <vk-ribbon-btn cmd="darkMode" icon="moon-o" text="Dark mode" size="large" toggle="true" />
             <vk-ribbon-btn cmd="darkPage" icon="adjust" text="Switch page" size="large" tooltip="In dark mode: a dark page or a white page" toggle="true" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Contextual: Shape Format ---------------- *@
+    <vk-ribbon-tab title="Shape Format">
+        <vk-ribbon-group label="Shapes">
+            <vk-ribbon-menu icon="object-ungroup" text="Shapes" size="large" menu-class="wide"><div class="pg-shmenu" data-pg-shapes="pgShape"></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="random" text="Change shape" size="large" menu-class="wide"><div class="pg-shmenu" data-pg-shapes="pgShChange"></div></vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Shape styles">
+            <vk-ribbon-menu icon="magic" text="Styles" size="large" menu-class="wide"><vk-ribbon-menu-head text="Shape styles" /><div class="pg-shstyles" data-pg-shstyles></div></vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-color cmd="pgShFill" icon="paint-brush" value="#3F45B5" tooltip="Shape fill" />
+                <vk-ribbon-color cmd="pgShLine" icon="pencil" value="#1E2060" tooltip="Shape outline" />
+                <vk-ribbon-btn cmd="pgShFill" arg="none" icon="square-o" text="No fill" />
+            </div>
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="minus" text="Outline">
+                    <vk-ribbon-item cmd="pgShLineW" arg="0" text="None" /><vk-ribbon-item cmd="pgShLineW" arg="1" text="1 px" /><vk-ribbon-item cmd="pgShLineW" arg="2" text="2 px" /><vk-ribbon-item cmd="pgShLineW" arg="4" text="4 px" /><vk-ribbon-item cmd="pgShLineW" arg="6" text="6 px" />
+                    <hr /><vk-ribbon-item cmd="pgShDash" arg="" text="Solid" /><vk-ribbon-item cmd="pgShDash" arg="dash" text="Dashes" /><vk-ribbon-item cmd="pgShDash" arg="dot" text="Dots" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="pgShShadow" icon="clone" text="Shadow" />
+                <vk-ribbon-menu icon="adjust" text="Transparency">
+                    <vk-ribbon-item cmd="pgShAlpha" arg="1" text="Solid" /><vk-ribbon-item cmd="pgShAlpha" arg=".75" text="25%" /><vk-ribbon-item cmd="pgShAlpha" arg=".5" text="50%" /><vk-ribbon-item cmd="pgShAlpha" arg=".25" text="75%" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="WordArt styles">
+            <vk-ribbon-menu icon="bold" text="Quick styles" size="large" menu-class="wide"><div class="pg-wagal" data-pg-wordart="pgShWordArt"></div></vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-color cmd="pgShTextColor" icon="font" value="#FFFFFF" tooltip="Text colour" />
+                <vk-ribbon-btn cmd="pgShFont" arg="2" icon="text-height" text="Bigger" />
+                <vk-ribbon-btn cmd="pgShFont" arg="-2" icon="text-width" text="Smaller" />
+            </div>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgShAlign" arg="left" icon="align-left" tooltip="Text left" />
+                <vk-ribbon-btn cmd="pgShAlign" arg="center" icon="align-center" tooltip="Text centre" />
+                <vk-ribbon-btn cmd="pgShAlign" arg="right" icon="align-right" tooltip="Text right" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <vk-ribbon-menu icon="align-left" text="Wrap text" size="large">
+                <vk-ribbon-item cmd="pgShWrap" arg="inline" text="In line with text" />
+                <vk-ribbon-item cmd="pgShWrap" arg="left" text="Square, on the left" />
+                <vk-ribbon-item cmd="pgShWrap" arg="right" text="Square, on the right" />
+                <vk-ribbon-item cmd="pgShWrap" arg="center" text="Top and bottom" />
+            </vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgShRotate" arg="90" icon="repeat" text="Turn right 90°" />
+                <vk-ribbon-btn cmd="pgShRotate" arg="h" icon="arrows-h" text="Flip across" />
+                <vk-ribbon-btn cmd="pgShRotate" arg="v" icon="arrows-v" text="Flip down" />
+            </div>
+            <vk-ribbon-btn cmd="pgShDelete" icon="trash-o" text="Delete" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-btn cmd="pgShSize" icon="arrows-alt" text="Size" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Contextual: Picture Format ---------------- *@
+    <vk-ribbon-tab title="Picture Format">
+        <vk-ribbon-group label="Adjust">
+            <vk-ribbon-menu icon="sliders" text="Corrections" size="large">
+                <vk-ribbon-item cmd="pgPicAdjust" arg="b+10" icon="sun-o" text="Brighter" /><vk-ribbon-item cmd="pgPicAdjust" arg="b-10" icon="moon-o" text="Darker" />
+                <vk-ribbon-item cmd="pgPicAdjust" arg="c+10" icon="adjust" text="More contrast" /><vk-ribbon-item cmd="pgPicAdjust" arg="c-10" icon="circle-thin" text="Less contrast" />
+                <vk-ribbon-item cmd="pgPicAdjust" arg="s+20" icon="tint" text="More colour" /><vk-ribbon-item cmd="pgPicAdjust" arg="s-20" icon="tint" text="Less colour" />
+                <hr /><vk-ribbon-item cmd="pgPicAdjust" arg="reset" icon="undo" text="Reset corrections" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="film" text="Artistic effects" size="large" menu-class="wide"><div class="pg-filters" data-pg-filters></div></vk-ribbon-menu>
+            <vk-ribbon-menu icon="adjust" text="Transparency" size="large">
+                <vk-ribbon-item cmd="pgPicAlpha" arg="1" text="Solid" /><vk-ribbon-item cmd="pgPicAlpha" arg=".75" text="25%" /><vk-ribbon-item cmd="pgPicAlpha" arg=".5" text="50%" /><vk-ribbon-item cmd="pgPicAlpha" arg=".25" text="75%" />
+            </vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgPicChange" icon="exchange" text="Change picture" />
+                <vk-ribbon-btn cmd="pgPicReset" icon="undo" text="Reset picture" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Picture styles">
+            <vk-ribbon-menu icon="picture-o" text="Frames" size="large" menu-class="wide"><vk-ribbon-menu-head text="Picture styles" /><div class="pg-frames" data-pg-frames></div></vk-ribbon-menu>
+            <vk-ribbon-btn cmd="pgPicCaption" icon="font" text="Caption" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgPicRotate" arg="90" icon="repeat" text="Turn right 90°" />
+                <vk-ribbon-btn cmd="pgPicRotate" arg="h" icon="arrows-h" text="Flip across" />
+                <vk-ribbon-btn cmd="pgPicRotate" arg="v" icon="arrows-v" text="Flip down" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-menu icon="crop" text="Crop" size="large">
+                <vk-ribbon-item cmd="pgPicCrop" arg="square" text="Square" /><vk-ribbon-item cmd="pgPicCrop" arg="circle" text="Circle" /><vk-ribbon-item cmd="pgPicCrop" arg="wide" text="Wide 16:9" /><vk-ribbon-item cmd="pgPicCrop" arg="tall" text="Tall 3:4" />
+                <hr /><vk-ribbon-item cmd="pgPicCrop" arg="none" icon="ban" text="No crop" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="arrows-h" text="Width" size="large">
+                <vk-ribbon-item cmd="pgPicWidth" arg="25" text="Quarter of the line" /><vk-ribbon-item cmd="pgPicWidth" arg="50" text="Half of the line" /><vk-ribbon-item cmd="pgPicWidth" arg="75" text="Three quarters" /><vk-ribbon-item cmd="pgPicWidth" arg="100" text="Full line" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Contextual: Table Design ---------------- *@
+    <vk-ribbon-tab title="Table Design">
+        <vk-ribbon-group label="Table style options">
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgTableOpt" arg="header" icon="check-square-o" text="Header row" toggle="true" />
+                <vk-ribbon-btn cmd="pgTableOpt" arg="total" icon="check-square-o" text="Total row" toggle="true" />
+                <vk-ribbon-btn cmd="pgTableOpt" arg="banded" icon="check-square-o" text="Banded rows" toggle="true" />
+            </div>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgTableOpt" arg="firstCol" icon="check-square-o" text="First column" toggle="true" />
+                <vk-ribbon-btn cmd="pgTableOpt" arg="lastCol" icon="check-square-o" text="Last column" toggle="true" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Table styles">
+            <div class="pg-tstyles" data-pg-tstyles></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Borders">
+            <vk-ribbon-color cmd="pgCellShade" icon="tint" value="#E8E9F7" tooltip="Shade the cell" />
+            <vk-ribbon-menu icon="border-all fa-th" text="Borders" size="large">
+                <vk-ribbon-item cmd="pgTableBorders" arg="all" icon="th" text="All borders" />
+                <vk-ribbon-item cmd="pgTableBorders" arg="outside" icon="square-o" text="Outside only" />
+                <vk-ribbon-item cmd="pgTableBorders" arg="inside" icon="plus" text="Inside only" />
+                <vk-ribbon-item cmd="pgTableBorders" arg="style" icon="magic" text="As the table style" />
+                <vk-ribbon-item cmd="pgTableBorders" arg="none" icon="ban" text="No borders" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Contextual: Table Layout ---------------- *@
+    <vk-ribbon-tab title="Table Layout">
+        <vk-ribbon-group label="Rows and columns">
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="tableRow" arg="above" icon="arrow-up" text="Insert above" />
+                <vk-ribbon-btn cmd="tableRow" arg="below" icon="arrow-down" text="Insert below" />
+            </div>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="tableCol" arg="left" icon="arrow-left" text="Insert left" />
+                <vk-ribbon-btn cmd="tableCol" arg="right" icon="arrow-right" text="Insert right" />
+            </div>
+            <vk-ribbon-menu icon="trash-o" text="Delete" size="large">
+                <vk-ribbon-item cmd="tableDelete" arg="row" text="Delete the row" />
+                <vk-ribbon-item cmd="tableDelete" arg="col" text="Delete the column" />
+                <vk-ribbon-item cmd="tableDelete" arg="table" text="Delete the table" />
+                <vk-ribbon-item cmd="tableSelect" text="Select the table" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Merge">
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgMergeRight" icon="compress" text="Merge right" />
+                <vk-ribbon-btn cmd="pgMergeDown" icon="compress fa-rotate-90" text="Merge down" />
+                <vk-ribbon-btn cmd="pgSplitCell" icon="expand" text="Split cell" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Cell size">
+            <vk-ribbon-menu icon="arrows-h" text="AutoFit" size="large">
+                <vk-ribbon-item cmd="pgAutofit" arg="contents" text="Fit the contents" />
+                <vk-ribbon-item cmd="pgAutofit" arg="window" text="Fit the page width" />
+                <vk-ribbon-item cmd="pgAutofit" arg="fixed" text="Fixed column widths" />
+                <vk-ribbon-item cmd="pgAutofit" arg="even" text="Even columns" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Alignment">
+            <div class="pg-align9">
+                <vk-ribbon-btn cmd="pgCellAlign" arg="top-left" icon="align-left" tooltip="Top left" /><vk-ribbon-btn cmd="pgCellAlign" arg="top-center" icon="align-center" tooltip="Top centre" /><vk-ribbon-btn cmd="pgCellAlign" arg="top-right" icon="align-right" tooltip="Top right" />
+                <vk-ribbon-btn cmd="pgCellAlign" arg="middle-left" icon="align-left" tooltip="Middle left" /><vk-ribbon-btn cmd="pgCellAlign" arg="middle-center" icon="align-center" tooltip="Middle centre" /><vk-ribbon-btn cmd="pgCellAlign" arg="middle-right" icon="align-right" tooltip="Middle right" />
+                <vk-ribbon-btn cmd="pgCellAlign" arg="bottom-left" icon="align-left" tooltip="Bottom left" /><vk-ribbon-btn cmd="pgCellAlign" arg="bottom-center" icon="align-center" tooltip="Bottom centre" /><vk-ribbon-btn cmd="pgCellAlign" arg="bottom-right" icon="align-right" tooltip="Bottom right" />
+            </div>
+            <vk-ribbon-menu icon="square-o" text="Cell margins" size="large">
+                <vk-ribbon-item cmd="pgCellMargins" arg="narrow" text="Narrow" /><vk-ribbon-item cmd="pgCellMargins" arg="normal" text="Normal" /><vk-ribbon-item cmd="pgCellMargins" arg="wide" text="Wide" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Data">
+            <vk-ribbon-menu icon="sort-amount-asc" text="Sort" size="large">
+                <vk-ribbon-item cmd="pgTableSort" arg="asc" icon="sort-alpha-asc" text="A to Z (by this column)" />
+                <vk-ribbon-item cmd="pgTableSort" arg="desc" icon="sort-alpha-desc" text="Z to A (by this column)" />
+            </vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-btn cmd="pgRepeatHeader" icon="header" text="Repeat header row" />
+                <vk-ribbon-btn cmd="pgTableToText" icon="align-justify" text="Convert to text" />
+                <vk-ribbon-btn cmd="pgTextToTable" icon="table" text="Text to table" />
+            </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -538,11 +854,11 @@
 </vk-status-bar>
 
 @* ---------------- windows ---------------- *@
-<vk-dialog id="pgFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="760px">
+<vk-dialog id="pgFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="980px">
     <div class="pg-backstage">
         <nav class="pg-bs-nav">
             <button type="button" class="on" data-bs="home"><i class="fa fa-home"></i> Home</button>
-            <a href="/pages/editor/new" target="_blank"><i class="fa fa-plus-circle"></i> New</a>
+            <button type="button" data-bs="new"><i class="fa fa-plus-circle"></i> New</button>
             <a href="/" target="_blank"><i class="fa fa-folder-open-o"></i> Open</a>
             <button type="button" data-cmd="share"><i class="fa fa-share-alt"></i> Share</button>
             <button type="button" data-cmd="makeCopy"><i class="fa fa-clone"></i> Make a copy</button>
@@ -563,6 +879,12 @@
                     <button type="button" class="vk-file-act" data-cmd="fileExport"><i class="fa fa-file-word-o"></i><span><b>Download for Word (.docx)</b><small>Page size, margins, header and footer go with it.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="print"><i class="fa fa-file-pdf-o"></i><span><b>Print or save as PDF</b><small>Choose "Save as PDF" as the printer.</small></span></button>
                 </div>
+            </section>
+            <section data-bs-panel="new" hidden>
+                <div class="pg-new-head"><h4>New document</h4><span class="pg-bs-muted" id="pgNewCount"></span></div>
+                <input class="vk-input pg-new-q" id="pgNewQ" placeholder="Search templates: letter, resume, invoice, report, wedding, recipe..." autocomplete="off" />
+                <div class="pg-new-cats" id="pgNewCats"></div>
+                <div class="pg-new-grid" id="pgNewGrid"></div>
             </section>
             <section data-bs-panel="export" hidden>
                 <h4>Download a copy</h4>
@@ -586,6 +908,8 @@
         </div>
     </div>
 </vk-dialog>
+
+<vk-dialog id="pgxDialog" title="Options" title-id="pgxTitle" body-id="pgxBody" icon="cog" ok-text="OK" ok-cmd="pgxOk" width="560px"></vk-dialog>
 
 <vk-dialog id="tableDialog" title="Insert table" icon="table" ok-text="Insert" ok-cmd="insertTableOk" width="340px">
     <div class="pg-two">

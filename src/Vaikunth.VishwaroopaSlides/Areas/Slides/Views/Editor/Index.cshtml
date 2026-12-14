@@ -230,6 +230,14 @@
                 <vk-ribbon-btn cmd="selectAll" icon="mouse-pointer" text="Select all" tooltip="Select every box on this slide (Ctrl+A)" />
             </div>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Voice">
+            <vk-ribbon-menu cmd="dictate" arg="toggle" icon="microphone" text="Dictate" size="large" tooltip="Type with your voice (Chrome or Edge). Say full stop, comma or new line.">
+                <vk-ribbon-menu-head text="Language" />
+@foreach (var l in new[] { ("en-IN","English (India)"),("en-US","English (US)"),("en-GB","English (UK)"),("hi-IN","Hindi"),("bn-IN","Bengali"),("ta-IN","Tamil"),("te-IN","Telugu"),("mr-IN","Marathi"),("gu-IN","Gujarati"),("kn-IN","Kannada"),("ml-IN","Malayalam"),("fr-FR","French"),("de-DE","German"),("es-ES","Spanish") }) {
+                <vk-ribbon-item cmd="dictate" arg="@l.Item1" icon="language" text="@l.Item2" />
+}
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Add-ins">
             <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: agenda slide, thank-you slide, title case, timing and more" />
         </vk-ribbon-group>
@@ -254,6 +262,7 @@
             <vk-ribbon-btn cmd="addImage" icon="picture-o" text="Pictures" size="large" tooltip="A picture from this device" />
             <vk-ribbon-btn cmd="screenshot" icon="desktop" text="Screenshot" size="large" tooltip="Capture a window or screen" />
             <vk-ribbon-btn cmd="album" icon="th" text="Photo album" size="large" tooltip="Pick several pictures: one slide each" />
+            <vk-ribbon-btn cmd="stockImages" icon="image" text="Stock images" size="large" tooltip="Our own illustrations and backgrounds, free to use anywhere" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Illustrations">
             <vk-ribbon-menu icon="star-o" text="Shapes" size="large" menu-class="wide">
@@ -262,6 +271,10 @@
             <vk-ribbon-menu icon="smile-o" text="Icons" size="large" menu-class="wide">
                 <vk-ribbon-menu-head text="Icons" />
                 <div class="sl-icons">@foreach (var i in icons) {<button type="button" data-cmd="addIcon" data-arg="@i" title="@i.Replace('-', ' ')"><i class="fa fa-@i"></i></button>}</div>
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="cube" text="3D Models" size="large" tooltip="Insert a 3-D model you can turn in any direction">
+                <vk-ribbon-item cmd="model3dGallery" icon="cubes" text="Our 3-D models…" />
+                <vk-ribbon-item cmd="model3dFile" icon="upload" text="From this device (.glb)…" />
             </vk-ribbon-menu>
             <vk-ribbon-btn cmd="smartDialog" arg="insert" icon="sitemap" text="SmartArt" size="large" tooltip="Lists, processes, cycles, hierarchies and more, drawn from your text" />
             <vk-ribbon-menu icon="object-ungroup" text="Diagram" size="large" tooltip="A ready-made diagram of loose shapes you fill in">
@@ -283,6 +296,11 @@
         <vk-ribbon-group label="Links">
             <vk-ribbon-btn cmd="link" icon="link" text="Link" size="large" tooltip="Link (Ctrl+K)" />
             <vk-ribbon-btn cmd="slideLink" icon="share" text="Go to slide" size="large" tooltip="Clicking the box in the show jumps to a slide" />
+            <vk-ribbon-menu icon="search-plus" text="Zoom" size="large" tooltip="Pictures of slides that zoom into them during the show">
+                <vk-ribbon-item cmd="zoomInsert" arg="summary" icon="th-large" text="Summary zoom" />
+                <vk-ribbon-item cmd="zoomInsert" arg="section" icon="folder-open-o" text="Section zoom" />
+                <vk-ribbon-item cmd="zoomInsert" arg="slide" icon="clone" text="Slide zoom" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Comments">
             <vk-ribbon-btn cmd="comment" icon="comment-o" text="Comment" size="large" />
@@ -314,6 +332,9 @@
         <vk-ribbon-group label="Media">
             <vk-ribbon-btn cmd="addVideo" icon="youtube-play" text="Video" size="large" tooltip="An online video (YouTube or a link to an .mp4)" />
             <vk-ribbon-btn cmd="addAudio" icon="volume-up" text="Audio" size="large" tooltip="A sound file from this device" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Camera">
+            <vk-ribbon-btn cmd="cameoAdd" icon="video-camera" text="Cameo" size="large" tooltip="Show your live camera inside the slide during the slide show" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -526,6 +547,14 @@
             <vk-ribbon-btn cmd="view" arg="notes" icon="sticky-note-o" text="Notes page" size="large" toggle="true" />
             <vk-ribbon-btn cmd="view" arg="reading" icon="book" text="Reading view" size="large" toggle="true" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Master views">
+            <vk-ribbon-btn cmd="masterOpen" icon="clone" text="Slide Master" size="large" tooltip="Change the look of every slide in one place" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="handoutMaster" icon="files-o" text="Handout master" />
+                <vk-ribbon-btn cmd="notesMaster" icon="sticky-note-o" text="Notes master" />
+                <vk-ribbon-btn cmd="mHideGraphics" icon="eye-slash" text="Hide master graphics" toggle="true" tooltip="Hide the master's pictures and shapes on this slide" />
+            </div>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Show">
             <div class="vk-stack">
                 <vk-ribbon-btn cmd="ruler" icon="arrows-h" text="Ruler" toggle="true" />
@@ -555,6 +584,13 @@
             <vk-ribbon-btn cmd="darkMode" icon="moon-o" text="Dark mode" size="large" toggle="true" />
             <vk-ribbon-btn cmd="focusMode" icon="expand" text="Full screen" size="large" tooltip="Hide the ribbon (Esc brings it back)" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Macros">
+            <vk-ribbon-menu cmd="macros" icon="play-circle-o" text="Macros" size="large" tooltip="Record ribbon steps once and play them back (Alt+F8)">
+                <vk-ribbon-item cmd="macros" icon="list" text="View macros" hint="Alt+F8" />
+                <vk-ribbon-item cmd="macroRecord" icon="circle" text="Record macro…" />
+                <vk-ribbon-item cmd="macroStop" icon="stop" text="Stop recording" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- Shape Format (shows while a box is selected), laid out like PowerPoint's ---------------- *@
@@ -565,6 +601,18 @@
                 <vk-ribbon-menu icon="pencil-square-o" text="Edit shape" tooltip="Change the shape, keeping its text and look" menu-class="wide sl-chg-pop">
                     <vk-ribbon-menu-head text="Change shape" />
                     <div class="sl-shapegal big" data-shapes="change"></div>
+                    <vk-ribbon-menu-head text="Points" />
+                    <vk-ribbon-item cmd="editPoints" icon="dot-circle-o" text="Edit points" />
+                    <vk-ribbon-item cmd="pointsSmooth" icon="circle-o-notch" text="Smooth or sharp corners" />
+                    <vk-ribbon-item cmd="pointsDone" icon="check" text="Stop editing points" hint="Esc" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="clone" text="Merge shapes" tooltip="Join two or more selected shapes into a new shape. Point at a choice to preview it.">
+                    <vk-ribbon-menu-head text="Merge shapes" />
+                    <vk-ribbon-item cmd="mergeShapes" arg="union" icon="square" text="Union" />
+                    <vk-ribbon-item cmd="mergeShapes" arg="combine" icon="th-large" text="Combine" />
+                    <vk-ribbon-item cmd="mergeShapes" arg="fragment" icon="puzzle-piece" text="Fragment" />
+                    <vk-ribbon-item cmd="mergeShapes" arg="intersect" icon="dot-circle-o" text="Intersect" />
+                    <vk-ribbon-item cmd="mergeShapes" arg="subtract" icon="minus-square" text="Subtract" />
                 </vk-ribbon-menu>
                 <vk-ribbon-btn cmd="addText" icon="font" text="Text box" tooltip="Draw a text box" />
             </div>
@@ -680,7 +728,522 @@
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
+    @* ---------------- Picture Format (shows while a picture is selected) ---------------- *@
+    <vk-ribbon-tab title="Picture Format">
+        <vk-ribbon-group label="Adjust">
+            <vk-ribbon-btn cmd="picRemoveBg" icon="eraser" text="Remove background" size="large" tooltip="Take away the background around the subject" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="picCorrections" icon="sun-o" text="Corrections" tooltip="Sharpen, soften, brightness and contrast" />
+                <vk-ribbon-btn cmd="picColor" icon="tint" text="Colour" tooltip="Saturation, tone and recolour" />
+                <vk-ribbon-btn cmd="picArt" icon="paint-brush" text="Artistic effects" tooltip="Sketch, paint, blur and more" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="adjust" text="Transparency" tooltip="See through the picture">
+                    <vk-ribbon-item cmd="picTransp" arg="0" icon="circle" text="0%" />
+                    <vk-ribbon-item cmd="picTransp" arg="15" icon="circle" text="15%" />
+                    <vk-ribbon-item cmd="picTransp" arg="30" icon="adjust" text="30%" />
+                    <vk-ribbon-item cmd="picTransp" arg="50" icon="adjust" text="50%" />
+                    <vk-ribbon-item cmd="picTransp" arg="65" icon="circle-o" text="65%" />
+                    <vk-ribbon-item cmd="picTransp" arg="80" icon="circle-o" text="80%" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="picCompress" icon="compress" text="Compress pictures" tooltip="Make pictures smaller so the file is lighter" />
+                <vk-ribbon-btn cmd="addImage" arg="fill" icon="refresh" text="Change picture" tooltip="Put another picture in its place, keeping size and look" />
+            </div>
+            <vk-ribbon-menu icon="undo" text="Reset" tooltip="Undo the changes to the picture">
+                <vk-ribbon-item cmd="picReset" arg="look" icon="undo" text="Reset picture" />
+                <vk-ribbon-item cmd="picReset" arg="all" icon="history" text="Reset picture and size" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Picture styles">
+            <div class="sl-stylestrip sl-picstrip" id="picStyleStrip"></div>
+            <div class="vk-stack">
+                <vk-ribbon-menu cmd="shapeLine" arg="#1F2238" icon="square-o" text="Picture border" tooltip="Picture border">
+                    <vk-ribbon-menu-head text="Border colour" />
+                    <div class="vk-rswatches"></div>
+                    <vk-ribbon-item cmd="shapeLine" arg="none" icon="ban" text="No border" />
+                    <vk-ribbon-menu-head text="Weight" />
+                    <div class="sl-lnlist" data-lnlist="w"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="fxMenu" icon="sun-o" text="Picture effects" tooltip="Shadow, reflection, glow, soft edges, bevel, 3-D rotation" />
+                <vk-ribbon-menu icon="th-large" text="Picture layout" tooltip="Add a caption laid out with the picture">
+                    <vk-ribbon-item cmd="picLayout" arg="below" icon="align-center" text="Caption below" />
+                    <vk-ribbon-item cmd="picLayout" arg="banner" icon="window-minimize" text="Caption on a band" />
+                    <vk-ribbon-item cmd="picLayout" arg="side" icon="align-left" text="Caption at the side" />
+                    <vk-ribbon-item cmd="picLayout" arg="circle" icon="circle-o" text="Round picture with caption" />
+                    <vk-ribbon-item cmd="picLayout" arg="tag" icon="tag" text="Label tag in the corner" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Accessibility">
+            <vk-ribbon-btn cmd="altText" icon="universal-access" text="Alt text" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="order" arg="forward" icon="angle-up" text="Bring forward" />
+                <vk-ribbon-btn cmd="order" arg="backward" icon="angle-down" text="Send backward" />
+                <vk-ribbon-btn cmd="selPane" icon="list-ul" text="Selection pane" toggle="true" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="align-left" text="Align">
+                    <vk-ribbon-item cmd="alignBoxes" arg="left" icon="align-left" text="Align left" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="center" icon="align-center" text="Align centre" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="right" icon="align-right" text="Align right" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="top" icon="long-arrow-up" text="Align top" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="middle" icon="arrows-v" text="Align middle" />
+                    <vk-ribbon-item cmd="alignBoxes" arg="bottom" icon="long-arrow-down" text="Align bottom" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="object-group" text="Group">
+                    <vk-ribbon-item cmd="fmtGroup" arg="group" icon="object-group" text="Group" />
+                    <vk-ribbon-item cmd="fmtGroup" arg="ungroup" icon="object-ungroup" text="Ungroup" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="repeat" text="Rotate">
+                    <vk-ribbon-item cmd="rotate" arg="90" icon="rotate-right" text="Rotate right 90°" />
+                    <vk-ribbon-item cmd="rotate" arg="-90" icon="rotate-left" text="Rotate left 90°" />
+                    <vk-ribbon-item cmd="fmtFlip" arg="v" icon="arrows-v" text="Flip vertical" />
+                    <vk-ribbon-item cmd="fmtFlip" arg="h" icon="arrows-h" text="Flip horizontal" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <vk-ribbon-menu icon="crop" text="Crop" size="large" cmd="picCrop" tooltip="Cut off the edges of the picture">
+                <vk-ribbon-item cmd="picCrop" icon="crop" text="Crop…" />
+                <vk-ribbon-menu-head text="Crop to shape" />
+                <div class="sl-cropshapes">
+                    <button type="button" data-cmd="cropShape" data-arg="rect" title="Rectangle"><i class="fa fa-square-o"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="round" title="Rounded rectangle"><i class="fa fa-square"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="ellipse" title="Oval"><i class="fa fa-circle-o"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="triangle" title="Triangle"><i class="fa fa-play fa-rotate-270"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="diamond" title="Diamond"><i class="fa fa-square-o fa-rotate-45" style="transform:rotate(45deg)"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="star5" title="Star"><i class="fa fa-star-o"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="heart" title="Heart"><i class="fa fa-heart-o"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="hexagon" title="Hexagon"><i class="fa fa-cube"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="chevron" title="Chevron"><i class="fa fa-chevron-right"></i></button>
+                    <button type="button" data-cmd="cropShape" data-arg="callout" title="Speech bubble"><i class="fa fa-comment-o"></i></button>
+                </div>
+                <vk-ribbon-menu-head text="Fit" />
+                <vk-ribbon-item cmd="picFit" arg="fill" icon="arrows-alt" text="Fill the box" />
+                <vk-ribbon-item cmd="picFit" arg="fit" icon="compress" text="Fit inside the box" />
+            </vk-ribbon-menu>
+            <div class="vk-rows">
+                <div class="vk-row"><vk-ribbon-num cmd="boxHcm" label="Height" icon="arrows-v" unit="cm" value="5" step="0.1" min="0.1" max="60" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="boxWcm" label="Width" icon="arrows-h" unit="cm" value="10" step="0.1" min="0.1" max="70" /></div>
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Table Design ---------------- *@
+    <vk-ribbon-tab title="Table Design">
+        <vk-ribbon-group label="Table style options">
+            <div class="sl-chkgrid">
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="hdr"><input type="checkbox" tabindex="-1" /> Header row</button>
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="first"><input type="checkbox" tabindex="-1" /> First column</button>
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="tot"><input type="checkbox" tabindex="-1" /> Total row</button>
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="last"><input type="checkbox" tabindex="-1" /> Last column</button>
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="bandR"><input type="checkbox" tabindex="-1" /> Banded rows</button>
+                <button type="button" class="sl-chk" data-cmd="tblOpt" data-arg="bandC"><input type="checkbox" tabindex="-1" /> Banded columns</button>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Table styles">
+            <div class="sl-stylestrip" id="tblStyleStrip"></div>
+            <div class="vk-stack">
+                <vk-ribbon-menu cmd="tblShade" arg="#FEF3C7" icon="tint" text="Shading" tooltip="Fill for the selected cells">
+                    <vk-ribbon-menu-head text="Cell shading" />
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="tblShade" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="tblShade" arg="none" icon="ban" text="No fill" />
+                    <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="tblShade" value="#fef3c7" class="sl-colorin" /></label>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="th" text="Borders" tooltip="Borders for the selected cells, with the pen below">
+                    <vk-ribbon-item cmd="tblBorder" arg="all" icon="th" text="All borders" />
+                    <vk-ribbon-item cmd="tblBorder" arg="outside" icon="square-o" text="Outside borders" />
+                    <vk-ribbon-item cmd="tblBorder" arg="inside" icon="plus" text="Inside borders" />
+                    <vk-ribbon-item cmd="tblBorder" arg="insideH" icon="minus" text="Inside horizontal" />
+                    <vk-ribbon-item cmd="tblBorder" arg="insideV" icon="ellipsis-v" text="Inside vertical" />
+                    <vk-ribbon-item cmd="tblBorder" arg="top" icon="long-arrow-up" text="Top border" />
+                    <vk-ribbon-item cmd="tblBorder" arg="bottom" icon="long-arrow-down" text="Bottom border" />
+                    <vk-ribbon-item cmd="tblBorder" arg="left" icon="long-arrow-left" text="Left border" />
+                    <vk-ribbon-item cmd="tblBorder" arg="right" icon="long-arrow-right" text="Right border" />
+                    <vk-ribbon-item cmd="tblBorder" arg="none" icon="ban" text="No border" />
+                    <vk-ribbon-item cmd="tblBorder" arg="clear" icon="undo" text="Back to the style's borders" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="magic" text="Effects" tooltip="Shadow and glow for the whole table">
+                    <vk-ribbon-item cmd="fxMenu" icon="sun-o" text="Shadow, reflection and glow…" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Draw borders">
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="minus" text="Pen style">
+                    <vk-ribbon-item cmd="tblPenStyle" arg="solid" icon="minus" text="Solid" />
+                    <vk-ribbon-item cmd="tblPenStyle" arg="dashed" icon="ellipsis-h" text="Dashed" />
+                    <vk-ribbon-item cmd="tblPenStyle" arg="dotted" icon="ellipsis-h" text="Dotted" />
+                    <vk-ribbon-item cmd="tblPenStyle" arg="double" icon="bars" text="Double" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="bold" text="Pen weight">
+                    <vk-ribbon-item cmd="tblPenWeight" arg="1" icon="minus" text="0.75 pt" />
+                    <vk-ribbon-item cmd="tblPenWeight" arg="2" icon="minus" text="1.5 pt" />
+                    <vk-ribbon-item cmd="tblPenWeight" arg="3" icon="minus" text="2.25 pt" />
+                    <vk-ribbon-item cmd="tblPenWeight" arg="4" icon="minus" text="3 pt" />
+                    <vk-ribbon-item cmd="tblPenWeight" arg="6" icon="minus" text="4.5 pt" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="pencil" text="Pen colour">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="tblPenColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Table Layout ---------------- *@
+    <vk-ribbon-tab title="Table Layout">
+        <vk-ribbon-group label="Table">
+            <vk-ribbon-menu icon="mouse-pointer" text="Select" size="large">
+                <vk-ribbon-item cmd="tblSelect" arg="cell" icon="square-o" text="Select cell" />
+                <vk-ribbon-item cmd="tblSelect" arg="col" icon="columns" text="Select column" />
+                <vk-ribbon-item cmd="tblSelect" arg="row" icon="bars" text="Select row" />
+                <vk-ribbon-item cmd="tblSelect" arg="table" icon="table" text="Select table" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="tblGridlines" icon="th" text="View gridlines" size="large" toggle="true" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Rows and columns">
+            <vk-ribbon-menu icon="trash-o" text="Delete" size="large">
+                <vk-ribbon-item cmd="tblDelete" arg="cols" icon="columns" text="Delete columns" />
+                <vk-ribbon-item cmd="tblDelete" arg="rows" icon="bars" text="Delete rows" />
+                <vk-ribbon-item cmd="tblDelete" arg="table" icon="table" text="Delete table" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="tblInsert" arg="above" icon="arrow-up" text="Insert above" size="large" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tblInsert" arg="below" icon="arrow-down" text="Insert below" />
+                <vk-ribbon-btn cmd="tblInsert" arg="left" icon="arrow-left" text="Insert left" />
+                <vk-ribbon-btn cmd="tblInsert" arg="right" icon="arrow-right" text="Insert right" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Merge">
+            <vk-ribbon-btn cmd="tblMerge" icon="compress" text="Merge cells" size="large" tooltip="Drag across cells while typing, then merge" />
+            <vk-ribbon-btn cmd="tblSplit" icon="expand" text="Split cells" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Cell size">
+            <div class="vk-rows">
+                <div class="vk-row"><vk-ribbon-num cmd="tblRowH" label="Height" icon="arrows-v" unit="cm" value="1" step="0.1" min="0.3" max="19" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="tblColW" label="Width" icon="arrows-h" unit="cm" value="3" step="0.1" min="0.5" max="33" /></div>
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tblDistribute" arg="rows" icon="bars" text="Distribute rows" />
+                <vk-ribbon-btn cmd="tblDistribute" arg="cols" icon="columns" text="Distribute columns" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Alignment">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tblAlign" arg="left" icon="align-left" text="Left" />
+                <vk-ribbon-btn cmd="tblAlign" arg="center" icon="align-center" text="Centre" />
+                <vk-ribbon-btn cmd="tblAlign" arg="right" icon="align-right" text="Right" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tblAlign" arg="top" icon="long-arrow-up" text="Top" />
+                <vk-ribbon-btn cmd="tblAlign" arg="middle" icon="arrows-v" text="Middle" />
+                <vk-ribbon-btn cmd="tblAlign" arg="bottom" icon="long-arrow-down" text="Bottom" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="text-height" text="Text direction">
+                    <vk-ribbon-item cmd="tblTextDir" arg="h" icon="long-arrow-right" text="Horizontal" />
+                    <vk-ribbon-item cmd="tblTextDir" arg="down" icon="long-arrow-down" text="Rotate all text 90°" />
+                    <vk-ribbon-item cmd="tblTextDir" arg="up" icon="long-arrow-up" text="Rotate all text 270°" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="square-o" text="Cell margins">
+                    <vk-ribbon-item cmd="tblMargins" arg="2" icon="compress" text="Narrow" />
+                    <vk-ribbon-item cmd="tblMargins" arg="6" icon="square-o" text="Normal" />
+                    <vk-ribbon-item cmd="tblMargins" arg="12" icon="expand" text="Wide" />
+                    <vk-ribbon-item cmd="tblMargins" arg="0" icon="ban" text="None" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Table size">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="tblSize" arg="2" icon="search-plus" text="Bigger text" />
+                <vk-ribbon-btn cmd="tblSize" arg="-2" icon="search-minus" text="Smaller text" />
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Chart Design ---------------- *@
+    <vk-ribbon-tab title="Chart Design">
+        <vk-ribbon-group label="Chart layouts">
+            <vk-ribbon-menu icon="plus-square-o" text="Add element" size="large" menu-class="wide">
+                <vk-ribbon-menu-head text="Chart title" />
+                <vk-ribbon-item cmd="chTitle" icon="header" text="Chart title…" />
+                <vk-ribbon-item cmd="chEl" arg="title:0" icon="ban" text="No title" />
+                <vk-ribbon-menu-head text="Axes and titles" />
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="axisX" data-keep><input type="checkbox" tabindex="-1" /> <span>Horizontal axis</span></button>
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="axisY" data-keep><input type="checkbox" tabindex="-1" /> <span>Vertical axis</span></button>
+                <vk-ribbon-item cmd="chAxisTitle" arg="titleX" icon="text-width" text="Horizontal axis title…" />
+                <vk-ribbon-item cmd="chAxisTitle" arg="titleY" icon="text-height" text="Vertical axis title…" />
+                <vk-ribbon-menu-head text="Data labels" />
+                <vk-ribbon-item cmd="chEl" arg="labels:none" icon="ban" text="None" />
+                <vk-ribbon-item cmd="chEl" arg="labels:in" icon="dot-circle-o" text="Inside" />
+                <vk-ribbon-item cmd="chEl" arg="labels:end" icon="long-arrow-up" text="Outside end" />
+                <vk-ribbon-item cmd="chEl" arg="labels:out" icon="external-link" text="Outside (pie)" />
+                <vk-ribbon-menu-head text="Gridlines, table and trend" />
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="gridH" data-keep><input type="checkbox" tabindex="-1" /> <span>Main horizontal gridlines</span></button>
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="gridV" data-keep><input type="checkbox" tabindex="-1" /> <span>Main vertical gridlines</span></button>
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="table" data-keep><input type="checkbox" tabindex="-1" /> <span>Data table</span></button>
+                <button type="button" class="vk-rmi sl-chk" data-cmd="chToggle" data-arg="trend" data-keep><input type="checkbox" tabindex="-1" /> <span>Trend line</span></button>
+                <vk-ribbon-menu-head text="Legend" />
+                <vk-ribbon-item cmd="chEl" arg="legend:none" icon="ban" text="None" />
+                <vk-ribbon-item cmd="chEl" arg="legend:r" icon="long-arrow-right" text="Right" />
+                <vk-ribbon-item cmd="chEl" arg="legend:t" icon="long-arrow-up" text="Top" />
+                <vk-ribbon-item cmd="chEl" arg="legend:l" icon="long-arrow-left" text="Left" />
+                <vk-ribbon-item cmd="chEl" arg="legend:b" icon="long-arrow-down" text="Bottom" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="chLayouts" icon="th-large" text="Quick layout" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Chart styles">
+            <vk-ribbon-btn cmd="chColors" icon="paint-brush" text="Change colours" size="large" />
+            <div class="sl-stylestrip sl-chstrip" id="chStyleStrip"></div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Data">
+            <vk-ribbon-btn cmd="chSwitch" icon="exchange" text="Switch row/column" size="large" />
+            <vk-ribbon-btn cmd="chartEdit" icon="table" text="Edit data" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Type">
+            <vk-ribbon-menu icon="bar-chart" text="Change chart type" size="large">
+                <vk-ribbon-item cmd="chType" arg="column" icon="bar-chart" text="Column" />
+                <vk-ribbon-item cmd="chType" arg="stacked" icon="bar-chart" text="Stacked column" />
+                <vk-ribbon-item cmd="chType" arg="stacked100" icon="bar-chart" text="100% stacked column" />
+                <vk-ribbon-item cmd="chType" arg="bar" icon="align-left" text="Bar" />
+                <vk-ribbon-item cmd="chType" arg="stackedBar" icon="align-left" text="Stacked bar" />
+                <vk-ribbon-item cmd="chType" arg="line" icon="line-chart" text="Line" />
+                <vk-ribbon-item cmd="chType" arg="area" icon="area-chart" text="Area" />
+                <vk-ribbon-item cmd="chType" arg="combo" icon="bar-chart" text="Column and line" />
+                <vk-ribbon-item cmd="chType" arg="pie" icon="pie-chart" text="Pie" />
+                <vk-ribbon-item cmd="chType" arg="doughnut" icon="circle-o-notch" text="Doughnut" />
+                <vk-ribbon-item cmd="chType" arg="scatter" icon="braille" text="Scatter (X, Y)" />
+                <vk-ribbon-item cmd="chType" arg="radar" icon="certificate" text="Radar" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Chart Format ---------------- *@
+    <vk-ribbon-tab title="Chart Format">
+        <vk-ribbon-group label="Chart area">
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="tint" text="Chart fill">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="chFill" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="chFill" arg="none" icon="ban" text="No fill" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="th-large" text="Plot area fill">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="chPlotFill" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="chPlotFill" arg="none" icon="ban" text="No fill" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="square-o" text="Chart outline">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="chBorder" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="chBorder" arg="none" icon="ban" text="No outline" />
+                </vk-ribbon-menu>
+            </div>
+            <vk-ribbon-btn cmd="fxMenu" icon="sun-o" text="Effects" size="large" tooltip="Shadow, glow, soft edges and 3-D for the chart" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Text">
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="font" text="Text colour">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="chFont" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="chFont" arg="auto" icon="undo" text="Automatic" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="chFontSize" arg="2" icon="search-plus" text="Bigger text" />
+                <vk-ribbon-btn cmd="chFontSize" arg="-2" icon="search-minus" text="Smaller text" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Reset">
+            <vk-ribbon-btn cmd="chReset" icon="undo" text="Reset to match style" size="large" />
+            <vk-ribbon-btn cmd="altText" icon="universal-access" text="Alt text" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size">
+            <div class="vk-rows">
+                <div class="vk-row"><vk-ribbon-num cmd="boxHcm" label="Height" icon="arrows-v" unit="cm" value="5" step="0.1" min="0.1" max="60" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="boxWcm" label="Width" icon="arrows-h" unit="cm" value="10" step="0.1" min="0.1" max="70" /></div>
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Playback (video and sound) ---------------- *@
+    <vk-ribbon-tab title="Playback">
+        <vk-ribbon-group label="Editing">
+            <vk-ribbon-btn cmd="pbTrim" icon="scissors" text="Trim and bookmarks" size="large" tooltip="Choose where it starts and ends, add bookmarks and a poster frame" />
+            <div class="vk-rows">
+                <div class="vk-row"><vk-ribbon-num cmd="pbFadeIn" label="Fade in" icon="sign-in" unit="s" value="0" step="0.25" min="0" max="10" /></div>
+                <div class="vk-row"><vk-ribbon-num cmd="pbFadeOut" label="Fade out" icon="sign-out" unit="s" value="0" step="0.25" min="0" max="10" /></div>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Options">
+            <vk-ribbon-menu icon="volume-up" text="Volume" size="large">
+                <vk-ribbon-item cmd="pbVolume" arg="0.3" icon="volume-off" text="Low" />
+                <vk-ribbon-item cmd="pbVolume" arg="0.65" icon="volume-down" text="Medium" />
+                <vk-ribbon-item cmd="pbVolume" arg="1" icon="volume-up" text="High" />
+                <vk-ribbon-item cmd="pbVolume" arg="0" icon="ban" text="Mute" />
+            </vk-ribbon-menu>
+            <div class="vk-rows">
+                <div class="vk-row"><label class="vk-rnum"><i class="fa fa-play" aria-hidden="true"></i><span>Start</span><select data-cmd="pbStart"><option value="click">When clicked</option><option value="auto">Automatically</option></select></label></div>
+            </div>
+            <div class="sl-chkgrid">
+                <button type="button" class="sl-chk" data-cmd="pbToggle" data-arg="full"><input type="checkbox" tabindex="-1" /> Play full screen</button>
+                <button type="button" class="sl-chk" data-cmd="pbToggle" data-arg="loop"><input type="checkbox" tabindex="-1" /> Loop until stopped</button>
+                <button type="button" class="sl-chk" data-cmd="pbToggle" data-arg="hide"><input type="checkbox" tabindex="-1" /> Hide while not playing</button>
+                <button type="button" class="sl-chk" data-cmd="pbToggle" data-arg="rewind"><input type="checkbox" tabindex="-1" /> Rewind after playing</button>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Video look">
+            <vk-ribbon-menu icon="film" text="Video style" size="large">
+                <vk-ribbon-item cmd="pbStyle" arg="" icon="ban" text="No style" />
+                <vk-ribbon-item cmd="pbStyle" arg="rounded" icon="square" text="Rounded corners" />
+                <vk-ribbon-item cmd="pbStyle" arg="whiteShadow" icon="square-o" text="White frame, shadow" />
+                <vk-ribbon-item cmd="pbStyle" arg="thick" icon="square" text="Thick dark frame" />
+                <vk-ribbon-item cmd="pbStyle" arg="persp" icon="cube" text="Perspective, shadow" />
+                <vk-ribbon-item cmd="pbStyle" arg="glowFr" icon="sun-o" text="Glowing edge" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="pbPosterReset" icon="picture-o" text="Clear poster frame" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Slide Master (shows while Master View is open) ---------------- *@
+    <vk-ribbon-tab title="Slide Master">
+        <vk-ribbon-group label="Edit master">
+            <vk-ribbon-menu icon="plus-square-o" text="Insert placeholder" size="large">
+                <vk-ribbon-item cmd="mInsertPh" arg="body" icon="align-left" text="Content" />
+                <vk-ribbon-item cmd="mInsertPh" arg="title" icon="header" text="Title" />
+                <vk-ribbon-item cmd="mInsertPh" arg="subtitle" icon="font" text="Text" />
+                <vk-ribbon-item cmd="mInsertPh" arg="picture" icon="picture-o" text="Picture" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="mLogo" icon="picture-o" text="Logo on every slide" size="large" tooltip="Puts a picture on the top master slide" />
+            <vk-ribbon-btn cmd="mReset" icon="undo" text="Reset master" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Master text">
+            <div class="vk-rows">
+                <div class="vk-row"><label class="vk-rnum"><i class="fa fa-header" aria-hidden="true"></i><span>Titles</span><select data-cmd="mTitleFont" class="sl-mfont"><option value="">Theme font</option><option>Inter</option><option>Poppins</option><option>Montserrat</option><option>Playfair Display</option><option>Merriweather</option><option>Lora</option><option>Georgia</option><option>Segoe UI</option><option>Arial</option><option>Trebuchet MS</option><option>Courier New</option></select></label></div>
+                <div class="vk-row"><label class="vk-rnum"><i class="fa fa-align-left" aria-hidden="true"></i><span>Body</span><select data-cmd="mBodyFont" class="sl-mfont"><option value="">Theme font</option><option>Inter</option><option>Poppins</option><option>Montserrat</option><option>Open Sans</option><option>Lato</option><option>Georgia</option><option>Segoe UI</option><option>Arial</option><option>Verdana</option></select></label></div>
+                <div class="vk-row"><vk-ribbon-num cmd="mTitleSize" label="Title size" icon="text-height" unit="px" value="0" step="2" min="0" max="120" /></div>
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-menu icon="font" text="Title colour">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="mTitleColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="mTitleColor" arg="auto" icon="undo" text="Theme colour" />
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="paragraph" text="Body colour">
+                    <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="mBodyColor" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                    <vk-ribbon-item cmd="mBodyColor" arg="auto" icon="undo" text="Theme colour" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Edit theme">
+            <vk-ribbon-btn cmd="dsColors" icon="tint" text="Colours" size="large" />
+            <vk-ribbon-btn cmd="dsFonts" icon="font" text="Fonts" size="large" />
+            <vk-ribbon-btn cmd="dsEffects" icon="magic" text="Effects" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Background">
+            <vk-ribbon-menu icon="square" text="Master background" size="large">
+                <div class="vk-rswatches">@foreach (var c in colors) {<button type="button" data-cmd="mBg" data-arg="@c" style="background:@c" title="@c"></button>}</div>
+                <vk-ribbon-item cmd="mBg" arg="linear-gradient(160deg,#FFFFFF,#EEF0F8)" icon="adjust" text="Soft light gradient" />
+                <vk-ribbon-item cmd="mBg" arg="linear-gradient(160deg,#1F2238,#2E3360)" icon="adjust" text="Deep navy gradient" />
+                <vk-ribbon-item cmd="mBg" arg="none" icon="ban" text="Theme background" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="dsBgStyles" icon="paint-brush" text="Background styles" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Close">
+            <vk-ribbon-btn cmd="masterClose" icon="times-circle" text="Close Master View" size="large" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Zoom (shows while a zoom is selected) ---------------- *@
+    <vk-ribbon-tab title="Zoom">
+        <vk-ribbon-group label="Zoom">
+            <vk-ribbon-btn cmd="zoomRetarget" icon="crosshairs" text="Change target" size="large" />
+            <vk-ribbon-btn cmd="zoomGoTo" icon="share" text="Go to the slide" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Options">
+            <div class="sl-chkgrid">
+                <button type="button" class="sl-chk" data-cmd="zoomOpt" data-arg="ret"><input type="checkbox" tabindex="-1" /> Return to zoom</button>
+                <button type="button" class="sl-chk" data-cmd="zoomOpt" data-arg="trans"><input type="checkbox" tabindex="-1" /> Zoom transition</button>
+                <button type="button" class="sl-chk" data-cmd="zoomOpt" data-arg="bg"><input type="checkbox" tabindex="-1" /> Zoom background</button>
+            </div>
+            <div class="vk-rows">
+                <div class="vk-row"><vk-ribbon-num cmd="zoomDur" label="Duration" icon="clock-o" unit="s" value="0.8" step="0.1" min="0.1" max="5" /></div>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Look">
+            <vk-ribbon-btn cmd="zoomChangeImg" icon="picture-o" text="Change image" size="large" />
+            <vk-ribbon-btn cmd="zoomResetImg" icon="undo" text="Slide picture" size="large" />
+            <vk-ribbon-btn cmd="fxMenu" icon="sun-o" text="Zoom effects" size="large" />
+            <vk-ribbon-menu cmd="shapeLine" arg="#1F2238" icon="square-o" text="Border" size="large">
+                <div class="vk-rswatches"></div>
+                <vk-ribbon-item cmd="shapeLine" arg="none" icon="ban" text="No border" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
     @* ---------------- SmartArt Design (shows while a SmartArt graphic is selected) ---------------- *@
+    <vk-ribbon-tab title="3D Model">
+        <vk-ribbon-group label="Adjust">
+            <vk-ribbon-btn cmd="m3dChange" icon="cubes" text="Change model" size="large" />
+            <vk-ribbon-btn cmd="m3dReset" icon="undo" text="Reset view" size="large" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="3D Model views">
+            <div class="sl-m3d-views">
+                <button type="button" data-cmd="m3dView" data-arg="front" title="Front"><i class="fa fa-square-o"></i><span>Front</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="back" title="Back"><i class="fa fa-square"></i><span>Back</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="left" title="Left"><i class="fa fa-caret-square-o-left"></i><span>Left</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="right" title="Right"><i class="fa fa-caret-square-o-right"></i><span>Right</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="top" title="Top"><i class="fa fa-caret-square-o-up"></i><span>Top</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="bottom" title="Bottom"><i class="fa fa-caret-square-o-down"></i><span>Bottom</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="aboveLeft" title="Above, from the left"><i class="fa fa-cube"></i><span>Above left</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="aboveRight" title="Above, from the right"><i class="fa fa-cube"></i><span>Above right</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="belowLeft" title="Below, from the left"><i class="fa fa-cube"></i><span>Below left</span></button>
+                <button type="button" data-cmd="m3dView" data-arg="belowRight" title="Below, from the right"><i class="fa fa-cube"></i><span>Below right</span></button>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Look">
+            <vk-ribbon-menu cmd="m3dColor" arg="#4F7CFF" icon="tint" text="Colour" size="large" tooltip="Colour of the model">
+                <vk-ribbon-menu-head text="Model colour" />
+                <div class="vk-rswatches"></div>
+                <label class="vk-rmi"><i class="fa fa-eyedropper fa-fw"></i><span>More colours…</span><input type="color" data-cmd="m3dColor" value="#4F7CFF" class="sl-colorin" /></label>
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="m3dMetal" icon="diamond" text="Metal or matte" />
+                <vk-ribbon-btn cmd="m3dZoom" arg="1" icon="search-plus" text="Larger in frame" />
+                <vk-ribbon-btn cmd="m3dZoom" arg="-1" icon="search-minus" text="Smaller in frame" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Slide show">
+            <vk-ribbon-btn cmd="m3dSpin" icon="refresh" text="Turn in the show" size="large" tooltip="The model turns slowly during the slide show" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="altText" icon="picture-o" text="Alt text" />
+                <vk-ribbon-btn cmd="arrange" arg="front" icon="level-up" text="Bring to front" />
+                <vk-ribbon-btn cmd="arrange" arg="back" icon="level-down" text="Send to back" />
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    <vk-ribbon-tab title="Camera Format">
+        <vk-ribbon-group label="Camera">
+            <vk-ribbon-btn cmd="cameoPreview" icon="video-camera" text="Preview" size="large" toggle="true" tooltip="See your camera on the slide now" />
+            <vk-ribbon-btn cmd="cameoMirror" icon="exchange" text="Mirror" size="large" tooltip="Flip the picture like a mirror" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Camera shape">
+            <div class="sl-m3d-views">
+                <button type="button" data-cmd="cameoShape" data-arg="circle" title="Circle"><i class="fa fa-circle"></i><span>Circle</span></button>
+                <button type="button" data-cmd="cameoShape" data-arg="rounded" title="Rounded rectangle"><i class="fa fa-square"></i><span>Rounded</span></button>
+                <button type="button" data-cmd="cameoShape" data-arg="square" title="Rectangle"><i class="fa fa-stop"></i><span>Rectangle</span></button>
+                <button type="button" data-cmd="cameoShape" data-arg="hexagon" title="Hexagon"><i class="fa fa-cube"></i><span>Hexagon</span></button>
+                <button type="button" data-cmd="cameoShape" data-arg="diamond" title="Diamond"><i class="fa fa-diamond"></i><span>Diamond</span></button>
+                <button type="button" data-cmd="cameoShape" data-arg="blob" title="Pebble"><i class="fa fa-certificate"></i><span>Pebble</span></button>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Border">
+            <vk-ribbon-menu cmd="cameoBorder" arg="#FFFFFF" icon="square-o" text="Border" size="large">
+                <vk-ribbon-menu-head text="Border colour" />
+                <div class="vk-rswatches"></div>
+                <vk-ribbon-item cmd="cameoBorder" arg="none" icon="ban" text="No border" />
+            </vk-ribbon-menu>
+            <div class="vk-row"><label class="vk-rnum"><i class="fa fa-minus" aria-hidden="true"></i><span>Weight</span><select data-cmd="cameoBorderW"><option value="3">Thin</option><option value="6" selected>Medium</option><option value="12">Thick</option></select></label></div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
     <vk-ribbon-tab title="SmartArt Design">
         <vk-ribbon-group label="Create graphic">
             <vk-ribbon-menu icon="plus-square" text="Add shape" size="large" cmd="saAdd" arg="after">
@@ -794,6 +1357,87 @@
 </div>
 
 @* ---------------- windows ---------------- *@
+<vk-dialog id="dlgRemoveBg" title="Remove background" icon="eraser" subtitle="Orange shows what will be taken away. Click the picture to remove or keep an area." ok-text="Keep changes" ok-cmd="rbKeep" cancel-text="Cancel" width="860px" tip="Our own background remover: it looks for areas that match the colour at the edges.">
+    <div class="sl-rb-tools">
+        <button type="button" class="sl-selp-b" data-rbmode="remove"><i class="fa fa-minus-circle"></i> Mark areas to remove</button>
+        <button type="button" class="sl-selp-b" data-rbmode="keep"><i class="fa fa-plus-circle"></i> Mark areas to keep</button>
+        <button type="button" class="sl-selp-b" data-rbauto><i class="fa fa-magic"></i> Find again</button>
+        <label class="sl-rb-tol">Match colours <input type="range" min="5" max="90" value="34" data-rbtol></label>
+    </div>
+    <div class="sl-rb-host"></div>
+</vk-dialog>
+<vk-dialog id="dlgCrop" title="Crop picture" icon="crop" subtitle="Drag the frame or its corners. The picture outside the frame is hidden, not deleted." ok-text="Crop" ok-cmd="cropOk" cancel-text="Cancel" width="820px">
+    <div class="sl-rb-tools">
+        <span>Aspect ratio:</span>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="1:1" data-keep>1:1</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="4:3" data-keep>4:3</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="3:4" data-keep>3:4</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="16:9" data-keep>16:9</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="9:16" data-keep>9:16</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropAspect" data-arg="3:2" data-keep>3:2</button>
+        <button type="button" class="sl-selp-b" data-cmd="cropReset" data-keep><i class="fa fa-undo"></i> Whole picture</button>
+    </div>
+    <div class="sl-crop-stage"><div class="sl-crop-wrap"><img class="sl-crop-img" alt="" /><div class="sl-crop-frame"><i data-ch="nw"></i><i data-ch="n"></i><i data-ch="ne"></i><i data-ch="e"></i><i data-ch="se"></i><i data-ch="s"></i><i data-ch="sw"></i><i data-ch="w"></i></div></div></div>
+</vk-dialog>
+<vk-dialog id="dlgTrim" title="Trim, bookmarks and poster" icon="scissors" subtitle="Play to a point, then set the start, the end, a bookmark or the poster frame." ok-text="OK" ok-cmd="pbTrimOk" cancel-text="Cancel" width="760px">
+    <div class="sl-trim-host"></div>
+    <div class="sl-trim-bar"><span class="sl-trim-sel"></span></div>
+    <div class="sl-rb-tools">
+        <label>Start <input type="text" data-trim="s" class="sl-trim-in" /></label>
+        <button type="button" class="sl-selp-b" data-cmd="pbSetStart" data-keep><i class="fa fa-step-backward"></i> Start here</button>
+        <label>End <input type="text" data-trim="e" class="sl-trim-in" /></label>
+        <button type="button" class="sl-selp-b" data-cmd="pbSetEnd" data-keep><i class="fa fa-step-forward"></i> End here</button>
+        <span class="sl-trim-now">Now <b data-trim-now>0:00</b></span>
+    </div>
+    <div class="sl-rb-tools">
+        <button type="button" class="sl-selp-b" data-cmd="pbMarkAdd" data-keep><i class="fa fa-bookmark"></i> Add bookmark here</button>
+        <button type="button" class="sl-selp-b" data-cmd="pbPoster" data-keep><i class="fa fa-picture-o"></i> Use this frame as the poster</button>
+    </div>
+    <div class="sl-trim-marks"></div>
+</vk-dialog>
+<vk-dialog id="dlgNotesMaster" title="Notes master" icon="sticky-note-o" subtitle="How printed notes pages look: one slide on each page with its notes below." ok-text="OK" ok-cmd="notesMasterOk" width="820px">
+    <div class="sl-mm">
+        <div class="sl-mm-form">
+            <label>Header <input type="text" data-mm="header" class="sl-trim-in wide" /></label>
+            <label>Footer <input type="text" data-mm="footer" class="sl-trim-in wide" /></label>
+            <label class="sl-chk"><input type="checkbox" data-mm="date" /> Date</label>
+            <label class="sl-chk"><input type="checkbox" data-mm="pageNo" /> Page number</label>
+            <button type="button" class="sl-selp-b" data-cmd="printNotes"><i class="fa fa-print"></i> Print notes pages</button>
+        </div>
+        <div class="sl-mm-prev"></div>
+    </div>
+</vk-dialog>
+<vk-dialog id="dlgHandoutMaster" title="Handout master" icon="files-o" subtitle="How printed handouts look: several slides on each page." ok-text="OK" ok-cmd="handoutMasterOk" width="820px">
+    <div class="sl-mm">
+        <div class="sl-mm-form">
+            <label>Slides per page <select data-mm="per" class="sl-trim-in"><option value="1">1</option><option value="2">2</option><option value="3">3, with lines for notes</option><option value="4">4</option><option value="6">6</option><option value="9">9</option></select></label>
+            <label>Header <input type="text" data-mm="header" class="sl-trim-in wide" /></label>
+            <label>Footer <input type="text" data-mm="footer" class="sl-trim-in wide" /></label>
+            <label class="sl-chk"><input type="checkbox" data-mm="date" /> Date</label>
+            <label class="sl-chk"><input type="checkbox" data-mm="pageNo" /> Page number</label>
+            <label class="sl-chk"><input type="checkbox" data-mm="lines" /> Lines for notes (3 per page)</label>
+            <button type="button" class="sl-selp-b" data-cmd="printHandouts"><i class="fa fa-print"></i> Print handouts</button>
+        </div>
+        <div class="sl-mm-prev"></div>
+    </div>
+</vk-dialog>
+<vk-dialog id="dlgPrint" title="Print" icon="print" subtitle="Choose what to print. To make a PDF, pick Save as PDF as the printer." ok-text="Print" ok-cmd="printGo" width="560px">
+    <div class="sl-prlist">
+        <label><input type="radio" name="prWhat" value="slides" checked /> <b>Full page slides</b> <small>One slide on each page</small></label>
+        <label><input type="radio" name="prWhat" value="notes" /> <b>Notes pages</b> <small>Each slide with its speaker notes</small></label>
+        <label><input type="radio" name="prWhat" value="outline" /> <b>Outline</b> <small>Just the titles and text</small></label>
+        <label><input type="radio" name="prWhat" value="h:1" /> <b>Handouts: 1 slide</b></label>
+        <label><input type="radio" name="prWhat" value="h:2" /> <b>Handouts: 2 slides</b></label>
+        <label><input type="radio" name="prWhat" value="h:3" /> <b>Handouts: 3 slides</b> <small>With lines for notes</small></label>
+        <label><input type="radio" name="prWhat" value="h:4" /> <b>Handouts: 4 slides</b></label>
+        <label><input type="radio" name="prWhat" value="h:6" /> <b>Handouts: 6 slides</b></label>
+        <label><input type="radio" name="prWhat" value="h:9" /> <b>Handouts: 9 slides</b></label>
+    </div>
+</vk-dialog>
+<vk-dialog id="dlgZoom" title="Insert zoom" icon="search-plus" subtitle="Choose what the zoom pictures point to." ok-text="Insert" ok-cmd="zoomOk" cancel-text="Cancel" width="860px">
+    <p class="sl-zp-note"></p>
+    <div class="sl-zp-list"></div>
+</vk-dialog>
 <vk-dialog id="slAddinsDialog" title="Add-ins" icon="puzzle-piece" subtitle="Small tools built into Vishwaroopa Slides." cancel-text="Close" width="640px">
     <div class="vk-addins">
         <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="agenda"><i class="fa fa-list-ul"></i><span><b>Agenda slide</b><small>Adds a slide after the first that lists the titles of all your slides.</small></span></button>
@@ -805,16 +1449,38 @@
         <button type="button" class="vk-addin" data-cmd="addinRun" data-arg="time"><i class="fa fa-clock-o"></i><span><b>Presenting time</b><small>Estimates how long the deck takes to present.</small></span></button>
     </div>
 </vk-dialog>
-<vk-dialog id="slFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="760px">
+<vk-dialog id="dlg3d" title="3-D models" icon="cube" subtitle="Our own models. Pick one, then drag the round handle to turn it." cancel-text="Close" width="860px">
+    <div class="sl-m3d-grid" id="m3dList"></div>
+</vk-dialog>
+<vk-dialog id="dlgStock" title="Stock images" icon="image" subtitle="Illustrations made for Vaikunth Desk: free to use in any presentation." cancel-text="Close" width="980px">
+    <div class="sl-stock-top"><input type="search" id="stockQ" class="sl-stock-q" placeholder="Search: waves, city, space, forest, business…" /><span class="vk-muted" id="stockCount"></span></div>
+    <div class="sl-chips" id="stockCats"></div>
+    <div class="sl-stock-grid" id="stockGrid"></div>
+</vk-dialog>
+<vk-dialog id="dlgMacros" title="Macros" icon="play-circle-o" subtitle="Recorded ribbon steps you can play back. They never run code." cancel-text="Close" width="680px">
+    <div class="sl-macros" id="macroList"></div>
+    <p class="vk-muted"><button type="button" class="vk-btn vk-btn-light" data-cmd="macroRecord"><i class="fa fa-circle" style="color:#e0245e"></i> Record a new macro</button></p>
+</vk-dialog>
+<vk-dialog id="dlgPassword" title="Encrypt with password" icon="key" subtitle="Only people who know the password can open this presentation." ok-text="Protect" ok-cmd="pwOk" cancel-text="Cancel" width="520px">
+    <label class="vk-field">Password<input type="password" id="pwNew" autocomplete="new-password" /></label>
+    <label class="vk-field">Type it again<input type="password" id="pwAgain" autocomplete="new-password" /></label>
+    <label class="vk-field">Hint (optional, shown on the lock screen)<input type="text" id="pwHint" maxlength="80" /></label>
+    <p class="sl-pw-warn"><i class="fa fa-exclamation-triangle"></i> If you lose the password, the presentation can't be opened. Nobody, not even your admin, can get it back. Passwords are case-sensitive.</p>
+    <p class="sl-lock-err" id="pwErr" role="alert"></p>
+</vk-dialog>
+<vk-dialog id="dlgInspect" title="Inspect presentation" icon="search" subtitle="Find and take out things you may not want to share." cancel-text="Close" width="640px">
+    <div class="sl-insp" id="inspList"></div>
+</vk-dialog>
+<vk-dialog id="slFileDialog" title="File" icon="folder-open-o" cancel-text="Close" width="980px">
     <div class="vk-backstage">
         <nav class="vk-bs-nav">
             <button type="button" class="on" data-bs="home"><i class="fa fa-home"></i> Home</button>
-            <a href="/slides/editor/new" target="_blank"><i class="fa fa-plus-circle"></i> New</a>
+            <button type="button" data-bs="new"><i class="fa fa-plus-circle"></i> New</button>
             <a href="/" target="_blank"><i class="fa fa-folder-open-o"></i> Open</a>
             <button type="button" data-cmd="share"><i class="fa fa-share-alt"></i> Share</button>
             <button type="button" data-cmd="makeCopy"><i class="fa fa-clone"></i> Make a copy</button>
             <button type="button" data-bs="export"><i class="fa fa-sign-out"></i> Download</button>
-            <button type="button" data-cmd="print"><i class="fa fa-print"></i> Print</button>
+            <button type="button" data-cmd="printDialog"><i class="fa fa-print"></i> Print</button>
             <hr />
             <button type="button" data-cmd="rename"><i class="fa fa-i-cursor"></i> Rename</button>
             <button type="button" data-bs="versions"><i class="fa fa-history"></i> Versions</button>
@@ -828,8 +1494,14 @@
                 <div class="vk-file-actions">
                     <button type="button" class="vk-file-act" data-cmd="fileSave"><i class="fa fa-cloud-upload"></i><span><b>Save now</b><small>And keep this moment in Versions.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="fileExport"><i class="fa fa-file-powerpoint-o"></i><span><b>Download for PowerPoint (.pptx)</b><small>Slides, notes, transitions, animations, charts and tables.</small></span></button>
-                    <button type="button" class="vk-file-act" data-cmd="print"><i class="fa fa-file-pdf-o"></i><span><b>Print or save as PDF</b><small>One slide on each page. Choose "Save as PDF" as the printer.</small></span></button>
+                    <button type="button" class="vk-file-act" data-cmd="printDialog"><i class="fa fa-file-pdf-o"></i><span><b>Print or save as PDF</b><small>Slides, notes pages, outline or handouts. Choose "Save as PDF" as the printer.</small></span></button>
                 </div>
+            </section>
+            <section data-bs-panel="new" hidden>
+                <h4>New</h4>
+                <div class="sl-stock-top"><input type="search" id="newQ" class="sl-stock-q" placeholder="Search themes and starter presentations: business, school, chart, timeline, dark…" /><span class="vk-muted" id="newCount"></span></div>
+                <div class="sl-chips" id="newCats"></div>
+                <div class="sl-new-grid" id="newGrid"></div>
             </section>
             <section data-bs-panel="export" hidden>
                 <h4>Download a copy</h4>
@@ -847,8 +1519,50 @@
                 <div class="vk-versions" id="versionList"></div>
             </section>
             <section data-bs-panel="info" hidden>
-                <h4>About this file</h4>
-                <dl class="vk-info" id="fileInfo" data-owner="@Model.OwnerName" data-created="@Model.CreatedUtc.ToString("o")Z" data-modified="@Model.ModifiedUtc.ToString("o")Z"></dl>
+                <h4>Info</h4>
+                <div class="sl-info" id="slInfo">
+                    <div class="sl-info-main">
+                        <div class="sl-info-row">
+                            <div class="sl-info-tilewrap">
+                                <button type="button" class="sl-info-tile" data-infomenu="menuProtect" title="Protect presentation"><i class="fa fa-lock"></i><span>Protect presentation <i class="fa fa-angle-down"></i></span></button>
+                                <div class="sl-info-menu" id="menuProtect" hidden>
+                                    <button type="button" data-cmd="protectRo"><i class="fa fa-eye"></i><span><b>Always open read-only</b><small>Ask people to choose to edit before they change anything.</small></span></button>
+                                    <button type="button" data-cmd="protectPw"><i class="fa fa-key"></i><span><b>Encrypt with password</b><small>The file is locked in your browser; the server only keeps the locked copy.</small></span></button>
+                                    <button type="button" data-cmd="pwRemove"><i class="fa fa-unlock-alt"></i><span><b>Remove the password</b><small>Anyone who can open the file can read it again.</small></span></button>
+                                    <button type="button" data-cmd="protectFinal"><i class="fa fa-certificate"></i><span><b>Mark as final</b><small>Tell readers this is the final version and open it read-only.</small></span></button>
+                                </div>
+                            </div>
+                            <div class="sl-info-txt"><b>Protect presentation</b><div id="infoProtect"></div></div>
+                        </div>
+                        <div class="sl-info-row">
+                            <div class="sl-info-tilewrap">
+                                <button type="button" class="sl-info-tile" data-infomenu="menuInspect" title="Check for issues"><i class="fa fa-search"></i><span>Check for issues <i class="fa fa-angle-down"></i></span></button>
+                                <div class="sl-info-menu" id="menuInspect" hidden>
+                                    <button type="button" data-cmd="inspectDoc"><i class="fa fa-search"></i><span><b>Inspect presentation</b><small>Find comments, notes, hidden and off-slide content, and personal details.</small></span></button>
+                                    <button type="button" data-cmd="checkA11y"><i class="fa fa-universal-access"></i><span><b>Check accessibility</b><small>Find things people with disabilities might find hard to read.</small></span></button>
+                                    <button type="button" data-cmd="checkCompat"><i class="fa fa-exchange"></i><span><b>Check compatibility</b><small>See what looks different when downloaded for PowerPoint.</small></span></button>
+                                </div>
+                            </div>
+                            <div class="sl-info-txt"><b>Inspect presentation</b><div id="infoInspect"></div></div>
+                        </div>
+                        <div class="sl-info-row">
+                            <div class="sl-info-tilewrap">
+                                <button type="button" class="sl-info-tile" data-infomenu="menuManage" title="Manage presentation"><i class="fa fa-files-o"></i><span>Manage presentation <i class="fa fa-angle-down"></i></span></button>
+                                <div class="sl-info-menu" id="menuManage" hidden>
+                                    <button type="button" data-cmd="manageVersions"><i class="fa fa-history"></i><span><b>Versions</b><small>Go back to an earlier version of the slides.</small></span></button>
+                                    <button type="button" data-cmd="manageRecover"><i class="fa fa-life-ring"></i><span><b>Recover unsaved changes</b><small>Bring back changes that didn't reach the server.</small></span></button>
+                                    <button type="button" data-cmd="manageDiscard"><i class="fa fa-trash-o"></i><span><b>Delete the unsaved copy</b><small>Forget changes kept in this browser.</small></span></button>
+                                </div>
+                            </div>
+                            <div class="sl-info-txt"><b>Manage presentation</b><div id="infoManage"></div></div>
+                        </div>
+                    </div>
+                    <aside class="sl-info-props">
+                        <h5>Properties</h5>
+                        <dl class="vk-info" id="fileInfo" data-owner="@Model.OwnerName" data-created="@Model.CreatedUtc.ToString("o")Z" data-modified="@Model.ModifiedUtc.ToString("o")Z"></dl>
+                        <div id="infoMore"></div>
+                    </aside>
+                </div>
             </section>
         </div>
     </div>
@@ -915,7 +1629,7 @@
 <vk-dialog id="chartDialogBox" title="Chart" icon="bar-chart" ok-text="Insert" ok-cmd="chartOk" width="520px">
     <div class="vk-two">
         <label class="vk-field">Kind of chart
-            <select id="chartType"><option value="column">Column</option><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option></select>
+            <select id="chartType"><option value="column">Column</option><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option><option value="stacked">Stacked column</option><option value="stacked100">100% stacked column</option><option value="stackedBar">Stacked bar</option><option value="combo">Column and line</option><option value="scatter">Scatter (X, Y)</option><option value="radar">Radar</option></select>
         </label>
         <label class="vk-field">Title<input id="chartTitle" placeholder="Optional" /></label>
     </div>
@@ -1004,6 +1718,7 @@
 
 <div class="sl-print" id="printArea" aria-hidden="true"></div>
 <input type="file" id="picFile" accept="image/*" hidden />
+<input type="file" id="m3dFile" accept=".glb,.gltf,model/gltf-binary" hidden />
 <input type="file" id="albumFile" accept="image/*" multiple hidden />
 <input type="file" id="bgFile" accept="image/*" hidden />
 <input type="file" id="audioFile" accept="audio/*" hidden />

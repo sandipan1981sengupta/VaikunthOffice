@@ -334,3 +334,7 @@
         font-size: 1.05rem;
     }
 }
+
+/* shown as a popover (above an open modal window): undo the browser's popover box */
+.mb-overlay[popover]{margin:0;border:0;width:auto;height:auto;max-width:none;max-height:none;overflow:visible;color:inherit;inset:0}
+.mb-overlay[popover]:popover-open{display:flex}

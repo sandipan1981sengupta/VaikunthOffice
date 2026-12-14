@@ -82,6 +82,27 @@
                 else out.push({ t: "name", v: w });
                 i += w.length; continue;
             }
+            if (ch === "{") {   // array constant: {1,2,3;4,5,6} — commas between columns, semicolons between rows
+                var end = i + 1, inQ = false;
+                for (; end < src.length; end++) { if (src[end] === '"') inQ = !inQ; else if (!inQ && src[end] === "}") break; }
+                if (end >= src.length) throw NAME;
+                var body = src.slice(i + 1, end), rowsA = [], rowA = [], cur = "", q = false;
+                function cellA(t) {
+                    t = t.trim(); if (/^".*"$/.test(t)) return t.slice(1, -1).replace(/""/g, '"');
+                    if (/^(true|false)$/i.test(t)) return t.toUpperCase() === "TRUE";
+                    if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?%?$/.test(t)) return /%$/.test(t) ? Number(t.slice(0, -1)) / 100 : Number(t);
+                    if (/^#/.test(t)) return new Err(t);
+                    throw VALUE;
+                }
+                for (var bi = 0; bi <= body.length; bi++) {
+                    var bc = body[bi];
+                    if (bi < body.length && bc === '"') { q = !q; cur += bc; continue; }
+                    if (bi === body.length || (!q && (bc === "," || bc === ";"))) { rowA.push(cellA(cur)); cur = ""; if (bi === body.length || bc === ";") { rowsA.push(rowA); rowA = []; } continue; }
+                    cur += bc;
+                }
+                if (rowsA.some(function (r) { return r.length !== rowsA[0].length; })) throw VALUE;
+                out.push({ t: "arr", v: { rows: rowsA, arr: true } }); i = end + 1; continue;
+            }
             if (ch === "#") { m = /^#(REF!|N\/A|DIV\/0!|VALUE!|NAME\?|NUM!)/.exec(rest); if (m) { out.push({ t: "err", v: new Err(m[0]) }); i += m[0].length; continue; } }
             var op = null;
             for (var k = 0; k < OPS.length; k++) if (rest.indexOf(OPS[k]) === 0) { op = OPS[k]; break; }
@@ -99,7 +120,29 @@
     // reads[key] = { cell key: 1 } (cells it read one by one), spans[key] = [{ si, c1, r1, c2, r2 }] (ranges it read),
     // users[cell key] = { formula key: 1 }, vol = formulas that use RAND, NOW or TODAY (worked out again after any change).
     var reads = {}, spans = {}, users = {}, vol = {}, frames = [];
-    E.clear = function () { cache = {}; busy = {}; reads = {}; spans = {}; users = {}; vol = {}; };
+    E.clear = function () { cache = {}; busy = {}; reads = {}; spans = {}; users = {}; vol = {}; arrays = {}; };
+    // dynamic arrays: a formula whose answer is several cells "spills" into the empty cells below and to its right.
+    // arrays[key] = { rows, r, c, blocked }, anchors[key] = 1 for every formula that has spilled (so it is worked out before its spill is read)
+    var arrays = {}, anchors = {}, SPILL = new Err("#SPILL!"), SPILL_MAX = 200000;
+    E.spills = function () { return arrays; };
+    E.forget = function (list) { (list || []).forEach(function (x) { delete cache[x.si + "!" + x.a]; }); };
+    function spillValue(si, a) {
+        var p = null;
+        for (var k in anchors) {
+            var bang = k.indexOf("!"); if (+k.slice(0, bang) !== si) continue;
+            if (!(k in cache)) get(si, k.slice(bang + 1), k);
+            var ar = arrays[k]; if (!ar || ar.blocked) continue;
+            if (!p) p = E.parseAddr(a);
+            var dr = p.r - ar.r, dc = p.c - ar.c;
+            if (dr >= 0 && dc >= 0 && dr < ar.rows.length && dc < ar.rows[0].length && (dr || dc)) { note(k); var x = ar.rows[dr][dc]; return x == null ? "" : x; }
+        }
+        return "";
+    }
+    E.spillAnchor = function (si, a) {
+        var p = E.parseAddr(a);
+        for (var k in arrays) { var bang = k.indexOf("!"); if (+k.slice(0, bang) !== si) continue; var ar = arrays[k]; if (ar.blocked) continue; var dr = p.r - ar.r, dc = p.c - ar.c; if (dr >= 0 && dc >= 0 && dr < ar.rows.length && dc < ar.rows[0].length) return { key: k, a: k.slice(bang + 1), rows: ar.rows.length, cols: ar.rows[0].length, r: ar.r, c: ar.c }; }
+        return null;
+    };
     function note(key) {
         var f = frames[frames.length - 1]; if (!f || f.cells[key]) return;
         f.cells[key] = 1; (users[key] || (users[key] = {}))[f.key] = 1;
@@ -109,12 +152,17 @@
     E.dirty = function (list) {
         if (!list || list.length > 4000) { E.clear(); return; }
         var todo = [], seen = {};
-        list.forEach(function (x) { todo.push(x.si + "!" + x.a); });
+        list.forEach(function (x) {
+            todo.push(x.si + "!" + x.a);
+            // typing into (or clearing) a spill area changes the formula that spills there
+            var at0 = E.parseAddr(x.a);
+            if (at0) for (var ak in arrays) { var ar = arrays[ak], b0 = ak.indexOf("!"); if (+ak.slice(0, b0) === x.si && at0.r >= ar.r && at0.c >= ar.c && at0.r < ar.r + ar.rows.length && at0.c < ar.c + (ar.rows[0] || []).length) todo.push(ak); }
+        });
         Object.keys(vol).forEach(function (k) { todo.push(k); });
         var spanKeys = Object.keys(spans);
         while (todo.length) {
             var key = todo.pop(); if (seen[key]) continue; seen[key] = 1;
-            delete cache[key];
+            delete cache[key]; delete arrays[key];
             if (reads[key]) { delete reads[key]; delete spans[key]; delete vol[key]; }
             var u = users[key]; if (u) { delete users[key]; for (var k in u) if (!seen[k]) todo.push(k); }
             var bang = key.indexOf("!"), si = +key.slice(0, bang), at = E.parseAddr(key.slice(bang + 1));
@@ -127,25 +175,43 @@
     };
     E.stats = function () { return { cached: Object.keys(cache).length, formulas: Object.keys(reads).length, ranges: Object.keys(spans).length, volatile: Object.keys(vol).length }; };
 
+    E.bigMiss = 0; E.bigTooBig = 0;
+    function cvValue(x) { if (typeof x === "string" && /^#(N\/A|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|NULL!|SPILL!|CALC!)$/.test(x)) return new Err(x); return x; }
     /** The value of one cell (si = sheet index). Formulas are worked out once and remembered until a cell they use changes. */
     E.value = function (si, a) { var key = si + "!" + a; note(key); return get(si, a, key); };
     function get(si, a, key) {
         if (key in cache) return cache[key];
         var cell = E.host.cell(si, a);
-        if (!cell || cell.input == null || cell.input === "") return "";
+        if (!cell || cell.input == null || cell.input === "") return spillValue(si, a);
         var input = String(cell.input), v;
         if (input[0] === "=" && input.length > 1 && cell.format !== "text") {
             if (busy[key]) return CYCLE;
             busy[key] = true;
-            var f = { key: key, cells: {}, spans: [] };
+            var f = { key: key, cells: {}, spans: [] }, miss0 = E.bigMiss, big0 = E.bigTooBig;
             frames.push(f);
             try { v = E.run(input.slice(1), si); }
             catch (x) { v = x instanceof Err ? x : new Err("#ERROR!"); }
             finally { frames.pop(); }
             delete busy[key];
+            // large-file mode: a cell it reads is still on its way from the server. Show the file's last answer (or …) and work it out again when it arrives.
+            if (E.bigMiss !== miss0) return cell.cv !== undefined ? cvValue(cell.cv) : "…";
+            // the range was too big to bring into the browser: keep the file's last answer
+            if (E.bigTooBig !== big0 && cell.cv !== undefined) v = cvValue(cell.cv);
+            // a function this sheet doesn't know yet: show the answer Excel saved in the file
+            if (v instanceof Err && v.e === "#NAME?" && cell.cv !== undefined) v = cvValue(cell.cv);
             reads[key] = f.cells; if (f.spans.length) spans[key] = f.spans; else delete spans[key];
-            if (v && v.rows) v = v.rows[0] && v.rows[0].length ? v.rows[0][0] : "";   // a range on its own: its first cell
+            if (v && v.rows) {
+                var rr = v.rows, nR = rr.length, nC = nR ? rr[0].length : 0;
+                if (nR * nC > 1 && nR * nC <= SPILL_MAX) {
+                    var pa = E.parseAddr(a), blocked = false;
+                    for (var r0 = 0; r0 < nR && !blocked; r0++) for (var c0 = 0; c0 < nC; c0++) { if (!r0 && !c0) continue; var oc = E.host.cell(si, E.addr(pa.c + c0, pa.r + r0)); if (oc && oc.input != null && oc.input !== "") { blocked = true; break; } }
+                    anchors[key] = 1;
+                    arrays[key] = { rows: rr.map(function (row) { return row.map(function (x) { return x && x.rows ? scalar(x) : x; }); }), r: pa.r, c: pa.c, blocked: blocked };
+                    v = blocked ? SPILL : rr[0][0];
+                } else v = nC ? rr[0][0] : "";   // one cell (or too big to spill): its first cell
+            } else if (anchors[key]) { delete anchors[key]; delete arrays[key]; }
             if (typeof v === "number" && !isFinite(v)) v = DIV0;
+            if (v && (v.lambda || v === OMIT)) v = CALC;
         } else if (cell.format === "text" || input[0] === "'") v = input[0] === "'" ? input.slice(1) : input;
         else v = E.literal(input).v;
         cache[key] = v;
@@ -153,8 +219,56 @@
     }
 
     /** Works out a formula's text (without the "=") on sheet si. */
-    E.run = function (src, si) {
-        var toks = tokenize(src), p = 0;
+    E.run = function (src, si, env) { return parse(tokenize(String(src).replace(/^\s*=/, "")), si, env || null); };
+
+    // ------------------------------------------------------------ LAMBDA and LET
+    // A lambda is a value { lambda: true, params: [NAMES], toks, si, env }. env is a chain of { vars: {NAME: value}, up: env }.
+    var lambdaDepth = 0, CALC = new Err("#CALC!");
+    function lookupVar(env, n) { n = String(n).toUpperCase(); for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.vars, n)) return { v: e.vars[n] }; return null; }
+    E.isLambda = function (v) { return !!(v && v.lambda); };
+    /** Calls a lambda with already worked-out argument values. */
+    E.callLambda = function (lam, args) {
+        if (!lam || !lam.lambda) return VALUE;
+        if (args.length > lam.params.length) return VALUE;
+        if (lambdaDepth > 1000) return NUM;
+        var vars = {};
+        lam.params.forEach(function (n, i) { vars[n] = i < args.length ? args[i] : OMIT; });
+        lambdaDepth++;
+        try { return parse(lam.toks, lam.si, { vars: vars, up: lam.env }); }
+        catch (x) { if (x instanceof Err) return x; throw x; }
+        finally { lambdaDepth--; }
+    };
+    var OMIT = { omitted: true };
+    E.OMIT = OMIT;
+    // functions that get their arguments unworked: each is { toks, run(env) }
+    var LAZY = {
+        LAMBDA: function (a, si, env) {
+            if (!a.length) return VALUE;
+            var params = [];
+            for (var i = 0; i < a.length - 1; i++) {
+                var t = a[i].toks; if (t.length !== 1 || t[0].t !== "name") return VALUE;
+                var n = t[0].v.toUpperCase(); if (params.indexOf(n) >= 0) return VALUE; params.push(n);
+            }
+            return { lambda: true, params: params, toks: a[a.length - 1].toks, si: si, env: env };
+        },
+        LET: function (a, si, env) {
+            if (a.length < 3 || a.length % 2 === 0) return VALUE;
+            var scope = { vars: {}, up: env };
+            for (var i = 0; i + 1 < a.length; i += 2) {
+                var t = a[i].toks; if (t.length !== 1 || t[0].t !== "name") return VALUE;
+                scope.vars[t[0].v.toUpperCase()] = a[i + 1].run(scope);
+            }
+            return a[a.length - 1].run(scope);
+        },
+        ISOMITTED: function (a, si, env) {
+            var t = a[0] && a[0].toks; if (!t || t.length !== 1 || t[0].t !== "name") return false;
+            var hit = lookupVar(env, t[0].v); return !!(hit && hit.v === OMIT);
+        }
+    };
+    E.lazy = LAZY;
+
+    function parse(toks, si, env) {
+        var p = 0;
         function peek() { return toks[p]; }
         function isOp(v) { var t = toks[p]; return t && t.t === "op" && t.v === v; }
         function take(v) { if (!isOp(v)) throw new Err("#ERROR!"); p++; }
@@ -176,12 +290,13 @@
             if (isOp("+")) { p++; return unary(); }
             return percent();
         }
-        function percent() { var v = primary(); while (isOp("%")) { p++; v = arith("/", v, 100); } return v; }
+        function percent() { var v = postfix(); while (isOp("%")) { p++; v = arith("/", v, 100); } return v; }
         function primary() {
             var t = toks[p++];
             if (!t) throw new Err("#ERROR!");
             if (t.t === "num" || t.t === "str" || t.t === "bool") return t.v;
             if (t.t === "err") return t.v;
+            if (t.t === "arr") return t.v;
             if (t.t === "op" && t.v === "(") { var v = compare(); take(")"); return v; }
             var target = si;
             if (t.t === "sheet") { target = E.host.sheetIndex(t.v); t = toks[p++]; if (!t || t.t !== "ref") throw REF; if (target < 0) return REF; }
@@ -190,25 +305,59 @@
                 return E.value(target, t.v);
             }
             if (t.t === "fn") {
-                take("(");
-                var args = [];
-                if (!isOp(")")) { do { args.push(isOp(",") || isOp(")") ? "" : compare()); } while (isOp(",") && ++p); }
-                take(")");
+                if (LAZY[t.v] && !lookupVar(env, t.v)) return LAZY[t.v](lazyArgs(), si, env);
+                var args = callArgs();
+                var own = lookupVar(env, t.v);
+                if (own) return own.v && own.v.lambda ? E.callLambda(own.v, args) : VALUE;
                 var f = E.fns[t.v];
-                if (!f) return NAME;
-                return f.fn(args, si);
+                if (f) return f.fn(args, si);
+                // a defined name that holds a LAMBDA, used like a function: =GST(B2)
+                var nd = E.host.name(t.v);
+                if (nd == null) return NAME;
+                var lam = E.run(nd, si);
+                return lam && lam.lambda ? E.callLambda(lam, args) : VALUE;
             }
             if (t.t === "name") {
+                var mine = lookupVar(env, t.v);
+                if (mine) return mine.v === OMIT ? "" : mine.v;
                 var def = E.host.name(t.v);
                 if (def == null) return NAME;
                 return E.run(def, si);
             }
             throw new Err("#ERROR!");
         }
+        function callArgs() {
+            take("(");
+            var args = [];
+            if (!isOp(")")) { do { args.push(isOp(",") || isOp(")") ? "" : compare()); } while (isOp(",") && ++p); }
+            take(")");
+            return args;
+        }
+        // the argument token lists of a lazy function, without working them out
+        function lazyArgs() {
+            take("(");
+            var out = [], depth = 0, start = p;
+            function push(end) { var sl = toks.slice(start, end); out.push({ toks: sl, run: function (e2) { return sl.length ? parse(sl, si, e2) : ""; } }); }
+            if (isOp(")")) { p++; return out; }
+            for (; p < toks.length; p++) {
+                var x = toks[p];
+                if (x.t !== "op") continue;
+                if (x.v === "(") depth++;
+                else if (x.v === ")") { if (!depth) { push(p); p++; return out; } depth--; }
+                else if (x.v === "," && !depth) { push(p); start = p + 1; }
+            }
+            throw new Err("#ERROR!");
+        }
+        // =LAMBDA(x, x+1)(5) and =LET(f, LAMBDA(…), f)(2): a lambda followed by ( … ) is called
+        function postfix() {
+            var v = primary();
+            while (v && v.lambda && isOp("(")) v = E.callLambda(v, callArgs());
+            return v;
+        }
         var v = compare();
         if (p < toks.length) throw new Err("#ERROR!");
         return v;
-    };
+    }
     function range(si, a, b) {
         var g = E.parseRange(a + ":" + b), rows = [];
         if (!g) return REF;
@@ -507,6 +656,9 @@
     def("text", "SPARKLINE", "SPARKLINE(range, [\"line\" or \"bar\"])", "A small chart of the numbers, inside the cell.", function (a) { return { spark: nums([a[0]]), type: a[1] ? s1(a[1]).toLowerCase() : "line" }; });
 
     E.categories = { money: "Money", logic: "Logic", text: "Text", date: "Date and time", lookup: "Lookup", math: "Maths", stats: "Statistics" };
+    // the helpers, for the function packs in other files (workbook-fns.js)
+    E.h = { def: def, num: num, str: str, nums: nums, flat: flat, grid: grid, crit: crit, pairs: pairs, matchAll: matchAll, int: int, n1: n1, s1: s1, errOf: errOf, scalar: scalar, lookupIn: lookupIn, fmtText: fmtText, sum: sum, cmp: cmp,
+        DIV0: DIV0, VALUE: VALUE, REF: REF, NAME: NAME, NA: NA, NUM: NUM, SPILL: SPILL, CALC: CALC };
 
     // ------------------------------------------------------------ moving formulas
     var REF_RE = /(('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!)?(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g;

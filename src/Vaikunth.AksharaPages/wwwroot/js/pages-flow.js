@@ -39,33 +39,48 @@
     }
     function esc(s) { return PG.esc ? PG.esc(s) : String(s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
-    /** Vertical pages: push blocks over page edges. Returns the number of pages. */
+    /** Vertical pages: push blocks over page edges. Returns the number of pages.
+        Fast for long documents: every block is measured once (one layout), the moves are worked out with sums, and the
+        rules are written once. (Measuring again after each move made a 1,000-page document take minutes.) */
     function flowPages(g) {
         var step = g.H + GAP, contentH = g.H - g.mt - g.mb, rules = [];
-        var sr = sheet.getBoundingClientRect(), s = sr.width / g.W || 1;
-        var y = function (v) { return (v - sheet.getBoundingClientRect().top) / s; };
-        var forcePage = -1, lastBot = g.mt;
-        blocks().forEach(function (el) {
-            if (!el.getClientRects().length) return;
-            var r = el.getBoundingClientRect(), top = y(r.top), bot = y(r.bottom), h = bot - top;
+        var sr = sheet.getBoundingClientRect(), s = sr.width / g.W || 1, top0 = sr.top;
+        var y = function (v) { return (v - top0) / s; };
+        // one read pass: positions, the gap above each block, and its selector
+        var list = [];
+        Array.prototype.forEach.call(page.children, function (c, ci) {
+            var cs = "#page>:nth-child(" + (ci + 1) + ")";
+            if ((c.tagName === "UL" || c.tagName === "OL") && c.children.length) Array.prototype.forEach.call(c.children, function (li, li_i) { list.push({ el: li, sel: cs + ">:nth-child(" + (li_i + 1) + ")" }); });
+            else list.push({ el: c, sel: cs });
+        });
+        list.forEach(function (it) {
+            var rs = it.el.getClientRects(); if (!rs.length) { it.skip = true; return; }
+            var r = it.el.getBoundingClientRect(); it.top = y(r.top); it.bot = y(r.bottom);
+        });
+        list.forEach(function (it, i) {
+            if (it.skip) return;
+            var prev = it.el.previousElementSibling, pi = prev ? list[i - 1] : null;
+            if (pi && pi.el === prev && !pi.skip) it.gap = it.top - pi.bot;
+            else it.gap = parseFloat(getComputedStyle(it.el).marginTop) || 0;
+        });
+        var shift = 0, forcePage = -1, lastBot = g.mt;
+        list.forEach(function (it) {
+            if (it.skip) return;
+            var top = it.top + shift, bot = it.bot + shift, h = bot - top;
             var k = Math.max(0, Math.floor(top / step)), cTop = k * step + g.mt, cBot = k * step + g.H - g.mb;
             var target = -1;
             if (forcePage > k) target = forcePage * step + g.mt;
             else if (top > cBot - 2) target = (k + 1) * step + g.mt;                       // starts in the bottom margin or the gap
             else if (bot > cBot + 0.5 && top > cTop + 1 && h <= contentH) target = (k + 1) * step + g.mt;   // would cross the edge
             if (target > top + 0.5) {
-                var prev = el.previousElementSibling, gapNow;
-                if (prev && prev.getClientRects().length) gapNow = top - y(prev.getBoundingClientRect().bottom);
-                else gapNow = parseFloat(getComputedStyle(el).marginTop) || 0;
-                var mt = Math.max(0, gapNow + (target - top));
-                rules.push(sel(el) + "{margin-top:" + mt.toFixed(1) + "px!important}");
-                css.textContent = "@media screen{" + rules.join("") + "}";
-                r = el.getBoundingClientRect(); top = y(r.top); bot = y(r.bottom);
-                k = Math.max(0, Math.floor(top / step));
+                var add = target - top, mt = Math.max(0, it.gap + add);
+                rules.push(it.sel + "{margin-top:" + mt.toFixed(1) + "px!important}");
+                shift += add; top += add; bot += add; k = Math.max(0, Math.floor(top / step));
             }
-            if (el.tagName === "HR" && el.classList.contains("pg-pagebreak")) forcePage = k + 1;
+            if (it.el.tagName === "HR" && it.el.classList.contains("pg-pagebreak")) forcePage = k + 1;
             lastBot = Math.max(lastBot, bot);
         });
+        css.textContent = rules.length ? "@media screen{" + rules.join("") + "}" : "";
         var n = Math.max(1, forcePage, Math.floor((lastBot - 1) / step) + 1);
         sheet.style.minHeight = (n * step - GAP) + "px";
         return n;
@@ -126,7 +141,7 @@
     };
 
     var t = 0;
-    function soon() { clearTimeout(t); t = setTimeout(function () { PG.counts(); }, 90); }
+    function soon() { clearTimeout(t); t = setTimeout(function () { PG.counts(); }, page.children.length > 2000 ? 350 : 90); }   // long documents: wait for a pause in typing
     PG.flowSoon = soon;
     page.addEventListener("input", soon);
     [PG.header, PG.footer].forEach(function (h) { h.addEventListener("input", soon); });
@@ -159,7 +174,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
 })();
 
-/* Save as PDF in Shashvata Reader: each sheet of paper becomes a PDF page (drawn at 100% zoom, then the zoom comes back). */
+/* Save as PDF in Shashwat Reader: each sheet of paper becomes a PDF page (drawn at 100% zoom, then the zoom comes back). */
 (function () {
     "use strict";
     var PG = window.PG; if (!PG || !PG.sheet || !window.VK) return;

@@ -23,6 +23,10 @@ public sealed class DocumentSave
     public SuiteApp App { get; set; }
     public string Title { get; set; } = "Untitled";
     public string Content { get; set; } = "";
+    /// <summary>Bytes kept beside the file (a large workbook's row blocks), counted towards the client's storage.
+    /// Set only by the server, never read from the browser.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long ExtraBytes { get; set; }
 }
 
 /// <summary>Akshara Pages: the page body is stored as sanitised HTML.</summary>
@@ -96,6 +100,8 @@ public sealed class SheetDto
     public SheetPageDto Page { get; set; } = new();
     /// <summary>Pen drawing over the sheet (Draw tab), a PNG data URL.</summary>
     public string? Ink { get; set; }
+    /// <summary>Only in an export request: what the browser worked out for the Excel copy (never saved).</summary>
+    public SheetXportDto? Xport { get; set; }
 }
 
 public sealed class CellDto
@@ -357,7 +363,7 @@ public sealed class SlideSeriesDto
     public List<double> Values { get; set; } = new();
 }
 
-/// <summary>Shashvata Reader: one PDF (kept as base64 inside the file on the server) with the reader's notes and bookmarks.</summary>
+/// <summary>Shashwat Reader: one PDF (kept as base64 inside the file on the server) with the reader's notes and bookmarks.</summary>
 public sealed class ReaderContent
 {
     /// <summary>The original file name, e.g. "Annual report.pdf".</summary>
@@ -420,4 +426,114 @@ public sealed class PlannerTaskDto
     public int Progress { get; set; }
     public bool Milestone { get; set; }
     public string Notes { get; set; } = "";
+}
+
+
+/// <summary>Export-only details for one sheet, made by the browser (workbook-xport.js) when the workbook is downloaded.</summary>
+public sealed class SheetXportDto
+{
+    public List<XportChartDto> Charts { get; set; } = new();
+    public List<XportShapeDto> Shapes { get; set; } = new();
+    public List<XportPictureDto> Pics { get; set; } = new();
+    public List<XportPivotDto> Pivots { get; set; } = new();
+    /// <summary>Margins in centimetres: t, b, l, r, h (header), f (footer).</summary>
+    public Dictionary<string, double>? Margins { get; set; }
+    public int? Scale { get; set; }
+    public List<int> Breaks { get; set; } = new();
+    public string? Paper { get; set; }
+}
+
+public sealed class XportRefDto
+{
+    public int Si { get; set; }
+    public string Range { get; set; } = "A1";
+}
+
+public sealed class XportChartDto
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; } = 440;
+    public double H { get; set; } = 280;
+    public double Z { get; set; }
+    public string Type { get; set; } = "column";
+    public string? Title { get; set; }
+    public string Legend { get; set; } = "bottom";
+    public bool Labels { get; set; }
+    public bool Gridlines { get; set; } = true;
+    public string? XTitle { get; set; }
+    public string? YTitle { get; set; }
+    public List<string> Colors { get; set; } = new();
+    public bool Explode { get; set; }
+    public XportRefDto? Cats { get; set; }
+    public XportRefDto? Xs { get; set; }
+    public List<string> CatVals { get; set; } = new();
+    public List<double?>? XVals { get; set; }
+    public List<XportSeriesDto> Series { get; set; } = new();
+}
+
+public sealed class XportSeriesDto
+{
+    public XportRefDto? Name { get; set; }
+    public string? NameText { get; set; }
+    public XportRefDto? Vals { get; set; }
+    public List<double?> Values { get; set; } = new();
+}
+
+public sealed class XportShapeDto
+{
+    public string Shape { get; set; } = "rect";
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; } = 120;
+    public double H { get; set; } = 80;
+    public double Z { get; set; }
+    public double Rot { get; set; }
+    public bool FlipH { get; set; }
+    public bool FlipV { get; set; }
+    public string? Fill { get; set; }
+    public string? Line { get; set; }
+    public double? LineW { get; set; }
+    public string? Dash { get; set; }
+    public double? Alpha { get; set; }
+    public string? Text { get; set; }
+    public string? Color { get; set; }
+    public double Size { get; set; } = 16;
+    public bool Bold { get; set; }
+    public bool Italic { get; set; }
+    public string? Align { get; set; }
+    public string? VAlign { get; set; }
+    public string? Font { get; set; }
+    public string? Name { get; set; }
+}
+
+public sealed class XportPictureDto
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; }
+    public double H { get; set; }
+    public double Z { get; set; }
+    public string Src { get; set; } = "";
+    public string? Name { get; set; }
+}
+
+public sealed class XportPivotDto
+{
+    public string Name { get; set; } = "PivotTable1";
+    public int SrcSi { get; set; }
+    public string SrcRange { get; set; } = "A1";
+    public string At { get; set; } = "A1";
+    public string? Out { get; set; }
+    public List<string> Rows { get; set; } = new();
+    public List<string> Cols { get; set; } = new();
+    public List<XportPivotValueDto> Vals { get; set; } = new();
+    public List<string> Filters { get; set; } = new();
+    public bool Grand { get; set; } = true;
+}
+
+public sealed class XportPivotValueDto
+{
+    public string F { get; set; } = "";
+    public string Agg { get; set; } = "sum";
 }

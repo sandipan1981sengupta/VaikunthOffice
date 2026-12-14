@@ -11,6 +11,12 @@ function showMessageBox(id) {
     var el = document.getElementById(id);
     if (!el) return;
     el.classList.add('mb-visible');
+    // A message box opened over a modal window (a <dialog>) must sit in the top layer too, or it shows behind it.
+    // It also has to live inside that window, because everything outside an open modal window can't be clicked.
+    try {
+        var dlgs = document.querySelectorAll('dialog[open]'), host = dlgs.length ? dlgs[dlgs.length - 1] : null;
+        if (host && el.showPopover) { if (el.parentNode !== host) host.appendChild(el); el.setAttribute('popover', 'manual'); el.showPopover(); }
+    } catch (e) { }
     document.body.style.overflow = 'hidden';
 
     // Once the open animation finishes, clear it from the dialog. A CSS
@@ -94,6 +100,7 @@ function hideMessageBox(id) {
 
     function finishClose() {
         el.classList.remove('mb-visible', 'mb-closing');
+        try { if (el.hidePopover && el.hasAttribute('popover')) { el.hidePopover(); el.removeAttribute('popover'); if (el.parentNode !== document.body) document.body.appendChild(el); } } catch (e) { }
         document.body.style.overflow = '';
 
         var dialog = el.querySelector('.mb-dialog');
@@ -413,6 +420,9 @@ function confirmMessageBox(options) {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', id + '_title');
     el.className = 'mb-overlay mb-type-' + type;
+    // any box that deletes or removes something gets the red heading, everywhere in the suite
+    var isDanger = !!options.danger || /^(delete|remove|discard|erase)/i.test(options.confirmText || '');
+    if (isDanger) el.classList.add('mb-danger');
 
     el.innerHTML =
         '<div class="mb-dialog">' +
@@ -426,7 +436,7 @@ function confirmMessageBox(options) {
         '<div class="mb-body"></div>' +
         '<div class="mb-footer">' +
         '<button type="button" class="mb-cancel-btn"></button>' +
-        '<button type="button" class="mb-ok-btn' + (options.danger ? ' mb-danger-btn' : '') + '"></button>' +
+        '<button type="button" class="mb-ok-btn' + (isDanger ? ' mb-danger-btn' : '') + '"></button>' +
         '</div>' +
         '</div>';
 

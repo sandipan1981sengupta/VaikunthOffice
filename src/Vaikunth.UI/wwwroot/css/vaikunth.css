@@ -1003,3 +1003,21 @@ html[data-theme=dark] .vk-menu-pop, .vk-dark .vk-menu-pop {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 28px 60px -22px rgba(0, 0, 0, .75) !important; }
 html[data-theme=dark] .vk-menu-pop::before, .vk-dark .vk-menu-pop::before { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0)); }
 html[data-theme=dark] .vk-menu-pop button:hover, html[data-theme=dark] .vk-menu-pop a:hover { background: rgba(255, 255, 255, .08); }
+
+/* message box headings: white text on a coloured band (user, 2026-12-13) */
+.mb-header { margin: 5px; border-radius: 14px !important; background: linear-gradient(135deg, color-mix(in srgb, var(--app, #2B2F86) 92%, #000), color-mix(in srgb, var(--app, #2B2F86) 70%, #6D4AFF)) !important; }
+.mb-type-success .mb-header { background: linear-gradient(135deg, #2F9E6F, #1C6E4C) !important; }
+.mb-type-warning .mb-header { background: linear-gradient(135deg, color-mix(in srgb, var(--app, #2B2F86) 92%, #000), color-mix(in srgb, var(--app, #2B2F86) 70%, #6D4AFF)) !important; }
+.mb-danger .mb-header { background: linear-gradient(135deg, #A3231A, #D2453A) !important; }
+.mb-type-error .mb-header, .mb-danger .mb-header { background: linear-gradient(135deg, #A3231A, #D2453A) !important; }
+.mb-header, .mb-header .mb-title, .mb-icon { color: #fff !important; }
+.mb-header .mb-close-btn { color: #fff !important; border-color: rgba(255, 255, 255, .45) !important; background: rgba(255, 255, 255, .18) !important; }
+.mb-header .mb-close-btn:hover { background: rgba(255, 255, 255, .32) !important; }
+/* glass scrollbars in windows, galleries and menus */
+@supports not selector(::-webkit-scrollbar) { .vk-dialog *, .vk-rmenu, .vk-rmenu * { scrollbar-width: thin; scrollbar-color: rgba(120, 126, 180, .45) transparent; } }
+.vk-dialog ::-webkit-scrollbar, .vk-rmenu::-webkit-scrollbar, .vk-rmenu ::-webkit-scrollbar { width: 10px; height: 10px; }
+.vk-dialog ::-webkit-scrollbar-track, .vk-rmenu ::-webkit-scrollbar-track { background: rgba(255, 255, 255, .18); border-radius: 10px; }
+.vk-dialog ::-webkit-scrollbar-thumb, .vk-rmenu ::-webkit-scrollbar-thumb { border-radius: 10px; border: 2px solid transparent; background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(160, 166, 214, .55)) padding-box; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6); }
+.vk-dialog ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(130, 136, 200, .7)) padding-box; }
+@supports not selector(::-webkit-scrollbar) { html[data-theme=dark] .vk-dialog *, .vk-dark .vk-dialog * { scrollbar-color: rgba(255, 255, 255, .22) transparent; } }
+html[data-theme=dark] .vk-dialog ::-webkit-scrollbar-thumb, .vk-dark .vk-dialog ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .12)) padding-box; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }

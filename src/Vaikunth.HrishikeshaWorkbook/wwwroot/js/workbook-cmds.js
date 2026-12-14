@@ -617,7 +617,7 @@
     });
 
     // ------------------------------------------------------------ Formulas tab
-    var CAT_ICONS = { money: "inr", logic: "question-circle-o", text: "font", date: "calendar", lookup: "search", math: "plus", stats: "area-chart" };
+    var CAT_ICONS = { money: "inr", logic: "question-circle-o", text: "font", date: "calendar", lookup: "search", math: "plus", stats: "area-chart", trig: "compass", array: "th", info: "info-circle", eng: "cogs" };
     document.querySelectorAll("[data-fn-cat]").forEach(function (box) {
         var cat = box.getAttribute("data-fn-cat");
         box.outerHTML = "<div class='vk-rmh'>" + esc(E.categories[cat]) + "</div>" + Object.keys(E.fns).filter(function (k) { return E.fns[k].cat === cat && k !== "CONCATENATE"; }).map(function (k) {

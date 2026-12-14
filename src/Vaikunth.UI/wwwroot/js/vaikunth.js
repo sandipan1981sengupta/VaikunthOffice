@@ -397,6 +397,16 @@
     // ---- commands: every [data-cmd] button / select / colour goes to VK.onCommand(cmd, arg, el) ----
     VK.handlers = {};
     VK.on = function (cmd, fn) { VK.handlers[cmd] = fn; };
+    // A text box in an open window must get the keys even when an editor put its saved selection back behind
+    // the window (the browser then types nowhere). Move the caret back into the box before the key lands.
+    document.addEventListener("keydown", function (e) {
+        var t = e.target; if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName) || !t.closest || !t.closest("dialog[open]")) return;
+        var s1 = window.getSelection(); if (!s1 || !s1.rangeCount) return;
+        var a = s1.anchorNode; if (!a || a === t || t.contains(a) || a === t.parentNode) return;
+        var el = a.nodeType === 1 ? a : a.parentNode; if (!el || !el.closest || !el.closest("[contenteditable]")) return;
+        var st = t.selectionStart, en = t.selectionEnd; s1.removeAllRanges(); t.blur(); t.focus();
+        try { if (st != null) t.setSelectionRange(st, en); } catch (x) { }
+    }, true);
     function run(cmd, arg, el) {
         var fn = VK.handlers[cmd];
         if (fn) fn(arg, el);
@@ -479,10 +489,13 @@
         var done = function () { exporting = false; VK.closeDialog(document.getElementById("fileDialog")); };
         var job = VK.exportLocal ? Promise.resolve(VK.exportLocal(name)) : (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]');
-            return fetch("/" + (document.body.dataset.app || "pages") + "/editor/export", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
-                body: JSON.stringify({ title: name.replace(/\.[a-z]+$/, ""), content: VK.getContent() })
+            // an app may add export-only details (VK.exportContent, a promise of the JSON); otherwise the saved content
+            return Promise.resolve(VK.exportContent ? VK.exportContent() : VK.getContent()).then(function (content) {
+                return fetch("/" + (document.body.dataset.app || "pages") + "/editor/export", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
+                    body: JSON.stringify({ title: name.replace(/\.[a-z]+$/, ""), content: content })
+                });
             }).then(function (r) {
                 if (!r.ok) return r.text().then(function (t) { throw new Error(t || ("The server said " + r.status)); });
                 return r.blob();
@@ -492,7 +505,7 @@
             .catch(function (e) { done(); VK.toast("Couldn't make the file: " + (e && e.message ? e.message : e)); });
     };
 
-    // ---- Save as PDF in Shashvata Reader (Pages, Workbook, Slides): each app gives VK.pdfPages() → [{ canvas, w, h }] (w, h in points) ----
+    // ---- Save as PDF in Shashwat Reader (Pages, Workbook, Slides): each app gives VK.pdfPages() → [{ canvas, w, h }] (w, h in points) ----
     VK.sliceCanvas = function (big, pageWpx, pageHpx, tops) {
         var out = [];
         (tops || (function () { var t = [], y = 0; while (y < big.height - 4) { t.push(y); y += pageHpx; } return t; })()).forEach(function (top) {
@@ -545,7 +558,7 @@
             if (!res || !res.ok) throw new Error((res && res.error) || "the server didn't save it");
             var url = "/reader/editor?id=" + res.id;
             if (tab && !tab.closed) tab.location.href = url; else window.open(url, "_blank");
-            VK.toast(name + ".pdf is in Shashvata Reader now, and in your Recent files.");
+            VK.toast(name + ".pdf is in Shashwat Reader now, and in your Recent files.");
         }).catch(function (e) {
             toReaderBusy = false; if (tab && !tab.closed) tab.close();
             VK.toast("Couldn't make the PDF: " + (e && e.message ? e.message : e));

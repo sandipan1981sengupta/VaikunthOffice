@@ -201,8 +201,11 @@
         var s = SL.slide(), lay = SL.layoutBoxes(s.layout), byRole = {};
         lay.forEach(function (b) { byRole[b.role] = b; });
         SL.stopEdit(); SL.mark();
-        s.boxes.forEach(function (b) { var l = b.role && byRole[b.role]; if (l) { b.x = l.x; b.y = l.y; b.w = l.w; b.h = l.h; b.rot = 0; b.fontSize = l.fontSize; b.color = null; b.font = null; b.align = null; b.valign = null; b.fill = null; b.line = null; b.shadow = false; } });
-        SL.commit(); VK.toast("Placeholders are back where the layout has them.");
+        var have = {};
+        s.boxes.forEach(function (b) { var l = b.role && byRole[b.role]; if (l) { have[b.role] = 1; b.x = l.x; b.y = l.y; b.w = l.w; b.h = l.h; b.rot = 0; b.fontSize = l.fontSize; b.color = null; b.font = null; b.align = null; b.valign = null; b.fill = null; b.line = null; b.shadow = false; } });
+        // placeholders that were deleted come back too, empty and ready to type in
+        var added = 0; lay.forEach(function (l) { if (l.role && !have[l.role]) { s.boxes.push(JSON.parse(JSON.stringify(l))); added++; } });
+        SL.commit(); VK.toast(added ? "The slide's title and text boxes are back. Click one and type." : "Placeholders are back where the layout has them.");
     });
     on("addSection", function () { SL.ask("Add section", "Section name", "Untitled section", function (n) { if (!n) return; SL.mark(); SL.slide().section = n; SL.drawRail(); SL.changed(); }); });
     on("renameSection", function () {
@@ -569,7 +572,7 @@
         close("chartDialogBox");
         if (chartTarget) {
             var b = SL.slide().boxes.filter(function (x) { return x.id === chartTarget; })[0];
-            if (b) { SL.mark(); b.chart = chart; SL.commit(); return; }
+            if (b) { SL.mark(); if (b.chart && b.chart.opt) chart.opt = b.chart.opt; b.chart = chart; SL.commit(); return; }
         }
         SL.addBox({ kind: "chart", x: 12, y: 24, w: 76, h: 66, chart: chart, fontSize: 16, alt: chart.title || "Chart" });
     });

@@ -7,7 +7,7 @@ using Vaikunth.UI.Infrastructure;
 namespace Vaikunth.ShashvataReader.Controllers;
 
 /// <summary>
-/// Shashvata Reader: open a PDF into Vaikunth Desk, read it, keep notes and bookmarks. Open/New/Save live in
+/// Shashwat Reader: open a PDF into Vaikunth Desk, read it, keep notes and bookmarks. Open/New/Save live in
 /// EditorControllerBase. The PDF is drawn in the browser (pdf.js) and Download gives back the original PDF, so
 /// there is nothing to build on the server.
 /// </summary>

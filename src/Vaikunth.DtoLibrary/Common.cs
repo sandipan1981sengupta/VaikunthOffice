@@ -9,7 +9,7 @@ public enum SuiteApp : byte
     Workbook = 2,
     /// <summary>Vishwaroopa Slides: presentations (PowerPoint).</summary>
     Slides = 3,
-    /// <summary>Shashvata Reader: PDFs, with notes and bookmarks.</summary>
+    /// <summary>Shashwat Reader: PDFs, with notes and bookmarks.</summary>
     Reader = 4,
     /// <summary>Dhruva Planner: projects, tasks, board and timeline.</summary>
     Planner = 5,

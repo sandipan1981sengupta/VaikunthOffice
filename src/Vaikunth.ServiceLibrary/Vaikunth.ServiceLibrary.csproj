@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- sample PDF for Shashvata Reader in sample-data (mock) mode -->
+    <!-- sample PDF for Shashwat Reader in sample-data (mock) mode -->
     <EmbeddedResource Include="Mock\Samples\team-handbook.pdf" LogicalName="Vaikunth.Samples.team-handbook.pdf" />
   </ItemGroup>
 

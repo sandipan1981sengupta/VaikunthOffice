@@ -1,4 +1,4 @@
-/* Shashvata Reader · the tools on top of reading (reader.js gives them window.RD):
+/* Shashwat Reader · the tools on top of reading (reader.js gives them window.RD):
    - Marks: highlight, underline and strike through selected words; pen, marker, line, arrow, box, circle; text boxes,
      today's date and signatures (drawn, typed or uploaded). They live in the file as state.marks, in page units
      (pdf.js points at scale 1, top-left origin), so they stay put at any zoom and on any screen.

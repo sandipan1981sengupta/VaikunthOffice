@@ -83,6 +83,7 @@ public sealed class MockDocumentService : IDocumentService
             return OperationResult.Fail($"This file is {Sizes.Bytes(size)}, more than the {_storage.MaxFileMb} MB limit. Make the pictures smaller or split the file.");
 
         var path = _files.PathFor(tenantId, save.App, id);
+        size += Math.Max(0, save.ExtraBytes);   // a large workbook's row blocks count towards the storage quota too
         _files.Commit(await _files.StageAsync(path, content), path);
         TenantOf[id] = tenantId;
         SizeOf[id] = size;
@@ -210,7 +211,7 @@ public sealed class MockDocumentService : IDocumentService
             ]
         }, 6);
 
-        // Shashvata Reader: a team handbook with a bookmark and two notes
+        // Shashwat Reader: a team handbook with a bookmark and two notes
         using (var pdf = typeof(MockDocumentService).Assembly.GetManifestResourceStream("Vaikunth.Samples.team-handbook.pdf"))
         {
             if (pdf is not null)
@@ -241,7 +242,7 @@ public sealed class MockDocumentService : IDocumentService
                 new PlannerTaskDto { Id = "t1", Title = "Agree launch goals", Status = "done", Priority = "high", Owner = "Priya Sharma", Start = d0, Due = d0.AddDays(3), Progress = 100 },
                 new PlannerTaskDto { Id = "t2", Title = "Finish the five app icons", Status = "done", Owner = "Arjun Nair", Start = d0.AddDays(2), Due = d0.AddDays(7), Progress = 100 },
                 new PlannerTaskDto { Id = "t3", Title = "Super admin screen", Status = "review", Priority = "high", Owner = "Rohan Das", Start = d0.AddDays(5), Due = d0.AddDays(12), Progress = 90 },
-                new PlannerTaskDto { Id = "t4", Title = "Shashvata Reader: notes and bookmarks", Status = "doing", Owner = "Rohan Das", Start = d0.AddDays(8), Due = d0.AddDays(16), Progress = 60 },
+                new PlannerTaskDto { Id = "t4", Title = "Shashwat Reader: notes and bookmarks", Status = "doing", Owner = "Rohan Das", Start = d0.AddDays(8), Due = d0.AddDays(16), Progress = 60 },
                 new PlannerTaskDto { Id = "t5", Title = "Dhruva Planner: board and timeline", Status = "doing", Priority = "high", Owner = "Fatima Khan", Start = d0.AddDays(8), Due = d0.AddDays(18), Progress = 45 },
                 new PlannerTaskDto { Id = "t6", Title = "Price list for the three plans", Status = "todo", Owner = "Fatima Khan", Start = d0.AddDays(6), Due = d0.AddDays(9), Notes = "Starter free, Business ₹149, Enterprise ₹299 per user a month." },
                 new PlannerTaskDto { Id = "t7", Title = "Test on SQL Server", Status = "todo", Priority = "medium", Owner = "Arjun Nair", Start = d0.AddDays(16), Due = d0.AddDays(24) },

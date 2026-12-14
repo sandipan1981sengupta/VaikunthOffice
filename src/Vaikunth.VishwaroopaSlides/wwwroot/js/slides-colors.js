@@ -4,7 +4,7 @@
 (function () {
     "use strict";
     var SL = window.SL, esc = SL.esc;
-    var SET = { foreColor: "Font colour", hiliteColor: "Highlight", shapeFill: "Fill", shapeLine: "Outline", textFill: "Text fill", textLine: "Text outline" };
+    var SET = { foreColor: "Font colour", hiliteColor: "Highlight", shapeFill: "Fill", shapeLine: "Outline", textFill: "Text fill", textLine: "Text outline", m3dColor: "Model colour", cameoBorder: "Border" };
     var STD = [["#C00000", "Dark red"], ["#FF0000", "Red"], ["#FFC000", "Orange"], ["#FFFF00", "Yellow"], ["#92D050", "Light green"], ["#00B050", "Green"], ["#00B0F0", "Light blue"], ["#0070C0", "Blue"], ["#002060", "Dark blue"], ["#7030A0", "Purple"]];
     var HILITE = [["#FFFF00", "Yellow"], ["#00FF00", "Bright green"], ["#00FFFF", "Turquoise"], ["#FF00FF", "Pink"], ["#0000FF", "Blue"], ["#FF0000", "Red"], ["#000080", "Dark blue"], ["#008080", "Teal"], ["#008000", "Green"], ["#800080", "Violet"], ["#800000", "Dark red"], ["#808000", "Dark yellow"], ["#808080", "Grey 50%"], ["#C0C0C0", "Grey 25%"], ["#000000", "Black"],
         ["#FDE68A", "Soft yellow"], ["#BBF7D0", "Mint"], ["#BAE6FD", "Sky"], ["#FBCFE8", "Blush"], ["#DDD6FE", "Lavender"]];

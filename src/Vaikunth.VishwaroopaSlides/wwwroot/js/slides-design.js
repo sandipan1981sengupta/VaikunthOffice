@@ -88,7 +88,7 @@
     // backgrounds of the newer themes come from their data (the older ones are in slides.css)
     (function () {
         var css = "", old = { white: 1, sunrise: 1, peacock: 1, night: 1, plain: 1, lotus: 1, forest: 1, saffron: 1, ocean: 1 };
-        Object.keys(SL.THEMES).forEach(function (k) { if (!old[k]) css += ".sl-slide.th-" + k + "{background:" + SL.THEMES[k].bg + "}"; });
+        Object.keys(SL.THEMES).forEach(function (k) { if (!old[k] && !SL.THEMES[k].picture) css += ".sl-slide.th-" + k + "{background:" + SL.THEMES[k].bg + "}"; });
         var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     })();
     // web fonts for the font pairs and the newer themes (loaded once, when the editor opens)
@@ -101,6 +101,7 @@
     // ------------------------------------------------------------ the gallery: a small slide drawn in each theme
     function vars(t, v) { return "--acc:" + v[0] + ";--acc2:" + v[1] + ";--title:" + t.title + ";--text:" + t.text + ";font-family:&quot;" + t.font + "&quot;,Inter,sans-serif;"; }
     function themeThumb(k, w, vIdx) {
+        if (window.SL_ENSURE_THEME) window.SL_ENSURE_THEME(k);
         var t = SL.THEMES[k], v = t.v[vIdx || 0] || t.v[0], W = 960, H = 540, sc = w / W;
         var pal = [v[0], v[1]].concat([mix(v[0], "#000", .3), mix(v[1], "#000", .3), mix(v[0], "#fff", .45), mix(v[1], "#fff", .45)]);
         var hf = t.hfont ? "font-family:&quot;" + t.hfont + "&quot;,serif;" : "";
@@ -111,16 +112,17 @@
     function themeBtn(k, w) { return "<button type='button' class='sl-thb" + (k === deck().theme ? " on" : "") + "' data-cmd='theme' data-arg='" + k + "' title='" + esc(SL.THEMES[k].name) + "'>" + themeThumb(k, w) + "<small>" + esc(SL.THEMES[k].name) + "</small></button>"; }
     function drawGallery() {
         var g = document.getElementById("themeGal"); if (!g) return;
-        var keys = Object.keys(SL.THEMES), cur = deck().theme, show = keys.slice(0, 8);
+        var keys = Object.keys(SL.THEMES), cur = deck().theme, pics = keys.filter(function (k) { return SL.THEMES[k].picture; }), show = keys.filter(function (k) { return !SL.THEMES[k].picture; }).slice(0, 4).concat(pics.filter(function (k, i) { return i % 29 === 0; }).slice(0, 4));
         if (show.indexOf(cur) < 0) show = [cur].concat(show.slice(0, 7));
         g.innerHTML = show.map(function (k) { return themeBtn(k, 84); }).join("") + "<button type='button' class='sl-fxmore' data-cmd='themeMore' data-keep title='All themes'><i class='fa fa-caret-down'></i></button>";
     }
     on("themeMore", function () {
-        var keys = Object.keys(SL.THEMES), lights = keys.filter(function (k) { return !SL.THEMES[k].dark; }), darks = keys.filter(function (k) { return SL.THEMES[k].dark; });
+        var keys = Object.keys(SL.THEMES), pics = keys.filter(function (k) { return SL.THEMES[k].picture; }), flat = keys.filter(function (k) { return !SL.THEMES[k].picture; }), lights = flat.filter(function (k) { return !SL.THEMES[k].dark; }), darks = flat.filter(function (k) { return SL.THEMES[k].dark; });
         var html = "<div class='sl-fxg-h'>This presentation</div><div class='sl-fxg-row'>" + themeBtn(deck().theme, 120) + "</div>" +
+            "<div class='sl-fxg-h'>Picture themes (" + pics.length + ")</div><div class='sl-fxg-row'>" + pics.map(function (k) { return themeBtn(k, 120); }).join("") + "</div>" +
             "<div class='sl-fxg-h'>Light themes</div><div class='sl-fxg-row'>" + lights.map(function (k) { return themeBtn(k, 120); }).join("") + "</div>" +
             "<div class='sl-fxg-h'>Dark themes</div><div class='sl-fxg-row'>" + darks.map(function (k) { return themeBtn(k, 120); }).join("") + "</div>" +
-            "<p class='sl-pop-note'>Point at a theme to see it on your slide. Picking one also resets Colours, Fonts, Effects and Background styles to the theme's own.</p>";
+            "<p class='sl-pop-note'><button type='button' class='sl-info-link' data-cmd='newGallery'><i class='fa fa-th-large'></i> Search all themes and starter presentations…</button></p>" + "<p class='sl-pop-note'>Point at a theme to see it on your slide. Picking one also resets Colours, Fonts, Effects and Background styles to the theme's own.</p>";
         SL.popover(anchor("themeMore"), html, "sl-fxpop sl-themepop");
     });
     function anchor(cmd) { return document.querySelector('.vk-ribbon-tab.active [data-cmd="' + cmd + '"]') || document.querySelector('[data-cmd="' + cmd + '"]'); }

@@ -314,6 +314,8 @@
             if (S.step >= S.steps.length && s.advanceAfter != null && document.getElementById("optTimings").checked && !S.rehearse && !S.noTimers) { clearTimeout(S.timer); var p = S.pos; S.timer = setTimeout(function () { if (S && S.pos === p) next(true); }, endT * 1000 + s.advanceAfter * 1000); }
             return;
         }
+        var zr = S.zoomRet && S.zoomRet[S.zoomRet.length - 1];
+        if (zr && S.list[S.pos] === zr.end) { S.zoomRet.pop(); enter(zr.pos, false); return; }
         if (S.pos < S.list.length - 1) enter(S.pos + 1, false);
         else if (deck().loop && !S.rehearse) enter(0, false);
         else endScreen();
@@ -350,6 +352,13 @@
     SL.endShow = end;
     SL.startShow = start;
     SL.showNext = function () { next(true); };
+    /** jump to a slide during the show (deck index); ret = { end: deck index } comes back here after that slide */
+    SL.showGoto = function (idx, ret) {
+        if (!S) return; var pos = S.list.indexOf(idx);
+        if (pos < 0) { S.list.splice(S.pos + 1, 0, idx); pos = S.pos + 1; }
+        if (ret) { S.zoomRet = S.zoomRet || []; S.zoomRet.push({ pos: S.pos, end: ret.end }); }
+        enter(pos, false);
+    };
     SL.showInfo = function () { return S ? { pos: S.pos, count: S.list.length, step: S.step, steps: S.steps.length, ended: !!S.ended, running: S.running.length, idx: S.list[S.pos] } : null; };
     SL.showEl = function () { return show; };
     document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && S && !S.reading && !S.presenter) end(); });
