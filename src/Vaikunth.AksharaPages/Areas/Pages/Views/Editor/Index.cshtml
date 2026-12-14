@@ -147,15 +147,8 @@
                         <div class="vk-rswatches">@foreach (var c in colors.Skip(16).Concat(new[] { "#FBF6EA", "#EEF0FF", "#E6F7F6", "#F3F4F6", "#1E2060", "#14A3A0", "#C24A1C", "#3B3F5C" })) {<button type="button" data-cmd="shading" data-arg="@c" style="background:@c" title="@c"></button>}</div>
                         <vk-ribbon-item cmd="shading" arg="transparent" icon="ban" text="No shading" />
                     </vk-ribbon-menu>
-                    <vk-ribbon-menu icon="square-o" tooltip="Borders">
-                        <vk-ribbon-item cmd="border" arg="bottom" icon="window-minimize" text="Bottom border" />
-                        <vk-ribbon-item cmd="border" arg="top" icon="window-maximize" text="Top border" />
-                        <vk-ribbon-item cmd="border" arg="left" icon="align-left" text="Left bar" />
-                        <vk-ribbon-item cmd="border" arg="box" icon="square-o" text="Box" />
-                        <vk-ribbon-item cmd="border" arg="gold" icon="star-o" text="Gold box" />
-                        <hr />
-                        <vk-ribbon-item cmd="border" arg="none" icon="ban" text="No border" />
-                        <vk-ribbon-item cmd="insertHr" icon="minus" text="Horizontal line" />
+                    <vk-ribbon-menu cmd="pgBorder" arg="bottom" icon="square-o" tooltip="Borders | Lines round paragraphs or table cells" menu-class="pg-bdmenu">
+                        <div data-pg-borders></div>
                     </vk-ribbon-menu>
                 </div>
             </div>
@@ -304,7 +297,14 @@
                 <vk-ribbon-btn cmd="insertHr" icon="minus" text="Line" />
                 <vk-ribbon-btn cmd="insertVerse" icon="sun-o" text="Verse" />
             </div>
-            <vk-ribbon-btn cmd="pgTextBox" icon="font" text="Text box" size="large" tooltip="A box of text that can sit beside the paragraphs" />
+            <vk-ribbon-menu cmd="pgTextBox" icon="font" text="Text box" size="large" menu-class="wide" tooltip="A box of text that can sit beside the paragraphs">
+                <vk-ribbon-menu-head text="Ready-made text boxes" />
+                <div class="pg-tbgal" data-pg-tbgal></div>
+                <hr />
+                <vk-ribbon-item cmd="pgTextBox" icon="square-o" text="Plain text box" />
+                <vk-ribbon-item cmd="pgShDelete" icon="trash-o" text="Delete the picked text box" hint="Del" />
+                <vk-ribbon-item cmd="pgTbRemoveAll" icon="eraser" text="Remove all text boxes…" />
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="bold" text="WordArt" size="large" menu-class="wide">
                 <vk-ribbon-menu-head text="Fancy text" />
                 <div class="pg-wagal" data-pg-wordart="pgWordArt"></div>
@@ -334,7 +334,14 @@
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Symbols">
-            <vk-ribbon-btn cmd="equation" icon="superscript" text="Equation" size="large" tooltip="A formula such as x^2 + y_1 = 10" />
+            <vk-ribbon-menu cmd="equation" icon="superscript" text="Equation" size="large" menu-class="wide" tooltip="A formula such as x = frac(-b +- sqrt(b^2 - 4ac), 2a)">
+                <vk-ribbon-menu-head text="Well-known formulas" />
+                <div class="pg-eqgal" data-pg-eqgal></div>
+                <hr />
+                <vk-ribbon-item cmd="equation" icon="pencil-square-o" text="Write a new equation…" />
+                <vk-ribbon-item cmd="pgEqEdit" icon="pencil" text="Edit the picked equation…" />
+                <vk-ribbon-item cmd="pgEqDelete" icon="trash-o" text="Delete the picked equation" hint="Del" />
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="usd" text="Symbol" size="large" menu-class="wide">
                 <vk-ribbon-menu-head text="Symbols" />
                 <div class="pg-glyphs">@foreach (var s in symbols) {<button type="button" data-cmd="insertText" data-arg="@s" title="@s">@s</button>}</div>
@@ -402,37 +409,29 @@
 
     <vk-ribbon-tab title="Layout">
         <vk-ribbon-group label="Page setup">
-            <vk-ribbon-menu icon="columns" text="Margins" size="large" id="marginMenu">
-                <vk-ribbon-item cmd="margins" arg="normal" icon="file-o" text="Normal" hint="2.54 cm all round" />
-                <vk-ribbon-item cmd="margins" arg="narrow" icon="file-o" text="Narrow" hint="1.27 cm" />
-                <vk-ribbon-item cmd="margins" arg="moderate" icon="file-o" text="Moderate" hint="2.54 / 1.91 cm" />
-                <vk-ribbon-item cmd="margins" arg="wide" icon="file-o" text="Wide" hint="5.08 cm left and right" />
-                <vk-ribbon-item cmd="margins" arg="none" icon="file-o" text="Very narrow" hint="0.64 cm" />
+            <vk-ribbon-menu icon="columns" text="Margins" size="large" id="marginMenu" menu-class="pg-psmenu">
+                <div data-pg-ps="margins"></div>
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="repeat" text="Orientation" size="large">
-                <vk-ribbon-item cmd="orientation" arg="portrait" icon="file-o" text="Portrait" />
-                <vk-ribbon-item cmd="orientation" arg="landscape" icon="file-o fa-rotate-90" text="Landscape" />
+            <vk-ribbon-menu icon="repeat" text="Orientation" size="large" menu-class="pg-psmenu">
+                <div data-pg-ps="orientation"></div>
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="file-text-o" text="Size" size="large">
-                <vk-ribbon-item cmd="pageSize" arg="A4" text="A4" hint="21 × 29.7 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="Letter" text="Letter" hint="21.6 × 27.9 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="Legal" text="Legal" hint="21.6 × 35.6 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="A5" text="A5" hint="14.8 × 21 cm" />
-                <vk-ribbon-item cmd="pageSize" arg="A3" text="A3" hint="29.7 × 42 cm" />
+            <vk-ribbon-menu icon="file-text-o" text="Size" size="large" menu-class="pg-psmenu">
+                <div data-pg-ps="size"></div>
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="th-large" text="Columns" size="large">
-                <vk-ribbon-item cmd="columns" arg="1" text="One" />
-                <vk-ribbon-item cmd="columns" arg="2" text="Two" />
-                <vk-ribbon-item cmd="columns" arg="3" text="Three" />
+            <vk-ribbon-menu icon="th-large" text="Columns" size="large" menu-class="pg-psmenu">
+                <div data-pg-ps="columns"></div>
             </vk-ribbon-menu>
-            <vk-ribbon-menu icon="chain-broken" text="Breaks" size="large">
-                <vk-ribbon-item cmd="pageBreak" icon="file-o" text="Page break" hint="Ctrl+Enter" />
-                <vk-ribbon-item cmd="columnBreak" icon="columns" text="Column break" />
-            </vk-ribbon-menu>
-            <vk-ribbon-menu icon="list-ol" text="Line numbers" size="large">
-                <vk-ribbon-item cmd="lineNumbers" arg="off" text="None" />
-                <vk-ribbon-item cmd="lineNumbers" arg="on" text="Every paragraph" />
-            </vk-ribbon-menu>
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="chain-broken" text="Breaks" menu-class="pg-psmenu">
+                    <div data-pg-ps="breaks"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="list-ol" text="Line numbers" menu-class="pg-psmenu">
+                    <div data-pg-ps="lines"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="scissors" text="Hyphenation" menu-class="pg-psmenu">
+                    <div data-pg-ps="hyphen"></div>
+                </vk-ribbon-menu>
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Paragraph">
             <div class="pg-rows pg-nums">
@@ -444,6 +443,25 @@
                     <vk-ribbon-num cmd="indentRight" id="numIndR" label="Right" icon="outdent" unit="cm" step="0.25" max="15" />
                     <vk-ribbon-num cmd="spaceAfter" id="numSpA" label="After" icon="caret-down" unit="pt" step="6" max="200" />
                 </div>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Arrange">
+            <vk-ribbon-menu icon="crosshairs" text="Position" size="large" menu-class="pg-psmenu">
+                <div data-pg-ps="position"></div>
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="align-right" text="Wrap text" size="large" menu-class="pg-psmenu">
+                <div data-pg-ps="wrap"></div>
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="pgArrFwd" icon="clone" text="Bring forward" size="large" tooltip="Put the picked box over the others" />
+            <vk-ribbon-btn cmd="pgArrBack" icon="clone fa-flip-horizontal" text="Send backward" size="large" tooltip="Put the picked box under the others" />
+            <vk-ribbon-btn cmd="pgSelPane" icon="list-ul" text="Selection pane" size="large" tooltip="See every box, picture and shape; pick, hide or show them" />
+            <div class="pg-stack">
+                <vk-ribbon-menu icon="align-left" text="Align" menu-class="pg-psmenu">
+                    <div data-pg-ps="align"></div>
+                </vk-ribbon-menu>
+                <vk-ribbon-menu icon="rotate-right" text="Rotate" menu-class="pg-psmenu">
+                    <div data-pg-ps="rotate"></div>
+                </vk-ribbon-menu>
             </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
@@ -973,7 +991,7 @@
     <vk-input id="eqText" label="Formula" placeholder="E = mc^2" />
     <div class="pg-glyphs eq">@foreach (var s in "± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ ∫ ∂ π θ α β γ Δ λ μ σ ω → ⇒ ∈ ∉ ⊂ ∪ ∩ ∀ ∃ °".Split(' ')) {<button type="button" data-eq="@s">@s</button>}</div>
     <div class="pg-eq-preview" id="eqPreview"></div>
-    <p class="pg-bs-muted">^ raises the next part, _ lowers it: x^2, a_n, e^(iπ). sqrt(…) draws a root.</p>
+    <p class="pg-bs-muted">^ raises, _ lowers: x^2, a_n, e^(i pi). frac(a, b) a fraction, sqrt(…) a root, sum(i=1, n) / int(a, b) with limits, binom(n, k), bar(x), lim(h->0). Greek: pi, theta, sigma… Double-click an equation in the page to edit it.</p>
 </vk-dialog>
 <vk-dialog id="sourceDialog" title="Add a source" icon="book" ok-text="Add" ok-cmd="sourceOk" width="480px">
     <select id="srcType" class="vk-rsel pg-wide"><option value="book">Book</option><option value="web">Web page</option><option value="article">Journal article</option><option value="report">Report</option></select>

@@ -489,7 +489,7 @@
 
     // ---------------------------------------------------------------- Layout
     var MARGINS = PG.MARGINS = { normal: [2.54, 2.54, 2.54, 2.54], narrow: [1.27, 1.27, 1.27, 1.27], moderate: [2.54, 1.91, 2.54, 1.91], wide: [2.54, 5.08, 2.54, 5.08], none: [0.64, 0.64, 0.64, 0.64] };
-    var PAPER = { A4: [21, 29.7], Letter: [21.59, 27.94], Legal: [21.59, 35.56], A5: [14.8, 21], A3: [29.7, 42], DL: [11, 22], B5: [17.6, 25], Executive: [18.42, 26.67] };
+    var PAPER = PG.PAPER = { A4: [21, 29.7], Letter: [21.59, 27.94], Legal: [21.59, 35.56], A5: [14.8, 21], A3: [29.7, 42], DL: [11, 22], B5: [17.6, 25], Executive: [18.42, 26.67] };
     PG.paper = function () { var p = PAPER[doc.pageSize] || PAPER.A4; return doc.orientation === "landscape" ? [p[1], p[0]] : p; };
     PG.pageHeightPx = function () { return PG.paper()[1] * CM; };
     function layout() {
