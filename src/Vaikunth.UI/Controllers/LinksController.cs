@@ -15,11 +15,11 @@ namespace Vaikunth.UI.Controllers;
 public sealed class LinksController(ILogger<LinksController> log) : Controller
 {
     [HttpGet("fetch")]
-    public async Task<IActionResult> Fetch(string url, string? sheet, CancellationToken ct)
+    public async Task<IActionResult> Fetch(string url, string? sheet, bool all, CancellationToken ct)
     {
         try
         {
-            var data = await LinkReader.ReadAsync(url, sheet, ct);
+            var data = await LinkReader.ReadAsync(url, sheet, all, ct);
             return Json(new { ok = true, data });
         }
         catch (LinkException x) { return Json(new { ok = false, error = x.Message }); }

@@ -26,10 +26,14 @@ laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stor
   marking, watermark and download / print / copy / share blocks; retention rules with legal hold; eDiscovery cases
   (search, hold, zip export with SHA-256 manifest and audit trail); the add-in store; the audit log.
   Run `database/Vaikunth_Update.sql` once to add the tables.
-* **Linked data:** Workbook › Data › From a link, Pages › Insert › From a link, Slides › Insert › Table from a link.
-  Google Sheets / Docs, OneDrive and SharePoint links shared as "Anyone with the link", or any public .csv / .xlsx / .docx
-  address. The server fetches the file (public internet addresses only, 25 MB, 30 seconds) and refreshes it by hand or on a timer.
-  Private files through your Google or Microsoft sign-in are not part of this version.
+* **Linked data:** Workbook › Data › From a link, Pages › Insert › From a link, Slides › Insert › From a link.
+  Google Sheets / Docs / Slides, OneDrive and SharePoint links shared as "Anyone with the link" (also the address-bar link
+  of Excel / Word / PowerPoint for the web), or any public .csv / .xlsx / .docx / .pptx address. Workbook gets a sheet;
+  Pages a table, a chart or the document's text; Slides a table, a chart or the presentation's slides (text, pictures,
+  tables and notes). The server fetches the file (public internet addresses only, 25 MB, 30 seconds); tables and charts
+  refresh by hand or on a timer and keep the look you gave them. Personal OneDrive links get several tries, because
+  Microsoft sometimes asks for a sign-in on them. Private files through your Google or Microsoft sign-in are not part
+  of this version.
 * **Live editing:** Pages and Slides text merges letter by letter between people (Yjs, MIT, in `lib/yjs`); Workbook shows the
   others' selected cells and what they are typing. Password-protected files are never shared live.
 * **Speech in every browser:** see `SPEECH-SETUP.md` (Whisper model on your server).

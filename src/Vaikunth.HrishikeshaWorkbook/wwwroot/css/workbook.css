@@ -104,7 +104,27 @@ body.wb-painting .vk-grid td { cursor: copy; }
 .wb-tabnav button, .wb-add { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; color: #5B6170; font-size: 11px; align-self: center; }
 .wb-tabnav button:hover, .wb-add:hover { background: var(--app-tint); color: var(--app); }
 .wb-add { color: var(--app); font-size: 16px; }
-.wb-tablist { display: flex; align-items: flex-start; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.wb-tablist { display: flex; align-items: flex-start; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
+.wb-tablist::-webkit-scrollbar { display: none; }
+/* more tabs than fit (workbook-tabs.js): the edges fade where tabs are hidden; the arrows scroll */
+.wb-more-left .wb-tablist { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px); mask-image: linear-gradient(90deg, transparent 0, #000 28px); }
+.wb-more-right .wb-tablist { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%); }
+.wb-more-left.wb-more-right .wb-tablist { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
+.wb-tabnav button:disabled { opacity: .35; cursor: default; background: transparent; }
+.wb-add { flex: none; }
+.wb-sheetlist { position: fixed; z-index: 1200; width: 280px; max-height: min(60vh, 460px); display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 18px 50px -12px rgba(20,22,52,.4); border: 1px solid rgba(30,32,96,.1); overflow: hidden; font-size: 13px; }
+.wb-sheetlist-h { padding: 10px 14px 4px; font-weight: 700; color: #5B6170; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.wb-sheetlist input { margin: 4px 10px 8px; border: 1px solid rgba(30,32,96,.16); border-radius: 9px; padding: 7px 10px; font: inherit; outline: none; }
+.wb-sheetlist input:focus { border-color: var(--app); }
+.wb-sheetlist-l { overflow: auto; padding: 0 6px 8px; }
+.wb-sheetlist-l button { display: flex; width: 100%; gap: 9px; align-items: center; border: 0; background: transparent; padding: 7px 9px; border-radius: 8px; cursor: pointer; text-align: left; color: #1F2238; font: inherit; }
+.wb-sheetlist-l button:hover { background: var(--app-tint); }
+.wb-sheetlist-l button.on { color: var(--app); font-weight: 700; background: var(--app-tint); }
+.wb-sheetlist-l button i { width: 14px; color: #8A90A6; }
+.wb-sheetlist-l button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk-dark .wb-sheetlist { background: #1F2236; border-color: #2C2F45; }
+.vk-dark .wb-sheetlist-l button { color: #E6E8F5; }
+.vk-dark .wb-sheetlist input { background: #12142A; color: #E6E8F5; border-color: #2C2F45; }
 .wb-tablist button { flex: none; border: 0; background: transparent; padding: 7px 16px 6px; font-size: 13px; cursor: pointer; border-radius: 0 0 8px 8px; color: #4B5563; box-shadow: inset 0 -3px 0 var(--tab, transparent); white-space: nowrap; }
 .wb-tablist button:hover { background: rgba(255,255,255,.7); }
 .wb-tablist button.on { background: #fff; color: var(--app); font-weight: 700; box-shadow: inset 0 3px 0 var(--app), inset 0 -3px 0 var(--tab, transparent); }
