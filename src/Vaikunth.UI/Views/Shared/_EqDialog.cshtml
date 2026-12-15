@@ -1,0 +1,10 @@
+@* The Equation window shared by Workbook and Slides (wired by js/vk-eq.js). *@
+<vk-dialog id="vkEqDialog" title="Equation" icon="superscript" ok-text="Insert" ok-cmd="vkEqOk" width="560px">
+    <vk-input id="vkEqText" label="Formula" placeholder="x = frac(-b +- sqrt(b^2 - 4ac), 2a)" />
+    <div class="vk-eq-glyphs">
+        @foreach (var s in new[] { "frac()", "sqrt()", "sum()", "int()", "binom()", "lim()", "bar()", "^", "_" }) {<button type="button" data-eqg="@s" class="fn">@s.Replace("()", "")</button>}
+        @foreach (var s in "± × ÷ ≠ ≈ ≤ ≥ ∞ π θ α β γ Δ λ μ σ ω → ⇒ ∈ ∂ °".Split(' ')) {<button type="button" data-eqg="@s">@s</button>}
+    </div>
+    <div class="vk-eq-preview" id="vkEqPreview"></div>
+    <p class="vk-eq-help">^ raises and _ lowers: x^2, a_n, e^(i pi). frac(a, b) is a fraction, sqrt(…) a root, sum(i=1, n) and int(a, b) take limits, binom(n, k), bar(x), lim(h->0). Greek by name: pi, theta, sigma. Double-click an equation to change it.</p>
+</vk-dialog>

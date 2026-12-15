@@ -126,29 +126,7 @@
                 <button type="button" class="vk-rb pg-style s-quote" data-cmd="blockStyle" data-arg="quote" title="Quote"><em>AaBbCc</em><span>Quote</span></button>
                 <button type="button" class="vk-rb pg-style s-strong" data-cmd="charStyle" data-arg="strong" title="Strong: bold words"><em>AaBbCc</em><span>Strong</span></button>
             </div>
-            <vk-ribbon-menu icon="caret-down" tooltip="All styles" menu-class="wide">
-                <vk-ribbon-menu-head text="Paragraph styles" />
-                <vk-ribbon-item cmd="blockStyle" arg="p" text="Normal" />
-                <vk-ribbon-item cmd="blockStyle" arg="nospace" text="No spacing" />
-                <vk-ribbon-item cmd="blockStyle" arg="title" text="Title" preview="font-size:20px;font-weight:800;color:#1E2060" />
-                <vk-ribbon-item cmd="blockStyle" arg="subtitle" text="Subtitle" preview="font-size:15px;color:#7A7E99" />
-                <vk-ribbon-item cmd="blockStyle" arg="h1" text="Heading 1" preview="font-size:17px;font-weight:700;color:#1E2060" />
-                <vk-ribbon-item cmd="blockStyle" arg="h2" text="Heading 2" preview="font-size:15px;font-weight:700;color:#1E2060" />
-                <vk-ribbon-item cmd="blockStyle" arg="h3" text="Heading 3" preview="font-size:14px;font-weight:700;color:#3F45B5" />
-                <vk-ribbon-item cmd="blockStyle" arg="quote" text="Quote" preview="font-style:italic;border-left:3px solid #E8B04B;padding-left:6px" />
-                <vk-ribbon-item cmd="blockStyle" arg="iquote" text="Intense quote" preview="font-style:italic;color:#3F45B5;border-top:1px solid #3F45B5;border-bottom:1px solid #3F45B5;padding:0 6px" />
-                <vk-ribbon-item cmd="blockStyle" arg="listpara" text="List paragraph" preview="padding-left:14px" />
-                <vk-ribbon-item cmd="blockStyle" arg="note" text="Note box" preview="background:#E6F7F6;padding:0 6px;border-radius:4px" />
-                <vk-ribbon-item cmd="blockStyle" arg="code" text="Code" preview="font-family:Courier New;background:#F3F4F6;padding:0 6px" />
-                <vk-ribbon-menu-head text="Word styles (for selected words)" />
-                <vk-ribbon-item cmd="charStyle" arg="strong" text="Strong" preview="font-weight:700" />
-                <vk-ribbon-item cmd="charStyle" arg="emphasis" text="Emphasis" preview="font-style:italic" />
-                <vk-ribbon-item cmd="charStyle" arg="subtleEm" text="Subtle emphasis" preview="font-style:italic;color:#5F6383" />
-                <vk-ribbon-item cmd="charStyle" arg="intenseEm" text="Intense emphasis" preview="font-style:italic;font-weight:600;color:#3F45B5" />
-                <vk-ribbon-item cmd="charStyle" arg="subtleRef" text="Subtle reference" preview="font-variant:small-caps;color:#5F6383" />
-                <vk-ribbon-item cmd="charStyle" arg="intenseRef" text="Intense reference" preview="font-variant:small-caps;font-weight:700;color:#3F45B5" />
-                <vk-ribbon-item cmd="charStyle" arg="bookTitle" text="Book title" preview="font-style:italic;font-weight:700;letter-spacing:.04em" />
-            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="caret-down" tooltip="All styles | Every paragraph and word style, shown as it looks in this document" menu-class="wide pgs-pop"><div class="pgs" data-pgw-styles></div></vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Editing">
             <div class="pg-stack">
@@ -161,12 +139,21 @@
             <vk-ribbon-btn cmd="dictate" icon="microphone" text="Dictate" size="large" tooltip="Type with your voice (Chrome and Edge)" toggle="true" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Add-ins">
-            <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: amounts in words, tidy spaces, curly quotes, filler text and more" />
+            <vk-ribbon-btn cmd="addins" icon="wrench" text="Built-in tools" size="large" tooltip="Extra tools: amounts in words, tidy spaces, curly quotes, filler text and more" />
+            <vk-ribbon-btn cmd="vkStore" icon="shopping-bag" text="Get add-ins" size="large" tooltip="The add-in store | Tools your company allows, opened beside your file" />
+            <vk-ribbon-menu icon="puzzle-piece" text="My add-ins" size="large" tooltip="Add-ins you have: open one beside your file"><div data-vkad-mine></div></vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- Insert ---------------- *@
     <vk-ribbon-tab title="Insert">
+        <vk-ribbon-group label="Linked data">
+            <vk-ribbon-btn cmd="vkLinkOpen" icon="link" text="From a link" size="large" tooltip="Link a Google Sheet or Doc, OneDrive / SharePoint file, or a public .csv / .xlsx / .docx | Tables stay up to date" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="vkLinkRefresh" icon="refresh" text="Refresh links" tooltip="Read every linked file again now" />
+                <vk-ribbon-btn cmd="vkLinkList" icon="list" text="Linked files" tooltip="See, refresh or stop each link" />
+            </div>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Pages">
             <vk-ribbon-menu icon="file-image-o" text="Cover page" size="large" menu-class="wide" tooltip="A full first page with a painted picture, title and date">
                 <vk-ribbon-menu-head text="Designed covers, in your theme colours" />
@@ -292,7 +279,9 @@
                 <vk-ribbon-item cmd="pgField" arg="time" icon="clock-o" text="Time" />
                 <vk-ribbon-item cmd="pgField" arg="pages" icon="files-o" text="Number of pages" />
                 <vk-ribbon-item cmd="pgField" arg="words" icon="sort-numeric-asc" text="Number of words" />
+                <vk-ribbon-item cmd="pgFieldDlg" icon="code" text="More fields…" />
                 <vk-ribbon-item cmd="pgFieldsUpdate" icon="refresh" text="Update fields" hint="F9" />
+                <vk-ribbon-item cmd="pgFieldCodes" icon="terminal" text="Show or hide field codes" hint="Alt+F9" />
                 <vk-ribbon-menu-head text="Saved parts" />
                 <div class="pg-menu-list" data-pg-quick></div>
                 <vk-ribbon-item cmd="pgQuickSave" icon="floppy-o" text="Save the selection as a quick part…" />
@@ -406,6 +395,10 @@
                     <vk-ribbon-num cmd="spaceAfter" id="numSpA" label="After" icon="caret-down" unit="pt" step="6" max="200" />
                 </div>
             </div>
+            <vk-ribbon-menu cmd="pgTabs" icon="indent" text="Tabs" size="large" tooltip="Tabs | Set tab stops: left, centre, right or decimal, with dot leaders">
+                <vk-ribbon-item cmd="pgTabs" icon="sliders" text="Tab stops…" />
+                <vk-ribbon-item cmd="pgTabsClear" icon="eraser" text="Clear tab stops here" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Arrange">
             <vk-ribbon-menu icon="crosshairs" text="Position" size="large" menu-class="pg-psmenu">
@@ -525,6 +518,7 @@
     <vk-ribbon-tab title="Review">
         <vk-ribbon-group label="Proofing">
             <vk-ribbon-btn cmd="spell" icon="check-square-o" text="Spelling" size="large" tooltip="Underline spelling mistakes" toggle="true" />
+            <vk-ribbon-btn cmd="grammarPane" icon="check-circle-o" text="Grammar" size="large" tooltip="Grammar and style | Our own checks for repeated words, a/an, spacing, capitals and more (F7)" />
             <vk-ribbon-btn cmd="thesaurus" icon="book" text="Thesaurus" size="large" tooltip="Thesaurus: words with the same or the opposite meaning (Shift+F7)" />
             <vk-ribbon-btn cmd="wordCount" icon="sort-numeric-asc" text="Word count" size="large" />
         </vk-ribbon-group>
@@ -678,6 +672,7 @@
             </vk-ribbon-menu>
             <div class="pg-stack">
                 <vk-ribbon-btn cmd="pgPicChange" icon="exchange" text="Change picture" />
+                <vk-ribbon-btn cmd="pgArtColors" icon="paint-brush" text="Picture colours" tooltip="Picture colours | Redraw a picture from the picture library in other colours, or mix and save your own" />
                 <vk-ribbon-btn cmd="pgPicReset" icon="undo" text="Reset picture" />
             </div>
         </vk-ribbon-group>

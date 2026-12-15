@@ -40,13 +40,19 @@
     };
     // more themes from slides-themes.js (loaded first)
     if (window.SL_MORE_THEMES) Object.keys(window.SL_MORE_THEMES).forEach(function (k) { if (!SL.THEMES[k]) SL.THEMES[k] = window.SL_MORE_THEMES[k]; });
+    // [key, name, group] · groups: 1 title and text, 2 text arrangements, 3 columns, 4 pictures, 5 statements and numbers
     SL.LAYOUTS = [
-        ["title", "Title slide"], ["content", "Title and content"], ["section", "Section header"], ["two", "Two columns"],
-        ["compare", "Comparison"], ["titleOnly", "Title only"], ["picture", "Picture with caption"], ["blank", "Blank"]
+        ["title", "Title slide", 1], ["content", "Title and content", 1], ["section", "Section header", 1], ["titleOnly", "Title only", 1], ["closing", "Closing slide", 1], ["blank", "Blank", 1],
+        ["captionText", "Content with caption", 2], ["sideTitle", "Title on the side", 2], ["agenda", "Agenda", 2], ["wideNarrow", "Wide and narrow", 2], ["vtext", "Title and vertical text", 2], ["vtitle", "Vertical title and text", 2],
+        ["two", "Two columns", 3], ["compare", "Comparison", 3], ["three", "Three columns", 3], ["threeHead", "Three with headings", 3], ["four", "Four boxes", 3], ["rows", "Two rows", 3],
+        ["picture", "Picture with caption", 4], ["picTop", "Picture on top", 4], ["picFull", "Full picture with title", 4], ["picLeft", "Picture beside text", 4], ["twoPics", "Two pictures", 4], ["threePics", "Three pictures", 4],
+        ["quote", "Quote", 5], ["statement", "Big statement", 5], ["bigNumber", "Big number", 5], ["threeNumbers", "Three numbers", 5]
     ];
-    SL.PH = { title: "Click to add title", subtitle: "Click to add subtitle", body: "Click to add text", body2: "Click to add text", caption: "Click to add a heading", caption2: "Click to add a heading", picture: "Click to add a picture" };
-    function ph(role, x, y, w, h, size, extra) { var b = { kind: role === "picture" ? "image" : "text", role: role, x: x, y: y, w: w, h: h, html: "", fontSize: size }; for (var k in extra || {}) b[k] = extra[k]; return b; }
+    SL.LAYOUT_GROUPS = { 1: "Title and text", 2: "Text arrangements", 3: "Columns and comparisons", 4: "Pictures", 5: "Statements and numbers" };
+    SL.PH = { title: "Click to add title", subtitle: "Click to add subtitle", body: "Click to add text", body2: "Click to add text", body3: "Click to add text", body4: "Click to add text", caption: "Click to add a heading", caption2: "Click to add a heading", caption3: "Click to add a heading", picture: "Click to add a picture", picture2: "Click to add a picture", picture3: "Click to add a picture" };
+    function ph(role, x, y, w, h, size, extra) { var b = { kind: /^picture/.test(role) ? "image" : "text", role: role, x: x, y: y, w: w, h: h, html: "", fontSize: size }; for (var k in extra || {}) b[k] = extra[k]; return b; }
     SL.layoutBoxes = function (layout) {
+        var C = { align: "center" }, HB = { bold: true };
         switch (layout) {
             case "title": return [ph("title", 8, 28, 84, 22, 54), ph("subtitle", 8, 52, 84, 12, 24)];
             case "content": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 88, 66, 24)];
@@ -55,6 +61,26 @@
             case "compare": return [ph("title", 6, 6, 88, 14, 40), ph("caption", 6, 22, 43, 9, 24, { bold: true }), ph("body", 6, 32, 43, 58, 20), ph("caption2", 51, 22, 43, 9, 24, { bold: true }), ph("body2", 51, 32, 43, 58, 20)];
             case "titleOnly": return [ph("title", 6, 6, 88, 14, 40)];
             case "picture": return [ph("title", 6, 8, 40, 18, 32), ph("body", 6, 30, 40, 60, 18), ph("picture", 50, 8, 44, 84, 18)];
+            case "captionText": return [ph("title", 6, 8, 32, 18, 30, { valign: "bottom" }), ph("subtitle", 6, 30, 32, 60, 16), ph("body", 42, 8, 52, 84, 22)];
+            case "vtext": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 88, 66, 22, { textDir: "rot90" })];
+            case "vtitle": return [ph("title", 80, 6, 14, 86, 40, { textDir: "rot90" }), ph("body", 6, 6, 70, 86, 22, { textDir: "rot90" })];
+            case "closing": return [ph("title", 8, 30, 84, 22, 60, C), ph("subtitle", 8, 54, 84, 12, 22, C)];
+            case "three": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 27.3, 66, 20), ph("body2", 36.3, 24, 27.3, 66, 20), ph("body3", 66.6, 24, 27.3, 66, 20)];
+            case "threeHead": return [ph("title", 6, 6, 88, 14, 40), ph("caption", 6, 22, 27.3, 9, 22, HB), ph("body", 6, 32, 27.3, 58, 18), ph("caption2", 36.3, 22, 27.3, 9, 22, HB), ph("body2", 36.3, 32, 27.3, 58, 18), ph("caption3", 66.6, 22, 27.3, 9, 22, HB), ph("body3", 66.6, 32, 27.3, 58, 18)];
+            case "four": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 43, 32, 18), ph("body2", 51, 24, 43, 32, 18), ph("body3", 6, 59, 43, 32, 18), ph("body4", 51, 59, 43, 32, 18)];
+            case "sideTitle": return [ph("title", 6, 10, 30, 80, 40, { valign: "middle" }), ph("body", 42, 10, 52, 80, 22)];
+            case "picTop": return [ph("picture", 0, 0, 100, 56, 18), ph("title", 6, 60, 88, 13, 36), ph("body", 6, 75, 88, 18, 18)];
+            case "picFull": return [ph("picture", 0, 0, 100, 100, 18), ph("title", 6, 70, 88, 17, 44, { valign: "bottom", tshadow: true }), ph("subtitle", 6, 87, 88, 8, 18, { tshadow: true })];
+            case "picLeft": return [ph("picture", 0, 0, 46, 100, 18), ph("title", 52, 8, 42, 18, 34), ph("body", 52, 30, 42, 60, 20)];
+            case "twoPics": return [ph("title", 6, 6, 88, 14, 40), ph("picture", 6, 24, 43, 50, 18), ph("picture2", 51, 24, 43, 50, 18), ph("caption", 6, 77, 43, 12, 18, C), ph("caption2", 51, 77, 43, 12, 18, C)];
+            case "threePics": return [ph("title", 6, 6, 88, 14, 40), ph("picture", 6, 24, 27.3, 48, 18), ph("picture2", 36.3, 24, 27.3, 48, 18), ph("picture3", 66.6, 24, 27.3, 48, 18), ph("caption", 6, 75, 27.3, 12, 16, C), ph("caption2", 36.3, 75, 27.3, 12, 16, C), ph("caption3", 66.6, 75, 27.3, 12, 16, C)];
+            case "quote": return [ph("subtitle", 12, 22, 76, 40, 36, { align: "center", valign: "middle", phText: "Click to add a quote" }), ph("caption", 12, 66, 76, 10, 20, { align: "center", phText: "Click to add who said it" })];
+            case "bigNumber": return [ph("title", 8, 18, 84, 40, 120, { align: "center", valign: "bottom", phText: "100%" }), ph("subtitle", 8, 60, 84, 14, 26, { align: "center", phText: "Click to add what the number means" })];
+            case "statement": return [ph("title", 10, 20, 80, 60, 52, { align: "center", valign: "middle", phText: "Click to add one big idea" })];
+            case "wideNarrow": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 56, 66, 22), ph("body2", 66, 24, 28, 66, 18)];
+            case "rows": return [ph("title", 6, 6, 88, 14, 40), ph("body", 6, 24, 88, 31, 20), ph("body2", 6, 59, 88, 31, 20)];
+            case "threeNumbers": var P = { align: "center", plain: true }, N = { align: "center", bold: true, valign: "bottom", phText: "123" }; return [ph("title", 6, 6, 88, 14, 40), ph("caption", 6, 28, 27.3, 26, 60, N), ph("body", 6, 56, 27.3, 26, 18, P), ph("caption2", 36.3, 28, 27.3, 26, 60, N), ph("body2", 36.3, 56, 27.3, 26, 18, P), ph("caption3", 66.6, 28, 27.3, 26, 60, N), ph("body3", 66.6, 56, 27.3, 26, 18, P)];
+            case "agenda": return [ph("title", 6, 10, 30, 80, 44, { valign: "middle" }), ph("body", 42, 10, 52, 80, 24, { numStyle: "decimal" })];
             default: return [];
         }
     };
@@ -317,7 +343,7 @@
             (b.tglow ? "text-shadow:0 0 " + (b.tglowS || 6) + "px " + b.tglow + ",0 0 " + (b.tglowS || 6) * 2 + "px " + b.tglow + ";" : "") +
             (b.trefl ? "-webkit-box-reflect:below " + (b.trefl === 2 ? 6 : 0) + "px linear-gradient(transparent 45%, rgba(255,255,255,.4));" : "") +
             ({ rot90: "writing-mode:vertical-rl;", rot270: "writing-mode:vertical-rl;transform:rotate(180deg);", stacked: "writing-mode:vertical-rl;text-orientation:upright;" }[b.textDir] || "");
-        var ph = b.role && SL.PH[b.role] && mode === "edit" ? " data-ph='" + esc(SL.PH[b.role]) + "'" : "";
+        var ph = b.role && SL.PH[b.role] && mode === "edit" ? " data-ph='" + esc(b.phText || SL.PH[b.role]) + "'" : "";
         var uidp = (mode === "thumb" ? "t" : mode === "show" ? "s" : "e") + (s ? s.id : "") + b.id;
         if (b.kind === "shape") {
             var sh = b.d ? { d: b.d } : (SL.SHAPES[b.shape] || SL.SHAPES.rect);
@@ -585,7 +611,7 @@
         editing = i; editSnap = state(); editHtml = b.html;
         el.classList.add("editing");
         t.contentEditable = "true"; t.spellcheck = !!SL.spell;
-        if (!b.html && /^body/.test(b.role || "")) t.innerHTML = "<ul><li><br></li></ul>";
+        if (!b.html && /^body/.test(b.role || "") && !b.plain) t.innerHTML = b.numStyle ? "<ol><li><br></li></ol>" : "<ul><li><br></li></ul>";
         t.focus();
         var sel = window.getSelection(), r = null;
         if (!selectAll && cx != null && document.caretRangeFromPoint) { r = document.caretRangeFromPoint(cx, cy); if (r && !t.contains(r.startContainer)) r = null; }
@@ -769,7 +795,7 @@
         if (!SL.sel.length) return "";
         if (SL.sel.length > 1) return SL.sel.length + " boxes";
         var b = SL.box(); if (!b) return "";
-        var n = b.role ? { title: "Title", subtitle: "Subtitle", body: "Text", body2: "Text", caption: "Heading", caption2: "Heading", picture: "Picture" }[b.role] :
+        var n = b.role ? { title: "Title", subtitle: "Subtitle", body: "Text", body2: "Text", body3: "Text", body4: "Text", caption: "Heading", caption2: "Heading", caption3: "Heading", picture: "Picture", picture2: "Picture", picture3: "Picture" }[b.role] :
             { text: "Text box", shape: (SL.SHAPES[b.shape] || {}).name || "Shape", image: "Picture", table: "Table", chart: "Chart", icon: "Icon", video: "Video", audio: "Sound", smart: "SmartArt" }[b.kind];
         return n || "Box";
     };

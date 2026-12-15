@@ -223,15 +223,42 @@
             var si = E.host.sheetIndex(op.sheet); if (si < 0) return; var s = WB.book.sheets[si], list = [];
             applying = true; Object.keys(op.cells).forEach(function (a) { if (op.cells[a]) s.cells[a] = op.cells[a]; else delete s.cells[a]; list.push({ si: si, a: a }); });
             E.dirty(list); if (si === WB.si) { lastCells = snapCells(); WB.paint(true); } applying = false; VK.changed(WB.content);
-            var p = people[id]; if (p) flash(p, Object.keys(op.cells)[0], si);
+            var p = people[id]; if (p) { flash(p, Object.keys(op.cells)[0], si); if (p.typing) { p.typing = null; paintLive(); } }
         }
         if (op.t === "where" && people[id]) { people[id].where = op.where; paintPeople(); }
+        // letter by letter: what they are typing into a cell shows in that cell before they press Enter
+        if (op.t === "typing" && people[id]) { people[id].typing = op.text == null ? null : { sheet: op.sheet, a: op.a, text: String(op.text).slice(0, 500), at: Date.now() }; paintLive(); }
     }
-    function flash(p, a, si) { if (si !== WB.si) return; var at = E.parseAddr(a), b = at && WB.boxOf({ c1: at.c, r1: at.r, c2: at.c, r2: at.r }); if (!b) return; var el = document.createElement("div"); el.className = "wb-peer"; el.style.cssText = "left:" + b.x + "px;top:" + b.y + "px;width:" + b.w + "px;height:" + b.h + "px;--p:" + (p.tone || "#B0306E"); el.innerHTML = "<span>" + esc(p.name) + "</span>"; document.getElementById("sheetWrap").appendChild(el); setTimeout(function () { el.remove(); }, 2500); }
+    // their selected cell (a coloured frame with their name) and their unfinished typing
+    function paintLive() {
+        var wrapEl = document.getElementById("sheetWrap"); if (!wrapEl) return;
+        [].forEach.call(wrapEl.querySelectorAll(".wb-peer-at"), function (x) { x.remove(); });
+        Object.keys(people).forEach(function (id) {
+            var p = people[id], w = String(p.where || ""), k = w.lastIndexOf("!"); if (k < 0) return;
+            var t = p.typing && Date.now() - p.typing.at < 15000 ? p.typing : null;
+            var sheetName = t ? t.sheet : w.slice(0, k), a = t ? t.a : w.slice(k + 1);
+            if (sheetName !== sh().name) return;
+            var at = E.parseAddr(a), b = at && WB.boxOf({ c1: at.c, r1: at.r, c2: at.c, r2: at.r }); if (!b) return;
+            var el = document.createElement("div"); el.className = "wb-peer-at" + (t ? " typing" : "");
+            el.style.cssText = "left:" + b.x + "px;top:" + b.y + "px;min-width:" + b.w + "px;height:" + b.h + "px;--p:" + (p.color || p.tone || "#B0306E");
+            el.innerHTML = "<span class='wb-peer-tag'>" + esc(p.name) + (t ? " is typing" : "") + "</span>" + (t ? "<em>" + esc(t.text) + "<i></i></em>" : "");
+            wrapEl.appendChild(el);
+        });
+    }
+    var livePaint0 = WB.paint; WB.paint = function () { var r = livePaint0.apply(this, arguments); if (conn && Object.keys(people).length) paintLive(); return r; };
+    setInterval(function () { if (conn && Object.keys(people).some(function (k) { return people[k].typing; })) paintLive(); }, 5000);
+    var typeT = 0, typedAt = "";
+    function sendTyping(text) {
+        if (!conn || key) return; clearTimeout(typeT);
+        typeT = setTimeout(function () { var a = WB.curAddr(); typedAt = text == null ? "" : a; conn.invoke("Op", JSON.stringify({ t: "typing", sheet: sh().name, a: a, text: text })).catch(function () { }); }, 90);
+    }
+    document.addEventListener("input", function (e) { var t = e.target; if (t && (t.id === "formulaBar" || (t.tagName === "TEXTAREA" && t.closest && t.closest("#sheetWrap, #work")))) sendTyping(t.value); }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && typedAt) sendTyping(null); }, true);
+    function flash(p, a, si) { if (si !== WB.si) return; var at = E.parseAddr(a), b = at && WB.boxOf({ c1: at.c, r1: at.r, c2: at.c, r2: at.r }); if (!b) return; var el = document.createElement("div"); el.className = "wb-peer"; el.style.cssText = "left:" + b.x + "px;top:" + b.y + "px;width:" + b.w + "px;height:" + b.h + "px;--peer:" + (p.color || p.tone || "#B0306E"); el.innerHTML = "<span>" + esc(p.name) + "</span>"; document.getElementById("sheetWrap").appendChild(el); setTimeout(function () { el.remove(); }, 2500); }
     function paintPeople() {
         var box = document.getElementById("wbPeople"); if (!box) { box = document.createElement("div"); box.id = "wbPeople"; box.className = "wb-people"; var at = document.querySelector(".vk-appbar .vk-appbar-about, .vk-appbar-about"); if (at) at.insertAdjacentElement("beforebegin", box); else { var ab = document.querySelector(".vk-appbar"); if (ab) ab.appendChild(box); else return; } }
         var list = Object.keys(people).map(function (k) { return people[k]; });
-        box.innerHTML = list.map(function (p) { return "<span class='wb-person' title='" + esc(p.name + (p.where ? " · " + p.where : "")) + "' style='background:" + (p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
+        box.innerHTML = list.map(function (p) { return "<span class='wb-person' title='" + esc(p.name + (p.where ? " · " + p.where : "")) + "' style='background:" + (p.color || p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
         box.hidden = !list.length;
     }
     function start() {
@@ -239,14 +266,15 @@
         VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () {
             var c = new signalR.HubConnectionBuilder().withUrl("/hubs/coedit").withAutomaticReconnect([0, 2000, 5000, 10000, 30000]).configureLogging(signalR.LogLevel.None).build();
             c.on("joined", function (p) { people[p.id] = p; paintPeople(); VK.toast(p.name + " opened this workbook. You can edit together.", "info"); });
-            c.on("left", function (id) { var p = people[id]; delete people[id]; paintPeople(); if (p) VK.toast(p.name + " closed the workbook."); });
-            c.on("where", function (id, w) { if (people[id]) { people[id].where = w; paintPeople(); } });
+            c.on("left", function (id) { var p = people[id]; delete people[id]; paintPeople(); paintLive(); if (p) VK.toast(p.name + " closed the workbook."); });
+            c.on("where", function (id, w) { if (people[id]) { people[id].where = w; paintPeople(); paintLive(); } });
             c.on("op", receive);
             c.onreconnected(function () { join(c); });
             return c.start().then(function () { conn = c; return join(c); });
         }).catch(function () { conn = null; });
     }
-    function join(c) { return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); paintPeople(); }).catch(function () { }); }
+    function join(c) { return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); paintPeople(); paintLive(); }).catch(function () { }); }
+    var liveGo0 = WB.goSheet; WB.goSheet = function () { var r = liveGo0.apply(this, arguments); if (conn) setTimeout(paintLive, 0); return r; };
     var lastWhere = "", sel0 = WB.onSelect; WB.onSelect = function (a, g) { if (sel0) sel0(a, g); var w = sh().name + "!" + a; if (conn && w !== lastWhere) { lastWhere = w; conn.invoke("Where", w).catch(function () { }); } };
     setTimeout(start, 1500);
 

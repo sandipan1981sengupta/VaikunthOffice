@@ -22,6 +22,8 @@
         if (o !== order) { order = o; ops.push({ t: "order", ids: o.split(",") }); Object.keys(sigs).forEach(function (id) { if (o.indexOf(id) < 0) delete sigs[id]; }); }
         var m = metaOf(); if (m !== meta) { meta = m; ops.push({ t: "deck", d: JSON.parse(m) }); }
         ops.forEach(function (op) { conn.invoke("Op", JSON.stringify(op)).catch(function () { }); });
+        // boxes I added get their shared text now, so two people starting to type in them never make two
+        if (live && live.ready) { var m = texts(live.doc), add = []; ops.forEach(function (op) { if (op.t === "slide") op.s.boxes.forEach(function (b) { var k = op.s.id + "|" + b.id; if (typeof b.html === "string" && !m.has(k)) add.push([k, b.html]); }); }); if (add.length) live.change(function () { add.forEach(function (x) { var t = new Y.Text(); t.insert(0, x[1]); m.set(x[0], t); }); }); }
     }
     var changed0 = SL.changed;
     SL.changed = function () { var r = changed0.apply(this, arguments); if (conn && !applying && !timer) timer = setTimeout(diff, 250); return r; };
@@ -32,7 +34,7 @@
         var d = deck();
         if (op.t === "slide") {
             if (busyWith(op.s.id)) { pending.push([op, from]); return; }
-            var s = SL.norm1(op.s), k = -1; d.slides.forEach(function (x, i) { if (x.id === s.id) k = i; });
+            var s = SL.norm1(op.s), k = -1; liveText(s); d.slides.forEach(function (x, i) { if (x.id === s.id) k = i; });
             if (k >= 0) d.slides[k] = s; else d.slides.splice(Math.min(op.at, d.slides.length), 0, s);
             sigs[s.id] = JSON.stringify(s);
             if (k === SL.cur || (k < 0 && op.at === SL.cur)) { SL.sel = SL.sel.filter(function (i) { return i < s.boxes.length; }); SL.drawStage(); SL.select(SL.sel); }
@@ -53,6 +55,7 @@
     }
     function receive(from, text) {
         var op; try { op = JSON.parse(text); } catch (e) { return; }
+        if (live && live.receive(from, op)) return;
         applying = true; try { apply(op, from); } finally { applying = false; }
         if (SL.refresh) SL.refresh(); paint();
     }
@@ -62,6 +65,63 @@
         var still = []; pending.splice(0).forEach(function (p) { if (busyWith(p[0].s.id)) still.push(p); else { applying = true; try { apply(p[0], p[1]); } finally { applying = false; } } });
         pending = still;
     });
+
+    // ------------------------------------------------------------ letter by letter: each text box's words are a shared text
+    // (vk-live.js over Yjs). Typing goes out as you type and merges with theirs, even in the same box.
+    var live = null, liveT = 0, thumbs = {};
+    function texts(d) { return d.getMap("text"); }
+    function textOf(k) { var t = live && texts(live.doc).get(k); return t && t.toString ? t.toString() : null; }
+    function liveText(s) { if (!live || !live.ready) return; s.boxes.forEach(function (b) { var h = textOf(s.id + "|" + b.id); if (h != null) b.html = h; }); }
+    function editKey() { var i = SL.editing ? SL.editing() : -1, s = SL.slide(); if (i < 0 || !s || !s.boxes[i]) return null; return s.id + "|" + s.boxes[i].id; }
+    function flushEdit() {
+        clearTimeout(liveT); liveT = 0;
+        var k = editKey(), el = SL.editEl && SL.editEl(); if (!k || !el || !live || !live.ready) return;
+        var html = el.innerHTML.replace(/\u200B/g, ""), m = texts(live.doc);
+        live.change(function () { var t = m.get(k); if (!t || !t.insert) { t = new Y.Text(); t.insert(0, html); m.set(k, t); } else VKLive.setText(t, html); });
+    }
+    function thumbSoon(si) { if (thumbs[si]) return; thumbs[si] = setTimeout(function () { delete thumbs[si]; SL.drawThumb(si); }, 400); }
+    function remoteText(d, events) {
+        var m = texts(d), ks = {};
+        events.forEach(function (ev) { if (ev.target === m) ev.keysChanged.forEach(function (k) { ks[k] = 1; }); else if (ev.path && ev.path.length) ks[ev.path[0]] = 1; });
+        var mine = editKey();
+        Object.keys(ks).forEach(function (k) {
+            var html = textOf(k); if (html == null) return;
+            var p = k.split("|"), si = -1, b = null;
+            deck().slides.forEach(function (s, i) { if (s.id === p[0]) { si = i; s.boxes.forEach(function (x) { if (x.id === p[1]) b = x; }); } });
+            if (!b) return;
+            if (k === mine) { VKLive.morph(SL.editEl(), html, true); }
+            else {
+                b.html = html; sigs[p[0]] = JSON.stringify(deck().slides[si]);
+                if (si === SL.cur) { var el = SL.stage.querySelector('.sl-box[data-id="' + p[1] + '"] .sl-txt'); if (el) el.innerHTML = html; }
+            }
+            thumbSoon(si);
+        });
+        carets();
+    }
+    function seedText(d) { var m = texts(d); deck().slides.forEach(function (s) { s.boxes.forEach(function (b) { if (typeof b.html === "string") { var t = new Y.Text(); t.insert(0, b.html); m.set(s.id + "|" + b.id, t); } }); }); }
+    function adoptText(d) { deck().slides.forEach(function (s) { liveText(s); }); SL.draw(); }
+    SL.stage.addEventListener("input", function () { if (!live || !live.ready || applying) return; clearTimeout(liveT); liveT = setTimeout(flushEdit, 90); });
+    var start0 = SL.startEdit;
+    SL.startEdit = function () {
+        var r = start0.apply(this, arguments), k = editKey(), h = k && textOf(k), el = SL.editEl && SL.editEl();
+        if (r && h != null && el && el.innerHTML !== h) VKLive.morph(el, h, true);
+        return r;
+    };
+    function carets() {
+        if (!window.VKLive) return;
+        var s = SL.slide();
+        VKLive.carets(Object.keys(people).map(function (id) {
+            var p = people[id], w = String(p.where || "").split("|"); if (!s || w[0] !== s.id || w.length < 3 || w[2] === "") return {};
+            var el = SL.stage.querySelector('.sl-box[data-id="' + w[1].replace(/[^\w-]/g, "") + '"] .sl-txt');
+            return { color: p.color || "#B0306E", name: p.name, rect: el ? VKLive.rectAt(el, +w[2] || 0) : null };
+        }));
+    }
+    var caretWhere = 0;
+    document.addEventListener("selectionchange", function () {
+        var k = editKey(); if (!conn || !k) return; clearTimeout(caretWhere);
+        caretWhere = setTimeout(function () { var el = SL.editEl(); if (!el) return; var w = k + "|" + Math.max(0, VKLive.caretOffset(el)); if (w !== lastWhere) { lastWhere = w; conn.invoke("Where", w).catch(function () { }); } }, 150);
+    });
+    window.addEventListener("resize", function () { if (conn) requestAnimationFrame(carets); });
 
     // ------------------------------------------------------------ who is here
     function bar() {
@@ -88,10 +148,12 @@
             var p = people[id], w = String(p.where || "").split("|"); if (!w[1] || !SL.slide() || w[0] !== SL.slide().id) return;
             var el = SL.stage.querySelector('.sl-box[data-id="' + w[1] + '"]'); if (el) { el.classList.add("sl-co-pick"); el.style.setProperty("--c", p.color); el.setAttribute("data-co", p.name); }
         });
+        carets();
     }
     function flash(from, sid) { var p = people[from]; if (!p) return; p.where = sid + "|" + (String(p.where || "").split("|")[1] || ""); }
     SL.refreshers.push(function () {
         if (!conn) return; var s = SL.slide(); if (!s) return;
+        if (editKey()) { paint(); return; }   // while typing, the caret position goes out instead
         var b = SL.box(), w = s.id + "|" + (b ? b.id : "");
         if (w !== lastWhere) { lastWhere = w; conn.invoke("Where", w).catch(function () { }); }
         paint();
@@ -101,7 +163,8 @@
     // ------------------------------------------------------------ connect
     function start() {
         if (SL.lockedData || (SL.isProtected && SL.isProtected())) { setTimeout(start, 4000); return; }
-        VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () {
+        VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () { return window.VKLive ? VKLive.load() : null; }).then(function () {
+            if (window.VKLive && window.Y) live = VKLive.create({ seed: seedText, adopt: adoptText, flush: flushEdit, remote: remoteText, watch: function (d) { return [texts(d)]; } });
             var c = new signalR.HubConnectionBuilder().withUrl("/hubs/coedit").withAutomaticReconnect([0, 2000, 5000, 10000, 30000]).configureLogging(signalR.LogLevel.None).build();
             c.on("joined", function (p) { people[p.id] = p; paint(); VK.toast(p.name + " opened this presentation. You can edit together.", "info"); });
             c.on("left", function (id) { var p = people[id]; delete people[id]; paint(); if (p) VK.toast(p.name + " closed the presentation."); });
@@ -112,7 +175,7 @@
         }).catch(function () { conn = null; });
     }
     function join(c) {
-        return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); lastWhere = ""; paint(); if (list && list.length) VK.toast(list.map(function (p) { return p.name; }).join(", ") + (list.length > 1 ? " are" : " is") + " here too. Changes show up live.", "info"); })
+        return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); lastWhere = ""; paint(); if (live) live.connect(c, (list || []).length); if (list && list.length) VK.toast(list.map(function (p) { return p.name; }).join(", ") + (list.length > 1 ? " are" : " is") + " here too. Changes show up live.", "info"); })
             .catch(function () { });
     }
     SL.coauthors = function () { return people; };

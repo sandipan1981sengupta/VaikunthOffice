@@ -31,7 +31,7 @@
             inner = "<svg class='wb-shape-svg' viewBox='" + (-pad) + " " + (-pad) + " " + (w + pad * 2) + " " + (h + pad * 2) + "' width='" + (w + pad * 2) + "' height='" + (h + pad * 2) + "' style='left:" + (-pad) + "px;top:" + (-pad) + "px'>" + fl[1] +
                 "<path d='" + SH[k][2](w, h) + "' fill='" + fl[0] + "' fill-rule='evenodd' stroke='" + (o.line || "none") + "' stroke-width='" + lw + "'" + (o.dash ? " stroke-dasharray='" + (o.dash === "dot" ? "2 4" : "8 5") + "'" : "") + " stroke-linejoin='round' stroke-linecap='round' opacity='" + (o.alpha == null ? 1 : o.alpha) + "'/></svg>";
         }
-        var text = k === "icon" || k === "sig" || isLine(k) ? "" : "<div class='wb-shape-text" + (o.wa != null ? " wa" : "") + "' style='" + txtCss + "'><span" + (o.wa != null && WA[o.wa] ? " style='" + WA[o.wa].css + "'" : "") + ">" + esc(o.text || "").replace(/\n/g, "<br>") + "</span></div>";
+        var text = k === "icon" || k === "sig" || isLine(k) ? "" : "<div class='wb-shape-text" + (o.wa != null ? " wa" : "") + "' style='" + txtCss + "'><span" + (o.wa != null && WA[o.wa] ? " style='" + WA[o.wa].css + "'" : "") + ">" + (o.eq && window.VKEq ? "<span class='vk-eq'>" + VKEq.html(o.eq) + "</span>" : esc(o.text || "").replace(/\n/g, "<br>")) + "</span></div>";
         return "<div class='wb-obj wb-shape" + (k === "textbox" ? " wb-textbox" : "") + (o.shadow ? " shadow" : "") + (o.id === selId ? " sel" : "") + "' data-obj='" + o.id + "' style='left:" + o.x + "px;top:" + o.y + "px;width:" + w + "px;height:" + h + "px;" + (tr.length ? "transform:" + tr.join(" ") + ";" : "") + (k === "textbox" && o.fill && o.fill !== "none" ? "background:" + (/^grad:/.test(o.fill) ? "linear-gradient(135deg," + o.fill.slice(5).replace(":", ",") + ")" : o.fill) + ";" : "") + (k === "textbox" && o.line && o.line !== "none" ? "border:" + (o.lineW || 1) + "px solid " + o.line + ";" : "") + "'>" +
             "<div class='wb-obj-drag wb-shape-hit'>" + inner + text + "</div><i class='wb-obj-rs'></i></div>";
     }
@@ -97,7 +97,7 @@
     }
     layer.addEventListener("mousedown", function (e) { if (e.target.closest("[contenteditable=true]")) e.stopPropagation(); }, true);
     document.addEventListener("mousedown", function (e) { if (editing && !editing.el.contains(e.target)) endEdit(); }, true);
-    layer.addEventListener("dblclick", function (e) { var b = e.target.closest(".wb-shape"); if (!b) return; layer.setAttribute("data-sel", b.getAttribute("data-obj")); var o = selShape(); if (o && o.shape === "sig") VK.handlers.sigLine(o.id); else startEdit(); });
+    layer.addEventListener("dblclick", function (e) { var b = e.target.closest(".wb-shape"); if (!b) return; layer.setAttribute("data-sel", b.getAttribute("data-obj")); var o = selShape(); if (o && o.shape === "sig") VK.handlers.sigLine(o.id); else if (o && o.eq) VK.handlers.wbEqEdit(); else startEdit(); });
     var key0 = WB.objKeyHook; WB.objKeyHook = function (e, id) { if (editing) return true; return key0 ? key0(e, id) : false; };
     document.addEventListener("keydown", function (e) {
         var o = selShape(); if (!o || editing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -152,6 +152,7 @@
         if (extra) Object.keys(extra).forEach(function (k) { im[k] = extra[k]; });
         sh().images.push(im); layer.setAttribute("data-sel", im.id); WB.commit();
     }
+    WB.addPicture = addPicture;
     function artPicker(title, okText, done) {
         if (!window.VKArt) { VK.toast("The picture library didn't load.", "error"); return; }
         var A = window.VKArt, pal = 0;
@@ -176,12 +177,25 @@
     var EQ = [["Area of a circle", "A = πr²"], ["Pythagoras", "a² + b² = c²"], ["Quadratic roots", "x = (−b ± √(b² − 4ac)) / 2a"], ["Simple interest", "SI = (P × R × T) / 100"],
         ["Compound amount", "A = P(1 + r/n)ⁿᵗ"], ["Loan instalment (EMI)", "EMI = P·r·(1 + r)ⁿ / ((1 + r)ⁿ − 1)"], ["Percentage change", "Δ% = (New − Old) / Old × 100"], ["Mean", "x̄ = (Σ xᵢ) / n"],
         ["Standard deviation", "σ = √( Σ (xᵢ − x̄)² / n )"], ["Straight line", "y = mx + c"], ["Speed", "v = d / t"], ["Profit margin", "Margin = (Revenue − Cost) / Revenue"], ["Growth rate (CAGR)", "CAGR = (End / Start)^(1/years) − 1"], ["Break-even units", "Units = Fixed cost / (Price − Variable cost)"]];
+    // drawn equations (vk-eq.js): o.eq is the formula, o.text a plain copy for the file and exports
+    function eqSize(src) { var t = window.VKEq ? VKEq.text(src) : src, tall = /frac|sum|int|prod|binom|lim/.test(src); return { w: Math.min(900, Math.max(160, t.length * 15 + 40)), h: tall ? 84 : 54 }; }
+    function addDrawnEq(src) { var z = eqSize(src); addShape({ kind: "shape", shape: "textbox", w: z.w, h: z.h, fill: "none", line: "none", size: 22, align: "center", eq: src, text: window.VKEq ? VKEq.text(src) : src }); }
     on("equation", function (i) {
-        if (i === "new" || i == null) { WB.ask("New equation", "Type the equation (use ^2 for squares, sqrt for roots)", "", function (v) { if (v) addEq(prettyEq(v)); }); return; }
-        var e = EQ[+i]; if (e) addEq(e[1]);
+        if (!window.VKEq) return;
+        if (i === "new" || i == null) { VKEq.open("", addDrawnEq); return; }
+        var q = VKEq.list[+i]; if (q) addDrawnEq(q[1]);
     });
-    function prettyEq(v) { var sup = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "n": "ⁿ" }; return v.replace(/\^(\w)/g, function (m, c) { return sup[c] || m; }).replace(/sqrt/g, "√").replace(/\bpi\b/g, "π").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠").replace(/\*/g, "×").replace(/\bsum\b/gi, "Σ").replace(/\+-/g, "±"); }
-    function addEq(t) { addShape({ kind: "shape", shape: "textbox", w: Math.max(200, t.length * 12), h: 54, fill: "none", line: "none", size: 22, italic: true, font: "Cambria Math, Georgia, serif", text: t }); }
+    function pickedEq() { var o = selShape(); return o && o.eq ? o : null; }
+    on("wbEqEdit", function () {
+        var o = pickedEq(); if (!o) { VK.toast("Click an equation on the sheet first.", "info"); return; }
+        VKEq.open(o.eq, function (src) { if (!WB.mark()) return; var z = eqSize(src); o.eq = src; o.text = VKEq.text(src); if (o.w < z.w) o.w = z.w; WB.commit(); }, true);
+    });
+    on("wbEqDelete", function () {
+        var o = pickedEq(); if (!o) { VK.toast("Click an equation on the sheet first.", "info"); return; }
+        if (!WB.mark()) return; var s = sh(); s.shapes = (s.shapes || []).filter(function (x) { return x !== o; }); layer.removeAttribute("data-sel"); WB.commit();
+        VK.toast("Equation removed. Ctrl+Z brings it back.", "info");
+    });
+    (function () { var prev = VK.onMenuOpen; VK.onMenuOpen = function (w, p) { var g = p && p.querySelector("[data-vk-eqgal]"); if (g && window.VKEq && !g.firstChild) g.innerHTML = VKEq.gallery("equation", true); if (prev) return prev.apply(this, arguments); }; })();
     WB.EQUATIONS = EQ;
 
     // ------------------------------------------------------------ signature line

@@ -73,7 +73,7 @@
                 <div class="vk-row">
                     <vk-ribbon-btn cmd="bold" icon="bold" tooltip="Bold (Ctrl+B)" toggle="true" />
                     <vk-ribbon-btn cmd="italic" icon="italic" tooltip="Italic (Ctrl+I)" toggle="true" />
-                    <vk-ribbon-btn cmd="underline" icon="underline" tooltip="Underline (Ctrl+U)" toggle="true" />
+                    <vk-ribbon-menu cmd="underline" icon="underline" tooltip="Underline (Ctrl+U): styles and colour" toggle="true"><div data-sl-ul></div></vk-ribbon-menu>
                     <vk-ribbon-btn cmd="strikeThrough" icon="strikethrough" tooltip="Strikethrough" toggle="true" />
                     <vk-ribbon-btn cmd="textShadow" icon="clone" tooltip="Text shadow" toggle="true" />
                     <vk-ribbon-menu icon="arrows-h" tooltip="Character spacing">
@@ -107,35 +107,11 @@
         <vk-ribbon-group label="Paragraph">
             <div class="vk-rows">
                 <div class="vk-row">
-                    <vk-ribbon-menu cmd="insertUnorderedList" icon="list-ul" tooltip="Bullets" toggle="true">
-                        <vk-ribbon-menu-head text="Bullet style" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="disc" text="●  Filled circle" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="circle" text="○  Hollow circle" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="square" text="■  Square" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="check" text="✓  Tick" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="arrow" text="➤  Arrow" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="star" text="✦  Star" />
-                        <vk-ribbon-item cmd="bulletStyle" arg="dash" text="–  Dash" />
-                    </vk-ribbon-menu>
-                    <vk-ribbon-menu cmd="insertOrderedList" icon="list-ol" tooltip="Numbering" toggle="true">
-                        <vk-ribbon-menu-head text="Number style" />
-                        <vk-ribbon-item cmd="numStyle" arg="decimal" text="1.  2.  3." />
-                        <vk-ribbon-item cmd="numStyle" arg="lower-alpha" text="a.  b.  c." />
-                        <vk-ribbon-item cmd="numStyle" arg="upper-alpha" text="A.  B.  C." />
-                        <vk-ribbon-item cmd="numStyle" arg="lower-roman" text="i.  ii.  iii." />
-                        <vk-ribbon-item cmd="numStyle" arg="upper-roman" text="I.  II.  III." />
-                        <vk-ribbon-item cmd="numStyle" arg="devanagari" text="१.  २.  ३." />
-                    </vk-ribbon-menu>
+                    <vk-ribbon-menu cmd="insertUnorderedList" icon="list-ul" tooltip="Bullets: library, your own symbols, colour and size" toggle="true" menu-class="wide"><div data-sl-bullets></div></vk-ribbon-menu>
+                    <vk-ribbon-menu cmd="insertOrderedList" icon="list-ol" tooltip="Numbering: library, start number, colour and size" toggle="true" menu-class="wide"><div data-sl-numbers></div></vk-ribbon-menu>
                     <vk-ribbon-btn cmd="outdent" icon="outdent" tooltip="Less indent (Shift+Tab)" />
                     <vk-ribbon-btn cmd="indent" icon="indent" tooltip="More indent (Tab)" />
-                    <vk-ribbon-menu icon="text-height" tooltip="Line spacing">
-                        <vk-ribbon-menu-head text="Line spacing" />
-                        <vk-ribbon-item cmd="lineSpacing" arg="1" text="1.0" />
-                        <vk-ribbon-item cmd="lineSpacing" arg="1.25" text="1.25 (normal)" />
-                        <vk-ribbon-item cmd="lineSpacing" arg="1.5" text="1.5" />
-                        <vk-ribbon-item cmd="lineSpacing" arg="2" text="2.0" />
-                        <vk-ribbon-item cmd="lineSpacing" arg="2.5" text="2.5" />
-                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="text-height" tooltip="Line spacing and space after paragraphs" menu-class="slw-lsmenu"><div data-sl-lines></div></vk-ribbon-menu>
                     <vk-ribbon-menu icon="columns" tooltip="Columns">
                         <vk-ribbon-menu-head text="Columns" />
                         <vk-ribbon-item cmd="textCols" arg="1" icon="square-o" text="One column" />
@@ -239,12 +215,21 @@
             </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Add-ins">
-            <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: agenda slide, thank-you slide, title case, timing and more" />
+            <vk-ribbon-btn cmd="addins" icon="wrench" text="Built-in tools" size="large" tooltip="Extra tools: agenda slide, thank-you slide, title case, timing and more" />
+            <vk-ribbon-btn cmd="vkStore" icon="shopping-bag" text="Get add-ins" size="large" tooltip="The add-in store | Tools your company allows, opened beside your file" />
+            <vk-ribbon-menu icon="puzzle-piece" text="My add-ins" size="large" tooltip="Add-ins you have: open one beside your file"><div data-vkad-mine></div></vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
     @* ---------------- Insert ---------------- *@
     <vk-ribbon-tab title="Insert">
+        <vk-ribbon-group label="Linked data">
+            <vk-ribbon-btn cmd="vkLinkOpen" icon="link" text="Table from a link" size="large" tooltip="Link a Google Sheet, OneDrive / SharePoint file or a public .csv / .xlsx | The table on the slide stays up to date" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="vkLinkRefresh" icon="refresh" text="Refresh links" tooltip="Read every linked file again now" />
+                <vk-ribbon-btn cmd="vkLinkList" icon="list" text="Linked files" tooltip="See, refresh or stop each link" />
+            </div>
+        </vk-ribbon-group>
         <vk-ribbon-group label="Slides">
             <vk-ribbon-menu cmd="newSlide" arg="content" icon="plus-square" text="New slide" size="large" menu-class="sl-layout-pop">
                 <vk-ribbon-menu-head text="Pick a layout" />
@@ -327,7 +312,13 @@
             <vk-ribbon-menu icon="usd" text="Symbol" size="large" menu-class="wide">
                 <div class="vk-rswatches sl-syms">@foreach (var s in symbols) {<button type="button" data-cmd="symbol" data-arg="@s" title="@s">@s</button>}</div>
             </vk-ribbon-menu>
-            <vk-ribbon-btn cmd="equation" icon="superscript" text="Equation" size="large" tooltip="Type maths like a^2 + b^2 = c^2" />
+            <vk-ribbon-menu cmd="equation" arg="new" icon="superscript" text="Equation" size="large" menu-class="wide" tooltip="Equation: a formula drawn as real maths, such as x = frac(-b +- sqrt(b^2 - 4ac), 2a)">
+                <div data-vk-eqgal></div>
+                <hr />
+                <vk-ribbon-item cmd="equation" arg="new" icon="pencil-square-o" text="Write a new equation…" />
+                <vk-ribbon-item cmd="slEqEdit" icon="pencil" text="Edit the picked equation…" />
+                <vk-ribbon-item cmd="slEqDelete" icon="trash-o" text="Delete the picked equation" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Media">
             <vk-ribbon-btn cmd="addVideo" icon="youtube-play" text="Video" size="large" tooltip="An online video (YouTube or a link to an .mp4)" />
@@ -464,6 +455,7 @@
         <vk-ribbon-group label="Set up">
             <vk-ribbon-btn cmd="hideSlide" icon="eye-slash" text="Hide slide" size="large" toggle="true" />
             <vk-ribbon-btn cmd="rehearse" icon="clock-o" text="Rehearse timings" size="large" />
+            <vk-ribbon-btn cmd="slCoach" icon="microphone" text="Rehearse with coach" size="large" tooltip="Rehearse out loud | Live tips on pace, filler words and reading the slide, then a report" />
             <div class="vk-rows">
                 <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="optLoop" data-cmd="loopShow" /> Loop until Esc</label></div>
                 <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="optTimings" checked /> Use timings</label></div>
@@ -472,6 +464,9 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Captions">
             <vk-ribbon-btn cmd="captions" icon="cc" text="Live subtitles" size="large" toggle="true" tooltip="Shows what you say as text at the bottom of the show (where the browser allows)" />
+            <vk-ribbon-menu icon="sliders" text="Subtitle settings" size="large" tooltip="Spoken language, where subtitles show and how big">
+                <div data-slp-cap></div>
+            </vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -1728,3 +1723,4 @@
     <script>VK.docId = "@Model.DocumentId"; VK.me = "@User.DisplayName()";</script>
     <vk-bundle name="slides.js" />
 }
+<partial name="_EqDialog" />

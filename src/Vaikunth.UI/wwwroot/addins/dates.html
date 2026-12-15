@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><title>Date calculator</title></head><body>
+<div class="chips" id="tabs"><button class="on" data-t="between">Days between</button><button data-t="add">Add working days</button><button data-t="age">Age</button></div>
+<div id="between"><div class="row"><div><label>From</label><input type="date" id="b1"></div><div><label>To</label><input type="date" id="b2"></div></div></div>
+<div id="add" hidden><label>Start</label><input type="date" id="a1"><div class="row"><div><label>Working days</label><input id="an" type="number" value="30"></div><div><label>Week off</label><select id="aw"><option value="06">Saturday and Sunday</option><option value="0">Sunday only</option><option value="0s">Sunday + 2nd and 4th Saturday</option></select></div></div>
+<label>Holidays to skip <span class="muted">(one date per line, like 2026-01-26)</span></label><textarea id="ah" rows="3"></textarea></div>
+<div id="age" hidden><label>Date of birth</label><input type="date" id="g1"><label>On</label><input type="date" id="g2"></div>
+<div class="out" id="out">–</div><div class="btns"><button class="go" id="ins">Insert</button></div>
+<script>
+var tab="between",today=new Date().toISOString().slice(0,10);["b1","b2","a1","g2"].forEach(function(i){VKA.$(i).value=today;});
+function D(s){var p=s.split("-");return new Date(+p[0],p[1]-1,+p[2]);}function fmt(d){return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});}
+function off(d,w){var g=d.getDay();if(w==="06")return g===0||g===6;if(w==="0")return g===0;if(g===0)return true;if(g===6){var n=Math.ceil(d.getDate()/7);return n===2||n===4;}return false;}
+var last="";function calc(){var o="";
+if(tab==="between"){var a=D(VKA.$("b1").value),b=D(VKA.$("b2").value),n=Math.round((b-a)/864e5),wd=0,s=new Date(Math.min(a,b));for(var i=0;i<Math.abs(n);i++){s.setDate(s.getDate()+1);if(s.getDay()%6)wd++;}
+o=Math.abs(n)+" days ("+(Math.abs(n)/7).toFixed(1)+" weeks) · "+wd+" weekdays";}
+else if(tab==="add"){var d=D(VKA.$("a1").value),k=+VKA.$("an").value||0,hol=VKA.$("ah").value.split(/\s+/).filter(Boolean),w=VKA.$("aw").value,c=0;while(c<k){d.setDate(d.getDate()+1);var iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);if(!off(d,w)&&hol.indexOf(iso)<0)c++;}o=k+" working days after: "+fmt(d);}
+else{var b1=D(VKA.$("g1").value||today),b2=D(VKA.$("g2").value),y=b2.getFullYear()-b1.getFullYear(),m=b2.getMonth()-b1.getMonth(),dd=b2.getDate()-b1.getDate();if(dd<0){m--;dd+=new Date(b2.getFullYear(),b2.getMonth(),0).getDate();}if(m<0){y--;m+=12;}o=y+" years, "+m+" months, "+dd+" days";}
+last=o;VKA.$("out").textContent=o;}
+VKA.$("tabs").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;tab=b.getAttribute("data-t");[].forEach.call(this.children,function(x){x.classList.toggle("on",x===b);});["between","add","age"].forEach(function(t){VKA.$(t).hidden=t!==tab;});calc();};
+document.addEventListener("input",calc);document.addEventListener("change",calc);VKA.$("ins").onclick=function(){if(last)VKA.insert(last);};calc();
+</script></body></html>

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -121,8 +122,8 @@ public sealed class HomeController : Controller
     [HttpPost("files/delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteFile(Guid documentId, string? title)
     {
-        var done = await _documents.DeleteAsync(User.TenantId(), User.UserId(), documentId);
-        return done ? Back($"{title ?? "The file"} is deleted.", null) : Back(null, "Only the person who made this file, or an admin, can delete it.");
+        var why = await HttpContext.RequestServices.GetRequiredService<ComplianceDesk>().UserDeleteAsync(User.TenantId(), documentId, User.UserId());
+        return why is null ? Back($"{title ?? "The file"} is deleted.", null) : Back(null, why);
     }
 
     /// <summary>Delete every file shown in Recent files (the ids the list sends). Files this person can't delete are skipped.</summary>
@@ -131,13 +132,20 @@ public sealed class HomeController : Controller
     {
         var ids = (documentIds ?? new List<Guid>()).Distinct().Take(500).ToList();
         if (ids.Count == 0) return Back(null, "There are no files to delete.");
-        int done = 0;
+        int done = 0, kept = 0;
+        var desk = HttpContext.RequestServices.GetRequiredService<ComplianceDesk>();
         foreach (var id in ids)
-            if (await _documents.DeleteAsync(User.TenantId(), User.UserId(), id)) done++;
-        var skipped = ids.Count - done;
-        if (done == 0) return Back(null, "None of these files could be deleted. Only the person who made a file, or an admin, can delete it.");
+        {
+            var why = await desk.UserDeleteAsync(User.TenantId(), id, User.UserId());
+            if (why is null) done++;
+            else if (why.Contains("hold") || why.Contains("keeps")) kept++;
+        }
+        var skipped = ids.Count - done - kept;
+        if (done == 0) return Back(null, kept > 0 ? "None of these files could be deleted: some are kept by your company's rules or a legal hold, the others were made by someone else."
+                                                  : "None of these files could be deleted. Only the person who made a file, or an admin, can delete it.");
         var msg = done == 1 ? "1 file is deleted." : $"{done} files are deleted.";
         if (skipped > 0) msg += $" {skipped} {(skipped == 1 ? "was" : "were")} skipped because someone else made {(skipped == 1 ? "it" : "them")}.";
+        if (kept > 0) msg += $" {kept} {(kept == 1 ? "is" : "are")} kept by your company's rules or a legal hold.";
         return Back(msg, null);
     }
 
@@ -157,6 +165,8 @@ public sealed class ExportRequest
 {
     public string Title { get; set; } = "";
     public string Content { get; set; } = "";
+    /// <summary>The saved file this copy comes from (its label may stop downloads).</summary>
+    public Guid? DocumentId { get; set; }
 }
 
 /// <summary>An Office file ready to download.</summary>
@@ -201,6 +211,7 @@ public abstract class EditorControllerBase : Controller
         else if ((await Documents.RecentAsync(tenant, User.UserId(), Current.Info.App, 1)).FirstOrDefault() is { } latest)
             doc = await Documents.GetAsync(tenant, User.UserId(), latest.DocumentId);
         if (doc is null) return RedirectToAction(nameof(New));
+        await Compliance.AuditAsync(tenant, User.UserId(), "open", doc.DocumentId, "");
         return View("Index", doc);
     }
 
@@ -212,6 +223,7 @@ public abstract class EditorControllerBase : Controller
         if (name.Length == 0) return Json(new { ok = false, error = "Type a name for the file." });
         if (name.Length > 200) return Json(new { ok = false, error = "Keep the name under 200 characters." });
         var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = name, Content = BlankContent() });
+        if (result.Succeeded && result.Id is Guid made) await Desk.ApplyDefaultLabelAsync(User.TenantId(), made, User.UserId());
         return result.Succeeded
             ? Json(new { ok = true, id = result.Id, url = CurrentApp.EditorUrl(Current.Info.App, result.Id) })
             : Json(new { ok = false, error = result.Error });
@@ -220,6 +232,7 @@ public abstract class EditorControllerBase : Controller
     public virtual async Task<IActionResult> New()
     {
         var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = "Untitled", Content = BlankContent() });
+        if (result.Succeeded && result.Id is Guid made) await Desk.ApplyDefaultLabelAsync(User.TenantId(), made, User.UserId());
         return Redirect(CurrentApp.EditorUrl(Current.Info.App, result.Id));
     }
 
@@ -230,6 +243,7 @@ public abstract class EditorControllerBase : Controller
     {
         var doc = await Documents.GetAsync(User.TenantId(), User.UserId(), id);
         if (doc is null) return NotFound("This file isn't there any more.");
+        if (await DownloadBlockAsync(id) is string blocked) return StatusCode(403, blocked);
         var name = SafeName(doc.Title);
         try
         {
@@ -242,6 +256,18 @@ public abstract class EditorControllerBase : Controller
         {
             return BadRequest("The file's content couldn't be read.");
         }
+    }
+
+    protected IComplianceService Compliance => HttpContext.RequestServices.GetRequiredService<IComplianceService>();
+    protected ComplianceDesk Desk => HttpContext.RequestServices.GetRequiredService<ComplianceDesk>();
+
+    /// <summary>The file's sensitivity label stops downloads: the reason, or null when downloading is fine.</summary>
+    protected async Task<string?> DownloadBlockAsync(Guid documentId)
+    {
+        var (label, _) = await Desk.LabelOfAsync(User.TenantId(), documentId);
+        if (label is null || !label.BlockDownload) return null;
+        await Compliance.AuditAsync(User.TenantId(), User.UserId(), "download-blocked", documentId, label.Name);
+        return $"This file is labelled {label.Name}, so it can't be downloaded.";
     }
 
     private static string SafeName(string? title)
@@ -257,6 +283,11 @@ public abstract class EditorControllerBase : Controller
     public virtual async Task<IActionResult> Export([FromBody] ExportRequest request, CancellationToken ct)
     {
         if (request is null || string.IsNullOrEmpty(request.Content)) return BadRequest("Nothing to download.");
+        if (request.DocumentId is Guid docId)
+        {
+            if (await DownloadBlockAsync(docId) is string blocked) return StatusCode(403, blocked);
+            await Compliance.AuditAsync(User.TenantId(), User.UserId(), "download", docId, "");
+        }
         var name = string.Concat((string.IsNullOrWhiteSpace(request.Title) ? "Untitled" : request.Title.Trim())
             .Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '"' or '<' or '>' or '|' or ':' or '*' or '?' or '\\' or '/' ? ' ' : c)).Trim();
         if (name.Length > 120) name = name[..120];

@@ -47,6 +47,7 @@ public static class WebRegistration
         services.AddControllersWithViews();
         // live co-authoring (slides): big messages, since a slide can hold pictures
         services.AddSignalR(o => o.MaximumReceiveMessageSize = 16 * 1024 * 1024);
+        services.AddSingleton<Vaikunth.UI.Speech.SpeechService>();
 
         // Word / Excel / PowerPoint files: empty Storage:RootPath = App_Data\VaikunthFiles in the folder the app is hosted in
         var contentRoot = builder.Environment.ContentRootPath;

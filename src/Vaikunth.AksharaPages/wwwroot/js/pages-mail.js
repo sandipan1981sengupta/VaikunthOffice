@@ -146,7 +146,7 @@
         PG.panel("Cross-reference", "link", "<label class='vk-field'>Refer to<select id='xrT' class='vk-rsel' size='8'>" + targets.map(function (t, i) { return "<option value='" + i + "'" + (i ? "" : " selected") + ">" + t[0] + ": " + esc((t[1].getAttribute("data-bm") || t[1].innerText).trim().slice(0, 60)) + "</option>"; }).join("") + "</select></label><label class='vk-field'>Insert<select id='xrK' class='vk-rsel'><option value='text'>Its text</option><option value='page'>Its page number</option><option value='both'>Text and \"on page\"</option></select></label>", "Insert", function () {
             var t = targets[+PG.fval("xrT")]; if (!t) return; var el = t[1]; if (!el.id) el.id = "ref-" + PG.uid("");
             var txt = (el.getAttribute("data-bm") || el.innerText).trim(), k = PG.fval("xrK"), show = k === "page" ? String(pageOf(el)) : k === "both" ? txt + " on page " + pageOf(el) : txt;
-            PG.restore(); PG.insertHTML("<a class='pg-xref' href='#" + el.id + "' data-xref='" + k + "'>" + esc(show) + "</a>&nbsp;");
+            PG.close("pgxDialog"); PG.restore(); PG.insertHTML("<a class='pg-xref' href='#" + el.id + "' data-xref='" + k + "'>" + esc(show) + "</a>&nbsp;");
         }, "460px");
     });
 

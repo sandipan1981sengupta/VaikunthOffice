@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Compliance";
+    ViewData["Section"] = "compliance";
+    ViewData["HeadSub"] = User.TenantName();
+    Layout = "_AdminLayout";
+}
+<div class="vk-admin-ws vkc-ws">
+    <vk-action-header id="ComplianceHeader" heading="Compliance" icon="shield"
+                      subtitle="@($"{User.TenantName()} · sensitivity labels, retention, legal holds, eDiscovery, add-ins and the audit log")">
+        <vk-action-btn text="Refresh" icon="refresh" cmd="vkcRefresh" tone="blue" tooltip="Load the latest" />
+        <vk-action-btn text="New case" icon="briefcase" cmd="vkcNewCase" tone="violet" separator="true" tooltip="Start an eDiscovery case: search, hold and export" />
+        <vk-action-btn text="Audit CSV" icon="file-excel-o" cmd="vkcAuditCsv" tone="green" tooltip="Download the audit log for Excel" />
+    </vk-action-header>
+
+    <section class="vk-kpis vk-kpis-5 vk-glass-card" aria-label="Summary" id="vkcKpis">
+        <vk-kpi icon="files-o" tone="blue" label="Files" value="–" sub="in your company" />
+        <vk-kpi icon="tag" tone="violet" label="Labelled" value="–" sub="have a sensitivity label" />
+        <vk-kpi icon="lock" tone="amber" label="On legal hold" value="–" sub="can't be deleted" />
+        <vk-kpi icon="clock-o" tone="pink" label="Due for removal" value="–" sub="by retention rules" />
+        <vk-kpi icon="puzzle-piece" tone="green" label="Add-ins" value="–" sub="in your store" />
+    </section>
+
+    <div class="vk-ws-scroll">
+        <div class="vkc-tabs vk-glass-card" role="tablist">
+            <button type="button" role="tab" class="on" data-vkc-tab="labels"><i class="fa fa-tag"></i> Sensitivity labels</button>
+            <button type="button" role="tab" data-vkc-tab="retention"><i class="fa fa-clock-o"></i> Retention</button>
+            <button type="button" role="tab" data-vkc-tab="cases"><i class="fa fa-briefcase"></i> eDiscovery and holds</button>
+            <button type="button" role="tab" data-vkc-tab="addins"><i class="fa fa-puzzle-piece"></i> Add-ins</button>
+            <button type="button" role="tab" data-vkc-tab="audit"><i class="fa fa-list-alt"></i> Audit log</button>
+        </div>
+        <div class="vkc-body vk-glass-card" id="vkcBody"><div class="vkc-loading"><i class="fa fa-refresh fa-spin"></i> Loading…</div></div>
+    </div>
+</div>
+
+@section Scripts {
+    <vk-bundle name="compliance.js" />
+    <script>VKComply.init();</script>
+}

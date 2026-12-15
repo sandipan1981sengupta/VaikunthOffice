@@ -8,6 +8,7 @@
     <title>@(ViewData["Title"] is string t ? $"{t} · {Current.Info.Name}" : Current.Info.Name)</title>
     <meta name="theme-color" content="@Current.Info.Color" />
     @await RenderSectionAsync("Styles", required: false)
+    <vk-bundle name="kesari.css" />
 </head>
 <body class="vk-editor-body" data-app="@Current.Info.Key" data-ext="@SuiteApps.DownloadExt(Current.Info.App)" style="--app:@Current.Info.Color;--app-tint:@Current.Info.Tint">
     @Html.AntiForgeryToken()

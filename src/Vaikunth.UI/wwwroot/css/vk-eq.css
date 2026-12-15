@@ -1,0 +1,41 @@
+/* ---------------- equations (vk-eq.js): drawn maths, gallery tiles and the Equation window ---------------- */
+.vk-eq { display: inline-flex; align-items: center; flex-wrap: wrap; vertical-align: middle; line-height: 1.15; white-space: nowrap; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-style: italic; }
+.vk-eq .eq-n, .vk-eq .eq-fn, .vk-eq .eq-o, .vk-eq .eq-u { font-style: normal; }
+.vk-eq .eq-fn { margin: 0 .12em; } .vk-eq .eq-o { margin: 0 .22em; } .vk-eq .eq-u { margin-right: .04em; } .vk-eq .eq-sp { width: .18em; }
+.vk-eq sup, .vk-eq sub { font-size: .7em; line-height: 1; vertical-align: 0; position: relative; }
+.vk-eq sup { align-self: flex-start; top: -.05em; } .vk-eq sub { align-self: flex-end; bottom: -.1em; }
+.vk-eq .eq-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .15em; font-size: .92em; }
+.vk-eq .eq-frac > .eq-num { padding: 0 .2em .08em; border-bottom: 1px solid currentColor; display: inline-flex; align-items: center; }
+.vk-eq .eq-frac > .eq-den { padding: .08em .2em 0; display: inline-flex; align-items: center; }
+.vk-eq .eq-binom > .eq-num { border-bottom: 0; }
+.vk-eq .eq-par { font-size: 2em; font-style: normal; font-weight: 200; line-height: 1; }
+.vk-eq .eq-sqrt { display: inline-flex; align-items: stretch; }
+.vk-eq .eq-rad { font-style: normal; font-size: 1.15em; line-height: 1; align-self: flex-end; }
+.vk-eq .eq-under { border-top: 1px solid currentColor; padding: .06em .12em 0; display: inline-flex; align-items: center; }
+.vk-eq .eq-op { display: inline-flex; flex-direction: column; align-items: center; margin: 0 .15em; line-height: 1; }
+.vk-eq .eq-op .eq-sym { font-size: 1.7em; font-style: normal; }
+.vk-eq .eq-op .eq-up, .vk-eq .eq-op .eq-dn { font-size: .62em; display: inline-flex; }
+.vk-eq .eq-bar { text-decoration: overline; }
+.vk-eq .eq-vec { position: relative; } .vk-eq .eq-vec::before { content: "→"; position: absolute; top: -.75em; left: 0; right: 0; text-align: center; font-size: .7em; }
+/* gallery */
+.vk-eqgal { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 8px 8px; width: 560px; }
+.vk-eqgal button { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 12px 10px; border: 1px solid rgba(31, 34, 56, .1); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.vk-eqgal button:hover { border-color: var(--app, #3F45B5); box-shadow: 0 6px 16px rgba(30, 32, 96, .12); transform: translateY(-1px); }
+.vk-eqgal b { font: 700 11.5px Inter, sans-serif; color: var(--app, #3F45B5); letter-spacing: .02em; }
+.vk-eqgal .vk-eq { font-size: 16px; color: #1F2238; max-width: 100%; flex-wrap: nowrap; }
+html[data-theme=dark] .vk-eqgal button, .vk-dark .vk-eqgal button { background: #22243a; border-color: #34375a; }
+html[data-theme=dark] .vk-eqgal .vk-eq, .vk-dark .vk-eqgal .vk-eq { color: #DCDFF7; }
+html[data-theme=dark] .vk-eqgal b, .vk-dark .vk-eqgal b { color: #A9AEFF; }
+/* the window */
+.vk-eq-glyphs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 8px; }
+.vk-eq-glyphs button { min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid rgba(31, 34, 56, .12); border-radius: 8px; background: #fff; cursor: pointer; font: 15px "Cambria Math", "Times New Roman", serif; color: #1F2238; }
+.vk-eq-glyphs button.fn { font: 600 12px Inter, sans-serif; color: var(--app, #3F45B5); }
+.vk-eq-glyphs button:hover { border-color: var(--app, #3F45B5); background: color-mix(in srgb, var(--app, #3F45B5) 8%, #fff); }
+.vk-eq-preview { min-height: 74px; display: flex; align-items: center; justify-content: center; border: 1px dashed #D3D6E4; border-radius: 12px; font-size: 24px; padding: 8px; background: rgba(255, 255, 255, .6); color: #1F2238; overflow: auto; }
+.vk-eq-help { font-size: 12px; color: #6B7096; margin: 8px 0 0; line-height: 1.5; }
+html[data-theme=dark] .vk-eq-glyphs button, .vk-dark .vk-eq-glyphs button { background: #23253A; border-color: #383B58; color: #E3E5FA; }
+html[data-theme=dark] .vk-eq-glyphs button.fn, .vk-dark .vk-eq-glyphs button.fn { color: #A9AEFF; }
+html[data-theme=dark] .vk-eq-preview, .vk-dark .vk-eq-preview { background: rgba(20, 22, 36, .5); border-color: #3A3E5C; color: #E3E5FA; }
+html[data-theme=dark] .vk-eq-help, .vk-dark .vk-eq-help { color: #A9AECF; }
+/* picked equation on a sheet or slide */
+.wb-shape .vk-eq, .sl-box .vk-eq { font-size: inherit; }

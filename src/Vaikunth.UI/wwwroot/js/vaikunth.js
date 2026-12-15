@@ -67,6 +67,32 @@
         });
     }
     VK.closeRibbonMenus = function () { closeRMenus(null); };
+    /** Galleries of tiles wrap inside a menu that is wider than the tiles need, which leaves an empty strip on the
+        right. Measure the right edge of the narrow pieces (tiles, buttons, fields) and pull the menu in to it. */
+    VK.tightenMenu = function (pop) {
+        if (!pop || pop.hasAttribute("data-no-tighten")) return;
+        pop.style.width = "";
+        var pr = pop.getBoundingClientRect(); if (pr.width < 280) return;
+        var cs = getComputedStyle(pop), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0, bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0;
+        var sb = pop.offsetWidth - pop.clientWidth - bl - br;   // the menu's own scrollbar
+        var inner = pr.right - br - sb - padR, left = pr.left + bl + padL, max = 0, tiles = 0;
+        [].forEach.call(pop.querySelectorAll("button,label,input,select,textarea,img,svg,canvas,a,kbd,[class*='swatch']"), function (el) {
+            var r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+            if (r.width > (inner - left) * 0.62) return;
+            if (el.parentElement && el.parentElement.closest("button,label,a") && el.tagName !== "INPUT") return;
+            tiles++; if (r.right > max) max = r.right;
+        });
+        if (tiles < 4 || !max) return;
+        var slack = inner - max - Math.min(10, (max - left) * 0.02);
+        if (slack < 18) return;
+        var full = pr.width, h0 = pop.scrollHeight, extra = cs.boxSizing !== "border-box" ? padL + padR + bl + br : 0;
+        // narrower must not re-wrap the tiles: if the menu grows taller, step back out until it doesn't
+        for (var w = Math.ceil(full - slack); w < full - 6; w += 8) {
+            pop.style.width = (w - extra) + "px";
+            if (pop.scrollHeight <= h0 + 2) return;
+        }
+        pop.style.width = "";
+    };
     document.addEventListener("click", function (e) {
         var opener = e.target.closest("[data-rmenu]");
         var inPop = e.target.closest(".vk-rmenu-pop");
@@ -84,6 +110,10 @@
                 var h = pop.offsetHeight;
                 if (r.bottom + 4 + h > window.innerHeight - 8) pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 14) + "px";
                 if (VK.onMenuOpen) VK.onMenuOpen(wrap, pop);
+                VK.tightenMenu(pop);
+                // menus filled on open are wider than when placed: keep them inside the window
+                var w2 = pop.offsetWidth; if (w2 !== w) pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w2 - 8)) + "px";
+                var h2 = pop.offsetHeight; if (h2 !== h && r.bottom + 4 + h2 > window.innerHeight - 8) pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 14) + "px";
                 // one scrollbar per menu: inner galleries grow, only the menu itself scrolls
                 setTimeout(function () {
                     [].forEach.call(pop.querySelectorAll("*"), function (el) {
@@ -501,7 +531,7 @@
                 return fetch("/" + (document.body.dataset.app || "pages") + "/editor/export", {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" },
-                    body: JSON.stringify({ title: name.replace(/\.[a-z]+$/, ""), content: content })
+                    body: JSON.stringify({ title: name.replace(/\.[a-z]+$/, ""), content: content, documentId: VK.docId || null })
                 });
             }).then(function (r) {
                 if (!r.ok) return r.text().then(function (t) { throw new Error(t || ("The server said " + r.status)); });

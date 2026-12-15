@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><title>Text tidy</title></head><body>
+<label for="t">Text</label><textarea id="t" rows="6" placeholder="Paste text, or use what you picked"></textarea>
+<div class="btns" style="margin-top:6px"><button id="pick">Use what I picked</button></div>
+<h2>Change</h2><div class="chips" id="ops">
+<button data-o="upper">UPPER CASE</button><button data-o="lower">lower case</button><button data-o="title">Title Case</button><button data-o="sent">Sentence case</button>
+<button data-o="spaces">Extra spaces</button><button data-o="blank">Blank lines</button><button data-o="join">Join lines</button><button data-o="sort">Sort lines</button><button data-o="uniq">Remove repeats</button>
+<button data-o="num">Number lines</button><button data-o="bul">Bullets</button><button data-o="quotes">Straight quotes</button></div>
+<div class="btns"><button class="go" id="ins">Insert into file</button><button id="copy">Copy</button></div>
+<script>
+var SMALL=/^(a|an|and|as|at|but|by|for|in|of|on|or|the|to|vs|via|with)$/i;
+var F={upper:function(t){return t.toUpperCase();},lower:function(t){return t.toLowerCase();},
+title:function(t){return t.toLowerCase().replace(/[^\s-]+/g,function(w,i){return i>0&&SMALL.test(w)?w:w.charAt(0).toUpperCase()+w.slice(1);});},
+sent:function(t){return t.toLowerCase().replace(/(^\s*|[.!?]\s+)([a-z])/g,function(m,a,b){return a+b.toUpperCase();}).replace(/\bi\b/g,"I");},
+spaces:function(t){return t.replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").trim();},blank:function(t){return t.replace(/\n\s*\n+/g,"\n");},
+join:function(t){return t.replace(/\s*\n\s*/g," ");},sort:function(t){return t.split("\n").sort(function(a,b){return a.localeCompare(b);}).join("\n");},
+uniq:function(t){var s={};return t.split("\n").filter(function(l){var k=l.trim().toLowerCase();if(s[k])return false;s[k]=1;return true;}).join("\n");},
+num:function(t){return t.split("\n").map(function(l,i){return (i+1)+". "+l;}).join("\n");},bul:function(t){return t.split("\n").map(function(l){return "• "+l;}).join("\n");},
+quotes:function(t){return t.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");}};
+VKA.$("ops").onclick=function(e){var b=e.target.closest("[data-o]");if(b)VKA.$("t").value=F[b.getAttribute("data-o")](VKA.$("t").value);};
+VKA.$("pick").onclick=function(){VKA.selection().then(function(t){if(t)VKA.$("t").value=t;else VKA.toast("Pick some text in your file first.");});};
+VKA.$("ins").onclick=function(){if(VKA.$("t").value)VKA.insert(VKA.$("t").value);};VKA.$("copy").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(VKA.$("t").value);};
+</script></body></html>

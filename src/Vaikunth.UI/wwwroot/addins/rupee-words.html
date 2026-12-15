@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><title>Amount in words</title></head><body>
+<label for="amt">Amount</label><div class="row"><input id="amt" inputmode="decimal" placeholder="125000.50"><button id="pick" title="Use the number I picked">Use picked</button></div>
+<label for="sys">Style</label><select id="sys"><option value="in">Indian: lakh and crore</option><option value="intl">International: million and billion</option></select>
+<label for="cur">Currency</label><select id="cur"><option value="inr">Rupees and paise</option><option value="none">Just the number</option><option value="usd">Dollars and cents</option></select>
+<label><input type="checkbox" id="only" checked style="width:auto"> End with "Only"</label>
+<div class="out big" id="out" style="font-size:15px">–</div>
+<div class="btns"><button class="go" id="ins">Insert into file</button><button id="copy">Copy</button></div>
+<script>
+var ONES="Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen".split(" "),TENS=" Ten Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety".split(" ");
+function two(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");}
+function three(n){var h=Math.floor(n/100),r=n%100;return (h?ONES[h]+" Hundred"+(r?" ":""):"")+(r||!h?(r?two(r):""):"");}
+function words(n,sys){if(n===0)return "Zero";var p=[];if(sys==="in"){var cr=Math.floor(n/1e7);if(cr)p.push(words(cr,"in")+" Crore");n%=1e7;var l=Math.floor(n/1e5);if(l)p.push(two(l)+" Lakh");n%=1e5;var t=Math.floor(n/1e3);if(t)p.push(two(t)+" Thousand");n%=1e3;if(n)p.push(three(n));}
+else{[[1e12,"Trillion"],[1e9,"Billion"],[1e6,"Million"],[1e3,"Thousand"]].forEach(function(x){var q=Math.floor(n/x[0]);if(q){p.push(three(q)+" "+x[1]);n%=x[0];}});if(n)p.push(three(n));}return p.join(" ");}
+function make(){var raw=VKA.$("amt").value.replace(/[₹,\s$]/g,""),v=parseFloat(raw);if(!raw||isNaN(v)){VKA.$("out").textContent="–";return "";}
+var neg=v<0;v=Math.abs(v);var whole=Math.floor(v),frac=Math.round((v-whole)*100),sys=VKA.$("sys").value,cur=VKA.$("cur").value,w;
+if(cur==="inr")w="Rupees "+words(whole,sys)+(frac?" and "+two(frac)+" Paise":"");else if(cur==="usd")w=words(whole,sys)+" Dollars"+(frac?" and "+two(frac)+" Cents":"");else w=words(whole,sys)+(frac?" Point "+String(frac).split("").map(function(d){return ONES[+d];}).join(" "):"");
+w=(neg?"Minus ":"")+w+(VKA.$("only").checked&&cur!=="none"?" Only":"");VKA.$("out").textContent=w;return w;}
+["amt","sys","cur","only"].forEach(function(id){VKA.$(id).addEventListener("input",make);VKA.$(id).addEventListener("change",make);});
+VKA.$("pick").onclick=function(){VKA.selection().then(function(t){var m=String(t).replace(/,/g,"").match(/-?\d+(\.\d+)?/);if(m){VKA.$("amt").value=m[0];make();}else VKA.toast("Pick a number in your file first.");});};
+VKA.$("ins").onclick=function(){var w=make();if(w)VKA.insert(w);};VKA.$("copy").onclick=function(){var w=make();if(w&&navigator.clipboard)navigator.clipboard.writeText(w);};
+</script></body></html>

@@ -199,7 +199,7 @@
         closeMenus(); var count = {}, morph = 0, fx = 0;
         deck().slides.forEach(function (s) { if (s.transition && /morph/i.test(s.transition.type || s.transition)) morph++; s.boxes.forEach(function (b) { if (COMPAT[b.kind]) count[b.kind] = (count[b.kind] || 0) + 1; if (b.fx && (b.fx.soft || b.fx.bevel || b.fx.rot)) fx++; }); });
         var out = Object.keys(count).map(function (k) { return [count[k] + " × " + k, COMPAT[k]]; });
-        if (morph) out.push([morph + " Morph transition" + (morph > 1 ? "s" : ""), "PowerPoint plays them as a fade."]);
+        if (morph) out.push([morph + " Morph transition" + (morph > 1 ? "s" : ""), "Saved as real Morph; older viewers show a fade."]);
         if (fx) out.push([fx + " shape effect" + (fx > 1 ? "s" : ""), "Soft edges, bevels and 3-D rotation are drawn more simply."]);
         SL.close("slFileDialog");
         var dlg = document.getElementById("a11yDialog"); dlg.querySelector("h3").textContent = "Compatibility with PowerPoint (.pptx)";

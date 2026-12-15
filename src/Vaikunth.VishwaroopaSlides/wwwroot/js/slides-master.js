@@ -122,7 +122,7 @@
     on("mHideGraphics", function () { if (M) { VK.toast("Use this on a normal slide: it hides the master's pictures and shapes there."); return; } var s = SL.slide(); SL.mark(); s.hideMaster = !s.hideMaster; if (!s.hideMaster) delete s.hideMaster; SL.commit(); SL.draw(); });
     on("mInsertPh", function (role) {
         if (!M || SL.cur === 0) { VK.toast("Pick a layout (below the top slide) to add a placeholder."); return; }
-        var b = { kind: role === "picture" ? "image" : "text", role: role, _ph: 1, x: 30, y: 35, w: 40, h: 30, html: "", fontSize: role === "title" ? 40 : 22 };
+        var b = { kind: /^picture/.test(role) ? "image" : "text", role: role, _ph: 1, x: 30, y: 35, w: 40, h: 30, html: "", fontSize: role === "title" ? 40 : 22 };
         SL.addBox(b);
     });
     on("mLogo", function () { if (!M) { VK.handlers.masterOpen(); } SL.cur = 0; SL.draw(); VK.handlers.addImage(); });

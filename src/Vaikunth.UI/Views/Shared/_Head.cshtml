@@ -7,3 +7,5 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" />
 @* one request for the icons and the suite styles (Infrastructure/Bundles.cs), cached by the browser *@
 <vk-bundle name="site.css" />
+@* Kesari (saffron, white, green) is a light theme with its own colours: <html data-skin="kesari"> before paint *@
+<script>try { if (localStorage.getItem("vk-theme") === "kesari") document.documentElement.setAttribute("data-skin", "kesari"); } catch (e) { }</script>

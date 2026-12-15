@@ -181,7 +181,7 @@
     function paint(host) {
         var body = host.querySelector(".pgw-em-body"), sp = body.querySelector(".pgw-em-sp"), rows = host._rows;
         if (!sp || !rows) return;
-        var st = body.scrollTop, lo = st - 250, hi = st + (body.clientHeight || 360) + 250, need = {};
+        var st = body.scrollTop, lo = st - 80, hi = st + (body.clientHeight || 360) + 80, need = {};
         for (var b = 0; b * BLOCK < rows.length; b++) {
             var first = rows[b * BLOCK], last = rows[Math.min(rows.length, (b + 1) * BLOCK) - 1];
             var top = first.top, bot = last.top + (last.h != null ? HEADH : ROWH);
@@ -224,6 +224,8 @@
             PG.restore(); document.execCommand("insertText", false, out); PG.changed(); PG.keep();
             var r = recent().filter(function (x) { return x !== em; }); r.unshift(em); try { localStorage.setItem(REC, JSON.stringify(r.slice(0, 32))); } catch (x) { }
         });
+        // keep the focus where it is: a click that moves focus out of the page makes the whole editor re-check its state
+        host.addEventListener("mousedown", function (e) { if (!e.target.closest("input")) e.preventDefault(); });
         host.addEventListener("mouseover", function (e) {
             var b = e.target.closest(".pgw-em-b"); if (!b) return;
             host.querySelector(".pgw-em-big").textContent = b.textContent;

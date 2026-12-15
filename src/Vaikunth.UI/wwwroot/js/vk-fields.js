@@ -7,8 +7,10 @@
     "use strict";
     if (window.VKFields) return;
     var DONE = "vkxDone", open = null;
+    // the modern date pickers (and their calendar popups: month list, year box) keep their own look
     function skip(el) {
-        return el.hasAttribute("data-native") || (el.tagName === "SELECT" && (el.multiple || el.size > 1)) || el.closest("[data-native],.modern-dropdown,.modern-dropdown-with-label,.vkx-dd");
+        return el.hasAttribute("data-native") || (el.tagName === "SELECT" && (el.multiple || el.size > 1)) || el.closest("[data-native],.modern-dropdown,.modern-dropdown-with-label,.vkx-dd,.flatpickr-calendar,.modern-datepicker,.modern-datepicker-with-label,.modern-month-year-picker") ||
+            /(^|\s)(flatpickr-|numInput|cur-year)/.test(el.className || "");
     }
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function fire(el) { el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }

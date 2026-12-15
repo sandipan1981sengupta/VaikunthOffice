@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><script src="lib/qrcode.js"></script><title>QR code maker</title></head><body>
+<label for="t">Link or text</label><textarea id="t" placeholder="https://"></textarea>
+<div class="btns" style="margin-top:6px"><button id="pick">Use what I picked</button><button id="upi">UPI payment…</button></div>
+<div id="upiBox" hidden><div class="row"><div><label for="uid">UPI ID</label><input id="uid" placeholder="name@bank"></div><div><label for="uam">Amount ₹ (optional)</label><input id="uam" inputmode="decimal"></div></div><label for="unm">Name to show</label><input id="unm"><div class="btns"><button id="umake" class="go">Make UPI code</button></div></div>
+<div class="row"><div><label for="sz">Size</label><select id="sz"><option value="160">Small</option><option value="240" selected>Medium</option><option value="360">Large</option></select></div>
+<div><label for="fg">Colour</label><input type="color" id="fg" value="#1E2240" style="height:38px;padding:2px"></div></div>
+<div class="out" style="text-align:center;background:#fff"><canvas id="c" width="240" height="240"></canvas></div>
+<div class="btns"><button class="go" id="ins">Insert picture</button></div>
+<p class="muted">QR Code is a trademark of DENSO WAVE. Made in your browser; nothing is sent anywhere.</p>
+<script>
+function draw(){var t=VKA.$("t").value||" ",s=+VKA.$("sz").value,c=VKA.$("c");c.width=c.height=s;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);
+try{if(qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs["UTF-8"])qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];var q=qrcode(0,"M");q.addData(t);q.make();var n=q.getModuleCount(),m=4,cell=s/(n+m*2);x.fillStyle=VKA.$("fg").value;
+for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(Math.floor((k+m)*cell),Math.floor((r+m)*cell),Math.ceil(cell),Math.ceil(cell));}catch(e){x.fillStyle="#999";x.fillText("Too long for one code",10,20);}}
+["t","sz","fg"].forEach(function(id){VKA.$(id).addEventListener("input",draw);VKA.$(id).addEventListener("change",draw);});
+VKA.$("pick").onclick=function(){VKA.selection().then(function(t){if(t){VKA.$("t").value=t.trim();draw();}else VKA.toast("Pick some text in your file first.");});};
+VKA.$("upi").onclick=function(){VKA.$("upiBox").hidden=!VKA.$("upiBox").hidden;};
+VKA.$("umake").onclick=function(){var id=VKA.$("uid").value.trim();if(!/^[\w.\-]+@[\w.\-]+$/.test(id)){VKA.toast("Type a UPI ID like name@bank.");return;}var nm=VKA.$("unm").value.trim(),am=VKA.$("uam").value.trim();
+VKA.$("t").value="upi://pay?pa="+encodeURIComponent(id)+(nm?"&pn="+encodeURIComponent(nm):"")+(am?"&am="+encodeURIComponent(am)+"&cu=INR":"");draw();};
+VKA.$("ins").onclick=function(){var c=VKA.$("c");VKA.image(c.toDataURL("image/png"),c.width*.75,c.height*.75);};draw();
+</script></body></html>

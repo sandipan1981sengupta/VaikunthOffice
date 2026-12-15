@@ -313,9 +313,10 @@ public sealed class BigBook
     // While a step is being recorded, every tile is copied once, just before it is first changed or removed, into
     //   {doc}.big/_undo/{step}/u/{sheet}/{R}_{C}.json.gz      (a tile that didn't exist yet is listed in keys.json as absent)
     // Undo puts those back and first copies the tiles as they are now into .../r/, so redo can put them back again.
-    // Only the last MaxSteps steps are kept.
+    // Only the last MaxSteps steps are kept, and the oldest go first when the copies grow past MaxUndoBytes.
     public const string UndoDir = "_undo";
-    public const int MaxSteps = 20;
+    public const int MaxSteps = 100;
+    public const long MaxUndoBytes = 3L * 1024 * 1024 * 1024;
     private sealed class Rec { public string Root = ""; public readonly Dictionary<string, bool> Keys = new(StringComparer.Ordinal); }
     private Rec? _rec;
 
@@ -350,6 +351,10 @@ public sealed class BigBook
         File.WriteAllText(Path.Combine(rec.Root, "keys.json"), JsonSerializer.Serialize(rec.Keys));
         var all = Directory.GetDirectories(Path.Combine(Dir, UndoDir)).OrderBy(d => Path.GetFileName(d), StringComparer.Ordinal).ToList();
         foreach (var old in all.Take(Math.Max(0, all.Count - MaxSteps))) { try { Directory.Delete(old, true); } catch (IOException) { } }
+        all = all.Skip(Math.Max(0, all.Count - MaxSteps)).ToList();
+        // big steps (a sort of a whole sheet copies every tile): keep the newest ones within the disk budget, at least one
+        long total = 0; var sizes = all.Select(d => { long n = 0; try { n = new DirectoryInfo(d).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); } catch (IOException) { } return (d, n); }).ToList();
+        for (var i = sizes.Count - 1; i >= 0; i--) { total += sizes[i].n; if (total > MaxUndoBytes && i < sizes.Count - 1) { try { Directory.Delete(sizes[i].d, true); } catch (IOException) { } } }
     }
 
     /// <summary>Drops a step that was started but whose work failed.</summary>

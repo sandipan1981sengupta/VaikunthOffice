@@ -16,6 +16,7 @@
         (function () {
             var t = null;
             try { t = localStorage.getItem("vk-theme"); } catch (e) { }
+            if (t === "kesari") t = "light";
             if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
             document.documentElement.setAttribute("data-theme", t);
             var bar = document.querySelector('meta[name="theme-color"]');
@@ -23,6 +24,7 @@
         })();
     </script>
     @await RenderSectionAsync("Styles", required: false)
+    <vk-bundle name="kesari.css" />
 </head>
 <body class="vk-ws-body@(ViewData["FixedShell"] is true ? " vk-fixed-shell" : "")" data-app="suite">
     <div class="vk-backdrop vk-ws-backdrop" aria-hidden="true">
@@ -58,6 +60,9 @@
                     <a class="vk-rail-item @(section == "team" ? "on" : "")" data-section="team" href="/team" aria-current="@(section == "team" ? "page" : null)">
                         <i class="fa fa-users" aria-hidden="true"></i><span>People</span>
                     </a>
+                    <a class="vk-rail-item @(section == "compliance" ? "on" : "")" data-section="compliance" href="/compliance" title="Labels, retention, holds, eDiscovery, add-ins, audit" aria-current="@(section == "compliance" ? "page" : null)">
+                        <i class="fa fa-shield" aria-hidden="true"></i><span>Compliance</span>
+                    </a>
                 }
             }
             <span class="vk-rail-fill"></span>
@@ -76,7 +81,7 @@
                 </a>
                 <span class="vk-maker" title="@SuiteOptions.Maker"><small>A product of</small><b>@SuiteOptions.Maker.ToUpperInvariant()</b></span>
                 <span class="vk-fill"></span>
-                <button type="button" class="vk-ws-round" data-cmd="themeToggle" title="Light or dark" aria-label="Switch between light and dark">
+                <button type="button" class="vk-ws-round" data-cmd="themeToggle" title="Theme: Light, Kesari or Dark" aria-label="Switch theme: Light, Kesari, Dark">
                     <i class="fa fa-moon-o vk-ic-moon" aria-hidden="true"></i><i class="fa fa-sun-o vk-ic-sun" aria-hidden="true"></i>
                 </button>
                 <span class="vk-ws-pill" title="Your time"><i class="fa fa-clock-o" aria-hidden="true"></i><span id="vkClock"></span></span>
@@ -99,6 +104,7 @@
                             <span><i class="fa fa-adjust"></i> Theme</span>
                             <span class="vk-seg">
                                 <button type="button" data-cmd="theme" data-arg="light" data-theme-id="light">Light</button>
+                                <button type="button" data-cmd="theme" data-arg="kesari" data-theme-id="kesari" title="Saffron, white and green">Kesari</button>
                                 <button type="button" data-cmd="theme" data-arg="dark" data-theme-id="dark">Dark</button>
                             </span>
                         </div>

@@ -51,15 +51,38 @@
     };
 
     // ------------------------------------------------------------ galleries made in script (layouts, shapes, quick styles, table grid)
-    function layoutMini(key) {
-        return "<span class='sl-lmini'>" + SL.layoutBoxes(key).map(function (b) {
-            return "<i class='r-" + b.role + "' style='left:" + b.x + "%;top:" + b.y + "%;width:" + b.w + "%;height:" + b.h + "%'></i>";
-        }).join("") + "</span>";
+    // layout pictures: title bars, text lines, heading bars and picture frames, drawn in the deck's own theme colours
+    function miniBox(b) {
+        var r = b.role || "", base = r.replace(/\d$/, ""), v = !!b.textDir, c = b.align === "center";
+        var st = "left:" + b.x + "%;top:" + b.y + "%;width:" + b.w + "%;height:" + b.h + "%";
+        var cls = "lm-" + base + (v ? " v" : "") + (c ? " c" : "") + (b.valign ? " va-" + b.valign : "");
+        var inner = "";
+        if (base === "body") {
+            var n = Math.max(1, Math.min(5, Math.round((v ? b.w : b.h) / 13))), num = !!b.numStyle;
+            for (var k = 0; k < n; k++) inner += "<b class='" + (b.plain ? "p" : num ? "n" : "") + "' style='--w:" + (92 - (k * 23) % 40) + "%'></b>";
+        } else if (base === "picture") inner = "<svg viewBox='0 0 24 16' preserveAspectRatio='xMidYMid meet'><circle cx='17' cy='5' r='2.2'/><path d='M2 14l6-7 4 4.5 3-3 7 5.5z'/></svg>";
+        else inner = "<b></b>";
+        return "<i class='" + cls + "' style='" + st + "'>" + inner + "</i>";
     }
-    document.querySelectorAll("[data-layouts]").forEach(function (box) {
-        var cmd = box.getAttribute("data-layouts");
-        box.innerHTML = SL.LAYOUTS.map(function (l) { return "<button type='button' data-cmd='" + cmd + "' data-arg='" + l[0] + "' title='" + l[1] + "'>" + layoutMini(l[0]) + "<small>" + l[1] + "</small></button>"; }).join("");
-    });
+    function layoutMini(key) { return "<span class='sl-lmini'>" + SL.layoutBoxes(key).map(miniBox).join("") + "</span>"; }
+    function drawLayouts(box) {
+        var cmd = box.getAttribute("data-layouts"), cur = SL.slide && SL.slide() ? SL.slide().layout : "", html = "", g = 0;
+        SL.LAYOUTS.forEach(function (l) {
+            if (l[2] && l[2] !== g) { g = l[2]; html += "<div class='sl-lgrp'>" + SL.LAYOUT_GROUPS[g] + "</div>"; }
+            html += "<button type='button' class='" + (cmd === "layout" && l[0] === cur ? "on" : "") + "' data-cmd='" + cmd + "' data-arg='" + l[0] + "' title='" + l[1] + "'>" + layoutMini(l[0]) + "<small>" + l[1] + "</small></button>";
+        });
+        box.innerHTML = html;
+        try {
+            var t = SL.theme(), a = SL.acc();
+            box.style.setProperty("--lm-bg", t.bg || "#fff"); box.style.setProperty("--lm-title", t.title || "#333");
+            box.style.setProperty("--lm-text", t.text || "#555"); box.style.setProperty("--lm-acc", a[0] || "#C24A1C");
+        } catch (x) { }
+    }
+    document.querySelectorAll("[data-layouts]").forEach(drawLayouts);
+    (function () {
+        var prev = VK.onMenuOpen;
+        VK.onMenuOpen = function (w, p) { if (p) p.querySelectorAll("[data-layouts]").forEach(drawLayouts); if (prev) return prev.apply(this, arguments); };
+    })();
     // shapes: a small row on Home (with ▾ for all of them) and the full gallery in groups, like PowerPoint's
     var RECENT_KEY = "vk-sl-recent-shapes";
     function recentShapes() { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") || []).filter(function (k) { return SL.SHAPES[k]; }); } catch (x) { return []; } }
@@ -191,7 +214,7 @@
         var fresh = SL.layoutBoxes(v), old = {};
         s.boxes.forEach(function (b) { if (b.role) old[b.role] = b; });
         // words already typed move into the new layout's matching places
-        fresh.forEach(function (b) { var o = old[b.role] || (b.role === "body" && (old.subtitle || old.body2)) || (b.role === "subtitle" && old.body); if (o) { b.html = o.html; if (o.src) b.src = o.src; o.used = true; } b.id = SL.uid(); b.rot = 0; b.opacity = 1; });
+        fresh.forEach(function (b) { var o = old[b.role] || (b.role === "body" && (old.subtitle || old.body2)) || (b.role === "subtitle" && old.body) || (b.role === "title" && !old.title && old.subtitle); if (o) { b.html = o.html; if (o.src) b.src = o.src; o.used = true; } b.id = SL.uid(); b.rot = 0; b.opacity = 1; });
         var keep = s.boxes.filter(function (b) { return !b.role || (!b.used && (b.html || b.src)); });
         keep.forEach(function (b) { if (b.role && !b.used) b.role = null; delete b.used; });
         s.layout = v; s.boxes = fresh.concat(keep);

@@ -54,6 +54,17 @@ public sealed class MockDocumentService : IDocumentService
             mine.Sum(d => SizeOf.GetValueOrDefault(d.DocumentId)));
     }
 
+    /// <summary>Every file of a client with its size and path (compliance).</summary>
+    internal static List<(DocumentDto Doc, long Size, string Path)> AllOf(Guid tenantId) =>
+        Store.Values.Where(d => InTenant(d.DocumentId, tenantId))
+            .Select(d => (d, SizeOf.GetValueOrDefault(d.DocumentId), $"{tenantId:N}/{d.App}/{d.DocumentId:N}.json")).ToList();
+
+    /// <summary>Removes a file from the list whoever made it (admin or retention delete).</summary>
+    internal static bool Remove(Guid tenantId, Guid documentId) => InTenant(documentId, tenantId) && Store.TryRemove(documentId, out _);
+
+    /// <summary>Makes sure a sample file has its content on disk (eDiscovery reads files straight from the store).</summary>
+    public async Task EnsureOnDiskAsync(Guid tenantId, Guid documentId) => await GetAsync(tenantId, Guid.Empty, documentId);
+
     private static bool InTenant(Guid documentId, Guid tenantId) => TenantOf.TryGetValue(documentId, out var t) && t == tenantId;
 
     public Task<List<DocumentSummaryDto>> RecentAsync(Guid tenantId, Guid userId, SuiteApp? app, int take = 20) =>

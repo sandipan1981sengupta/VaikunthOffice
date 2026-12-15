@@ -338,6 +338,7 @@ public sealed class EditorController : EditorControllerBase
     [HttpGet]
     public override async Task<IActionResult> Download(Guid id, CancellationToken ct)
     {
+        if (await DownloadBlockAsync(id) is string blocked) return StatusCode(403, blocked);
         var doc = await Documents.GetAsync(User.TenantId(), User.UserId(), id);
         if (doc is not null && BigBook.StubOf(doc.Content) is not null) return await BigDownload(id, doc.Content, doc.Title, ct);
         return await base.Download(id, ct);
@@ -347,7 +348,10 @@ public sealed class EditorController : EditorControllerBase
     public override async Task<IActionResult> Export([FromBody] ExportRequest request, CancellationToken ct)
     {
         if (request is not null && BigBook.StubOf(request.Content) is { Doc: Guid id })
+        {
+            if (await DownloadBlockAsync(id) is string blocked) return StatusCode(403, blocked);
             return await BigDownload(id, request.Content, request.Title, ct);
+        }
         return await base.Export(request!, ct);
     }
 }

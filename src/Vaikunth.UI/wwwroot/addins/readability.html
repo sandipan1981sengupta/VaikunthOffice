@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><title>Readability check</title></head><body>
+<div class="btns" style="margin-top:0"><button class="go" id="sel">Check what I picked</button><button id="all">Check the whole file</button></div>
+<div id="res" class="muted" style="margin-top:12px">Pick some text, or check the whole file.</div>
+<script>
+function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,"").replace(/^y/,"");var m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1;}
+function check(t){t=String(t||"").trim();if(!t){VKA.$("res").textContent="There's no text to check.";return;}
+var sents=t.split(/(?<=[.!?])\s+|\n+/).filter(function(s){return /\w/.test(s);}),words=t.match(/[A-Za-zÀ-ɏ'’-]+/g)||[],sy=0,long=0,pass=0;
+words.forEach(function(w){var k=syl(w);sy+=k;if(k>=3)long++;});
+var W=Math.max(1,words.length),S=Math.max(1,sents.length),ease=206.835-1.015*(W/S)-84.6*(sy/W),grade=.39*(W/S)+11.8*(sy/W)-15.59;
+var longS=sents.filter(function(s){return (s.match(/\S+/g)||[]).length>25;});
+sents.forEach(function(s){if(/\b(is|are|was|were|be|been|being)\s+\w+(ed|en)\b/i.test(s))pass++;});
+var e=Math.max(0,Math.min(100,ease)),lvl=e>=70?"Easy to read":e>=50?"Fairly easy":e>=30?"Hard":"Very hard";
+VKA.$("res").className="";VKA.$("res").innerHTML="<div class='out'><div class='muted'>Reading ease</div><div class='big'>"+Math.round(e)+" <span style='font-size:14px'>· "+lvl+"</span></div><div class='bar'><i style='width:"+e+"%'></i></div></div>"+
+"<div class='out kv'><span>Words</span><b>"+W.toLocaleString("en-IN")+"</b><span>Sentences</span><b>"+S+"</b><span>Words per sentence</span><b>"+(W/S).toFixed(1)+"</b><span>School grade</span><b>"+Math.max(1,grade).toFixed(1)+"</b><span>Long words (3+ syllables)</span><b>"+Math.round(long*100/W)+"%</b><span>Sentences in passive voice</span><b>"+pass+"</b><span>Reading time</span><b>"+Math.max(1,Math.round(W/230))+" min</b><span>Speaking time</span><b>"+Math.max(1,Math.round(W/140))+" min</b></div>"+
+(longS.length?"<h2>Long sentences</h2>"+longS.slice(0,5).map(function(s){return "<div class='out' style='font-size:12px'>"+s.replace(/[<&]/g,"")+"</div>";}).join(""):"")+
+"<p class='muted'>Aim for 60 or more for everyday readers: short sentences and plain words.</p>";}
+VKA.$("sel").onclick=function(){VKA.selection().then(check);};VKA.$("all").onclick=function(){VKA.text().then(check);};
+</script></body></html>

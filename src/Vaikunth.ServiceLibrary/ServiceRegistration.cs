@@ -32,6 +32,10 @@ public static class ServiceRegistration
         services.AddScoped<BillingDesk>();
         services.AddHostedService<BillingSweepService>();
 
+        // compliance: labels, retention, legal holds, eDiscovery, add-ins (ComplianceDesk), retention checked every hour
+        services.AddScoped<ComplianceDesk>();
+        services.AddHostedService<RetentionSweepService>();
+
         if (UsesMockData(config))
         {
             services.AddSingleton<IBillingService, MockBillingService>();
@@ -42,6 +46,7 @@ public static class ServiceRegistration
             services.AddSingleton<IUserPhotoService, MockUserPhotoService>();
             services.AddSingleton<ICalendarService, MockCalendarService>();
             services.AddSingleton<IMailService, MockMailService>();
+            services.AddSingleton<IComplianceService, MockComplianceService>();
             return services;
         }
 
@@ -54,6 +59,7 @@ public static class ServiceRegistration
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<IMailService, MailService>();
+        services.AddScoped<IComplianceService, ComplianceService>();
         return services;
     }
 }

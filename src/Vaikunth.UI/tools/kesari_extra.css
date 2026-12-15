@@ -1,0 +1,35 @@
+/* the brand gradient: saffron into green, the navy of the chakra kept for text and the logo tile */
+html[data-skin="kesari"]:not([data-theme="dark"]) { --vk-grad: linear-gradient(115deg, #FF8A1F 0%, #F97316 44%, #16A34A 60%, #138808 100%); --kesari-saffron: #EA580C; --kesari-green: #15803D; --kesari-navy: #1E2060; }
+/* sign-in at first light: saffron sky top-left, white in the middle, green bottom-right, a faint navy glow (the chakra) */
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora-on { background: #FFFBF6; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora .au-sky { background: radial-gradient(1100px 640px at 8% -14%, #FFD2A6 0, transparent 60%), radial-gradient(900px 640px at 108% 112%, #C9EFD2 0, transparent 58%), radial-gradient(700px 500px at 55% 52%, rgba(30, 32, 96, .05) 0, transparent 60%), linear-gradient(180deg, #FFF6EC, #FFFFFF 50%, #F1FAF2); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora .r1 { background: linear-gradient(90deg, transparent, #FF9933 25%, #FFFFFF 50%, #138808 75%, transparent); opacity: .32; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora .r2 { background: linear-gradient(90deg, transparent 10%, #FDBA74 35%, #FFF7ED 55%, #86EFAC 80%, transparent); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora .r3 { background: linear-gradient(90deg, transparent, #F97316 30%, #FFFFFF 50%, #16A34A 70%, transparent); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-signin, html[data-skin="kesari"]:not([data-theme="dark"]) .vk-aurora-on .vk-signin { background-image: linear-gradient(105deg, #FF8A1F 0%, #EA580C 42%, #15803D 78%, #138808 100%) !important; box-shadow: 0 18px 40px -16px rgba(234, 88, 12, .7) !important; background-size: 100% 100% !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-hero-line .vk-grad-text { background-image: linear-gradient(100deg, #EA580C, #F97316 40%, #15803D 70%, #EA580C); }
+/* the workspace and launcher backdrop: saffron, white and green blobs */
+html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-ws-body, html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-shell-body { background: linear-gradient(150deg, #FFF4E8 0%, #FFFDF9 50%, #EEF8EE 100%); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-backdrop .b1 { background: #FF9933; opacity: .28; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-backdrop .b2 { background: #138808; opacity: .2; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-backdrop .b3 { background: #1E3A8A; opacity: .08; }
+/* the theme switch in the person's menu: a little flag-coloured mark on Kesari */
+html .vk-seg [data-theme-id="kesari"]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: linear-gradient(180deg, #FF9933 0 33%, #FFFFFF 33% 66%, #138808 66%); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+/* v54 (user: window buttons and the calendar should follow Kesari): on the workspace pages (People, Compliance, home, calendar,
+   mail) windows, their buttons and side panel take saffron; the date picker's colours come from --ctrl-accent above */
+html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-ws-body, html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-shell-body { --app: #E26512; --vk-navy: #C2410C; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-btn-grad { background-image: linear-gradient(110deg, #C2410C 0%, #EA580C 45%, #15803D 100%) !important; box-shadow: 0 12px 26px -12px rgba(194, 65, 12, .65) !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-ws-body .vk-dialog .vk-dialog-foot .vk-btn-primary,
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-shell-body .vk-dialog .vk-dialog-foot .vk-btn-primary { background: linear-gradient(135deg, #EA580C, #C2410C 60%, #15803D) !important; box-shadow: 0 10px 22px -10px rgba(194, 65, 12, .7), inset 0 1px 0 rgba(255, 255, 255, .22) !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-ws-body .vk-dlg-side, html[data-skin="kesari"]:not([data-theme="dark"]) .vk-shell-body .vk-dlg-side { background: linear-gradient(165deg, #F59E0B 0%, #EA580C 38%, #C2410C 70%, #14532D 125%); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar { --ctrl-accent: #C85A10; --ctrl-accent-light: #F59E0B; --ctrl-accent-shadow: rgba(200, 90, 16, .32); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.selected, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.startRange, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.endRange { background: linear-gradient(135deg, #EA580C, #F59E0B) !important; color: #fff !important; box-shadow: 0 7px 16px rgba(234, 88, 12, .35) !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.today:not(.selected) { border-color: #15803D !important; color: #15803D !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day:hover:not(.selected) { background: rgba(234, 88, 12, .1) !important; color: #C2410C !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-months .flatpickr-month, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-current-month select:focus { color: #9A3412; }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vkc-tabs button.on { background: linear-gradient(110deg, #C2410C, #EA580C 55%, #15803D); box-shadow: 0 8px 18px -10px rgba(194, 65, 12, .7); }
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-rail-item.on { background: linear-gradient(150deg, #F59E0B, #EA580C 55%, #15803D 140%); }
+html[data-skin="kesari"]:not([data-theme="dark"]) { --ctrl-accent-dark: #9A3412; }
+/* workspace windows carry their page colour inline (style="--app:#1E2060"); in Kesari every window takes saffron,
+   so its focus rings, Save buttons and date boxes match */
+html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-ws-body .vk-dialog, html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-shell-body .vk-dialog { --app: #E26512 !important; --app-tint: #FDEDE2 !important; }

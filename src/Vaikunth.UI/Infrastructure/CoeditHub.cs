@@ -6,7 +6,7 @@ using Vaikunth.ServiceLibrary;
 namespace Vaikunth.UI.Infrastructure;
 
 /// <summary>Live co-authoring: people who have the same file open see each other (who is where) and get each
-/// other's changes a slide at a time. Only people who can open the file may join its room. The server keeps
+/// other's changes as they type (Pages and Slides text merges letter by letter through vk-live.js). Only people who can open the file may join its room. The server keeps
 /// nothing: changes still reach the file through the editors' normal saves.</summary>
 [Authorize]
 public sealed class CoeditHub(IDocumentService documents) : Hub
@@ -14,6 +14,7 @@ public sealed class CoeditHub(IDocumentService documents) : Hub
     private sealed record Seat(Guid DocId, Guid UserId, string Name, string Initials, string Color, string Where);
 
     private static readonly ConcurrentDictionary<string, Seat> Seats = new();
+    private static readonly SemaphoreSlim JoinGate = new(1, 1);
     private static readonly string[] Colors = ["#E0245E", "#0EA5E9", "#22A35A", "#F59E0B", "#7C5CFF", "#14B8A6", "#C2410C", "#DB2777"];
 
     private static string Room(Guid docId) => "doc:" + docId.ToString("N");
@@ -27,10 +28,18 @@ public sealed class CoeditHub(IDocumentService documents) : Hub
         if (doc is null) throw new HubException("You can't open this file.");
         var color = Colors[Math.Abs(user.UserId().GetHashCode()) % Colors.Length];
         var seat = new Seat(docId, user.UserId(), user.DisplayName(), user.Initials(), color, "");
-        Seats[Context.ConnectionId] = seat;
+        object[] already;
+        // one join at a time, so two people opening together never both think they are first (the first seeds the live copy)
+        await JoinGate.WaitAsync();
+        try
+        {
+            already = Seats.Where(s => s.Key != Context.ConnectionId && s.Value.DocId == docId).Select(s => View(s.Key, s.Value)).ToArray();
+            Seats[Context.ConnectionId] = seat;
+        }
+        finally { JoinGate.Release(); }
         await Groups.AddToGroupAsync(Context.ConnectionId, Room(docId));
         await Clients.OthersInGroup(Room(docId)).SendAsync("joined", View(Context.ConnectionId, seat));
-        return Seats.Where(s => s.Key != Context.ConnectionId && s.Value.DocId == docId).Select(s => View(s.Key, s.Value)).ToArray();
+        return already;
     }
 
     /// <summary>Where the person is: the slide they look at (and the object they have picked).</summary>

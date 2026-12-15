@@ -137,60 +137,116 @@
     on("macroDel", function (i) { (doc.macros || []).splice(+i, 1); PG.changed(); VK.handlers.macros(); });
     on("newWindow", function () { window.open(location.href, "_blank"); });
 
-    // ------------------------------------------------------------ co-authoring: top-level paragraphs travel as small changes
-    var conn = null, people = {}, applying = false, last = {};
+    // ------------------------------------------------------------ co-authoring: letter by letter. Each top-level paragraph is a
+    // shared text (vk-live.js over Yjs), so two people typing in the same paragraph both keep their letters.
+    var conn = null, people = {}, applying = false, last = {}, live = null, sendTimer = null, seen = {};
     function ids() { [].forEach.call(page.children, function (el) { if (!el.getAttribute("data-b") || seen[el.getAttribute("data-b")] > 1) el.setAttribute("data-b", PG.uid("b")); }); }
-    var seen = {};
     function snap() { seen = {}; [].forEach.call(page.children, function (el) { var k = el.getAttribute("data-b"); if (k) seen[k] = (seen[k] || 0) + 1; }); ids(); var m = {}, order = []; [].forEach.call(page.children, function (el) { var k = el.getAttribute("data-b"); order.push(k); m[k] = el.outerHTML; }); return { m: m, order: order }; }
-    var sendTimer = null;
-    function queue() { if (!conn || applying || key) return; clearTimeout(sendTimer); sendTimer = setTimeout(send, 350); }
-    function send() {
-        var s = snap(), blocks = {}, n = 0;
-        s.order.forEach(function (k) { if (last.m && last.m[k] !== s.m[k]) { blocks[k] = s.m[k]; n++; } });
-        var orderChanged = !last.order || last.order.join() !== s.order.join();
-        last = s; if (!n && !orderChanged) return;
-        conn.invoke("Op", JSON.stringify({ t: "blocks", order: s.order, blocks: blocks })).catch(function () { });
-    }
     function caretBlock() { var r = PG.range(), n = r && r.startContainer, el = n && (n.nodeType === 1 ? n : n.parentNode); while (el && el.parentNode !== page) el = el.parentNode; return el; }
-    function receive(id, raw) {
-        var op; try { op = JSON.parse(raw); } catch (e) { return; }
-        if (op.t !== "blocks") return;
-        applying = true; var mine = caretBlock(), myKey = mine && mine.getAttribute("data-b"), byKey = {};
+    function blocksOf(d) { return d.getMap("blocks"); }
+    function orderOf(d) { return d.getArray("order"); }
+    function htmlOf(d, k) { var t = blocksOf(d).get(k); return t && t.toString ? t.toString() : null; }
+    function after() { if (PG.counts) PG.counts(); VK.changed(function () { return PG.content(); }); paintCarets(); }
+    function seed(d) {
+        var s = snap(), bl = blocksOf(d);
+        s.order.forEach(function (k) { var t = new Y.Text(); t.insert(0, s.m[k]); bl.set(k, t); });
+        orderOf(d).insert(0, s.order); last = s;
+    }
+    function adopt(d) {
+        applying = true;
+        page.innerHTML = orderOf(d).toArray().map(function (k) { return PG.clean(htmlOf(d, k) || ""); }).join("");
+        last = snap(); applying = false; after();
+        VK.toast("You are editing live with the others. Their typing shows as it happens.", "info");
+    }
+    function queue() { if (!conn || applying || key || !live || !live.ready) return; clearTimeout(sendTimer); sendTimer = setTimeout(flush, 110); }
+    function flush() {
+        clearTimeout(sendTimer); if (!live || !live.ready || applying) return;
+        var s = snap(), d = live.doc;
+        var changed = s.order.filter(function (k) { return !last.m || last.m[k] !== s.m[k]; });
+        var orderChanged = !last.order || last.order.join() !== s.order.join();
+        last = s; if (!changed.length && !orderChanged) return;
+        live.change(function () {
+            var bl = blocksOf(d), or = orderOf(d);
+            if (orderChanged) {
+                var cur = or.toArray(), want = s.order, p = 0, e = 0;
+                while (p < cur.length && p < want.length && cur[p] === want[p]) p++;
+                while (e < cur.length - p && e < want.length - p && cur[cur.length - 1 - e] === want[want.length - 1 - e]) e++;
+                if (cur.length - p - e > 0) or.delete(p, cur.length - p - e);
+                var mid = want.slice(p, want.length - e); if (mid.length) or.insert(p, mid);
+                cur.forEach(function (k) { if (want.indexOf(k) < 0) bl.delete(k); });
+            }
+            changed.forEach(function (k) { var t = bl.get(k); if (!t || !t.insert) { t = new Y.Text(); t.insert(0, s.m[k]); bl.set(k, t); } else VKLive.setText(t, s.m[k]); });
+        });
+    }
+    function remote(d) {
+        applying = true;
+        var mine = caretBlock(), myKey = mine && mine.getAttribute("data-b"), byKey = {}, prev = null, order = orderOf(d).toArray();
         [].forEach.call(page.children, function (el) { byKey[el.getAttribute("data-b")] = el; });
-        var prev = null;
-        op.order.forEach(function (k) {
+        order.forEach(function (k) {
+            var html = htmlOf(d, k); if (html == null) return;
             var el = byKey[k];
-            if (op.blocks[k] != null && k !== myKey) { var t = document.createElement("div"); t.innerHTML = PG.clean(op.blocks[k]); var nw = t.firstElementChild; if (nw) { if (el) el.replaceWith(nw); el = nw; flash(nw, id); } }
-            if (!el) return;
+            if (!el || el.outerHTML !== html) {
+                var t = document.createElement("div"); t.innerHTML = PG.clean(html); var nw = t.firstElementChild; if (!nw) return;
+                if (el && k === myKey && el.tagName === nw.tagName) {
+                    // the paragraph I am typing in: keep the element and my caret, take their letters
+                    [].slice.call(el.attributes).forEach(function (a) { if (!nw.hasAttribute(a.name)) el.removeAttribute(a.name); });
+                    [].slice.call(nw.attributes).forEach(function (a) { if (el.getAttribute(a.name) !== a.value) el.setAttribute(a.name, a.value); });
+                    VKLive.morph(el, nw.innerHTML, true);
+                } else { if (el) el.replaceWith(nw); el = nw; }
+            }
             if (prev ? prev.nextElementSibling !== el : page.firstElementChild !== el) { if (prev) prev.insertAdjacentElement("afterend", el); else page.insertAdjacentElement("afterbegin", el); }
             prev = el;
         });
-        Object.keys(byKey).forEach(function (k) { if (op.order.indexOf(k) < 0 && k !== myKey && byKey[k] && byKey[k].parentNode === page) byKey[k].remove(); });
-        last = snap(); applying = false; if (PG.counts) PG.counts(); VK.changed(function () { return PG.content(); });
+        Object.keys(byKey).forEach(function (k) { if (order.indexOf(k) < 0 && byKey[k] && byKey[k].parentNode === page) byKey[k].remove(); });
+        last = snap(); applying = false; after();
     }
-    function flash(el, id) { var p = people[id]; el.classList.add("pg-peer"); el.style.setProperty("--peer", (p && p.tone) || "#B0306E"); el.setAttribute("data-peer", (p && p.name) || "Someone"); setTimeout(function () { el.classList.remove("pg-peer"); el.removeAttribute("data-peer"); }, 2200); }
+    function receive(id, raw) {
+        var op; try { op = JSON.parse(raw); } catch (e) { return; }
+        if (live) live.receive(id, op);
+    }
+    // where the others are: a coloured caret with their name
+    function paintCarets() {
+        if (!window.VKLive) return;
+        VKLive.carets(Object.keys(people).map(function (id) {
+            var p = people[id], w = String(p.where || "").split("|"); if (w.length < 2) return {};
+            var el = page.querySelector('[data-b="' + w[0].replace(/[^\w-]/g, "") + '"]');
+            return { color: p.color || "#B0306E", name: p.name, rect: el && el.parentNode === page ? VKLive.rectAt(el, +w[1] || 0) : null };
+        }));
+    }
     function paintPeople() {
         var box = document.getElementById("pgPeople"); if (!box) { box = document.createElement("div"); box.id = "pgPeople"; box.className = "pg-people"; var at = document.querySelector(".vk-appbar .vk-appbar-about, .vk-appbar-about"); if (at) at.insertAdjacentElement("beforebegin", box); else { var ab = document.querySelector(".vk-appbar"); if (ab) ab.appendChild(box); else return; } }
         var list = Object.keys(people).map(function (k) { return people[k]; });
-        box.innerHTML = list.map(function (p) { return "<span class='pg-person' title='" + esc(p.name + (p.where ? " · " + p.where : "")) + "' style='background:" + (p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
+        box.innerHTML = list.map(function (p) { var w = String(p.where || "").split("|"); return "<span class='pg-person' title='" + esc(p.name + (w[2] ? " · at “" + w[2] + "”" : "") + " · editing live") + "' style='background:" + (p.color || p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
         box.hidden = !list.length;
+        paintCarets();
     }
     function start() {
-        if (locked || key || !VK.docId || !VK.loadScript) { setTimeout(start, 5000); return; }
-        VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () {
+        if (locked || key || !VK.docId || !VK.loadScript || !window.VKLive) { setTimeout(start, 5000); return; }
+        VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () { return VKLive.load(); }).then(function () {
+            live = VKLive.create({ seed: seed, adopt: adopt, flush: flush, remote: remote, watch: function (d) { return [blocksOf(d), orderOf(d)]; } });
             var c = new signalR.HubConnectionBuilder().withUrl("/hubs/coedit").withAutomaticReconnect([0, 2000, 5000, 10000, 30000]).configureLogging(signalR.LogLevel.None).build();
-            c.on("joined", function (p) { people[p.id] = p; paintPeople(); VK.toast(p.name + " opened this document. You can write together.", "info"); });
+            c.on("joined", function (p) { people[p.id] = p; paintPeople(); VK.toast(p.name + " opened this document. You can write together, letter by letter.", "info"); });
             c.on("left", function (id) { var p = people[id]; delete people[id]; paintPeople(); if (p) VK.toast(p.name + " closed the document."); });
             c.on("where", function (id, w) { if (people[id]) { people[id].where = w; paintPeople(); } });
             c.on("op", receive);
             c.onreconnected(function () { join(c); });
-            return c.start().then(function () { conn = c; last = snap(); return join(c); });
+            return c.start().then(function () { conn = c; return join(c); });
         }).catch(function () { conn = null; });
     }
-    function join(c) { return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); paintPeople(); }).catch(function () { }); }
+    function join(c) { return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); paintPeople(); live.connect(c, (list || []).length); }).catch(function () { }); }
     page.addEventListener("input", queue);
     var ac0 = PG.afterChange; PG.afterChange = function () { if (ac0) ac0(); queue(); };
-    var whereT = null; document.addEventListener("selectionchange", function () { if (!conn) return; clearTimeout(whereT); whereT = setTimeout(function () { var b = caretBlock(); var w = b ? (b.innerText || "").trim().slice(0, 30) : ""; if (w) conn.invoke("Where", w).catch(function () { }); }, 800); });
+    var whereT = null, lastW = "";
+    document.addEventListener("selectionchange", function () {
+        if (!conn) return; clearTimeout(whereT);
+        whereT = setTimeout(function () {
+            var b = caretBlock(); if (!b) return;
+            var w = b.getAttribute("data-b") + "|" + Math.max(0, VKLive.caretOffset(b)) + "|" + (b.innerText || "").trim().slice(0, 30).replace(/\|/g, " ");
+            if (w !== lastW) { lastW = w; conn.invoke("Where", w).catch(function () { }); }
+        }, 150);
+    });
+    var careT = 0; function careSoon() { if (!Object.keys(people).length) return; cancelAnimationFrame(careT); careT = requestAnimationFrame(paintCarets); }
+    window.addEventListener("scroll", careSoon, true); window.addEventListener("resize", careSoon);
     setTimeout(start, 1500);
 
     // ------------------------------------------------------------ start: locked files ask for the password first

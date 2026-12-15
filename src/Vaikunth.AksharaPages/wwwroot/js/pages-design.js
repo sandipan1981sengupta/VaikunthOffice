@@ -197,7 +197,7 @@
     function sceneOk(id) { var V = window.VKArt; return V && V.scenes.some(function (s) { return s.id === id; }) ? id : (V ? V.scenes[0].id : id); }
     function coverHtml(c, src, title) {
         var t = title || PG.val("docTitle") || "Document title", me = VK.me || "Author", d = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-        var img = "<img class='pg-cover-art' alt='' src='" + src + "'/>", text = "<h1 class='pg-cover-title'>" + esc(t) + "</h1><p class='pg-cover-sub'>A short line about what this document is for</p><div class='pg-cover-line'></div><p class='pg-cover-meta'>" + esc(me) + " · " + esc(d) + "</p>";
+        var img = "<img class='pg-cover-art' alt='' data-art='" + sceneOk(c[2]) + "|" + c[3] + "' src='" + src + "'/>", text = "<h1 class='pg-cover-title'>" + esc(t) + "</h1><p class='pg-cover-sub'>A short line about what this document is for</p><div class='pg-cover-line'></div><p class='pg-cover-meta'>" + esc(me) + " · " + esc(d) + "</p>";
         var lay = c[4];
         return "<div class='pg-cover pg-cover-" + lay + "' data-cover='" + c[0] + "'>" + (lay === "band" ? text + img : img + text) + "</div><hr class='pg-pagebreak'>";
     }

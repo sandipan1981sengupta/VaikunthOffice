@@ -10,12 +10,14 @@
         (function () {
             var t = null;
             try { t = localStorage.getItem("vk-theme"); } catch (e) { }
+            if (t === "kesari") t = "light";
             if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
             document.documentElement.setAttribute("data-theme", t);
             var bar = document.querySelector('meta[name="theme-color"]');
             if (bar) bar.setAttribute("content", t === "dark" ? "#070A1F" : "#EEF0FB");
         })();
     </script>
+    <vk-bundle name="kesari.css" />
 </head>
 <body class="vk-auth-body vk-aurora-on" data-app="@Current.Info.Key">
     <div class="vk-aurora" aria-hidden="true"><i class="au-sky"></i><i class="au-stars"></i><i class="au-stars au-stars2"></i><i class="au-rib r1"></i><i class="au-rib r2"></i><i class="au-rib r3"></i><i class="au-glow"></i></div>

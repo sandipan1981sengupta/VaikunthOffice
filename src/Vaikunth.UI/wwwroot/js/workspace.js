@@ -7,18 +7,20 @@
 
     // ---------- theme: Light / Dark (remembered in this browser) ----------
     function markTheme() {
-        var t = root.getAttribute("data-theme") || "light";
+        var t = root.getAttribute("data-skin") === "kesari" && root.getAttribute("data-theme") !== "dark" ? "kesari" : root.getAttribute("data-theme") || "light";
         document.querySelectorAll("[data-theme-id]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-id") === t)); });
         var bar = document.querySelector('meta[name="theme-color"]');
-        if (bar) bar.setAttribute("content", t === "dark" ? "#0E1024" : "#E9EBF8");
+        if (bar) bar.setAttribute("content", t === "dark" ? "#0E1024" : t === "kesari" ? "#FFF4E8" : "#E9EBF8");
     }
     function setTheme(t) {
-        root.setAttribute("data-theme", t);
+        root.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+        if (t === "kesari") root.setAttribute("data-skin", "kesari"); else root.removeAttribute("data-skin");
         try { localStorage.setItem("vk-theme", t); } catch (e) { }
         markTheme();
     }
-    VK.on("theme", function (t) { setTheme(t === "dark" ? "dark" : "light"); });
-    VK.on("themeToggle", function () { setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+    VK.on("theme", function (t) { setTheme(t === "dark" || t === "kesari" ? t : "light"); });
+    // the round button: Light -> Kesari -> Dark -> Light
+    VK.on("themeToggle", function () { var now = root.getAttribute("data-theme") === "dark" ? "dark" : root.getAttribute("data-skin") === "kesari" ? "kesari" : "light"; setTheme(now === "light" ? "kesari" : now === "kesari" ? "dark" : "light"); });
     markTheme();
 
     // ---------- maximize: the whole window, without the browser around it ----------

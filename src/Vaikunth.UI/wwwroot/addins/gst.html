@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="addin.css"><script src="addin.js"></script><title>GST calculator</title></head><body>
+<label for="amt">Amount (₹)</label><input id="amt" inputmode="decimal" placeholder="10000">
+<label>GST rate</label><div class="chips" id="rates"></div>
+<label for="mode">The amount is</label><select id="mode"><option value="add">Before GST (add GST)</option><option value="rem">Including GST (take it out)</option></select>
+<label for="sup">Supply</label><select id="sup"><option value="intra">Within the state: CGST + SGST</option><option value="inter">Between states: IGST</option></select>
+<div class="out kv" id="out"></div>
+<div class="btns"><button class="go" id="ins">Insert breakdown</button><button id="insT">Insert total only</button></div>
+<script>
+var RATES=[0.25,3,5,12,18,28],rate=18;
+VKA.$("rates").innerHTML=RATES.map(function(r){return "<button type='button' data-r='"+r+"'"+(r===rate?" class='on'":"")+">"+r+"%</button>";}).join("");
+VKA.$("rates").onclick=function(e){var b=e.target.closest("[data-r]");if(!b)return;rate=+b.getAttribute("data-r");[].forEach.call(this.children,function(x){x.classList.toggle("on",x===b);});calc();};
+function f(n){return "₹"+n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+var last=null;function calc(){var a=parseFloat(VKA.$("amt").value.replace(/[₹,\s]/g,""));if(isNaN(a)){VKA.$("out").innerHTML="<span class='muted'>Type an amount.</span>";last=null;return;}
+var base,tax;if(VKA.$("mode").value==="add"){base=a;tax=a*rate/100;}else{base=a*100/(100+rate);tax=a-base;}base=Math.round(base*100)/100;tax=Math.round(tax*100)/100;
+var rows=[["Taxable value",base]];if(VKA.$("sup").value==="intra"){rows.push(["CGST @ "+rate/2+"%",tax/2],["SGST @ "+rate/2+"%",tax/2]);}else rows.push(["IGST @ "+rate+"%",tax]);rows.push(["Total",base+tax]);
+last=rows;VKA.$("out").innerHTML=rows.map(function(r,i){return "<span"+(i===rows.length-1?" style='font-weight:800'":"")+">"+r[0]+"</span><b>"+f(r[1])+"</b>";}).join("");}
+["amt","mode","sup"].forEach(function(id){VKA.$(id).addEventListener("input",calc);VKA.$(id).addEventListener("change",calc);});calc();
+VKA.$("ins").onclick=function(){if(!last)return;VKA.insert(last.map(function(r){return r[0]+"\t"+r[1].toFixed(2);}).join("\n"));};
+VKA.$("insT").onclick=function(){if(last)VKA.insert(last[last.length-1][1].toFixed(2));};
+</script></body></html>

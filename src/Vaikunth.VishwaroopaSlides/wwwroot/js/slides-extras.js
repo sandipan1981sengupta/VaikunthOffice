@@ -25,6 +25,7 @@
         VK.closeRibbonMenus();
         if (lang && lang !== "toggle") { dictLang = lang; localStorage.setItem("vk-dictate-lang", lang); if (!rec) return VK.handlers.dictate(); stopDictate(); return VK.handlers.dictate(); }
         if (rec) { stopDictate(); return; }
+        Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!Rec) { VK.toast("Dictate needs Chrome or Edge (the browser turns speech into text).", "error"); return; }
         target();
         rec = new Rec(); rec.lang = dictLang; rec.continuous = true; rec.interimResults = true;

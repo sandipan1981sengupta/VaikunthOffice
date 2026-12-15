@@ -304,13 +304,13 @@
     function build(l) {
         var L = l.L, k = l.kind, body = k.make(L), title = k.name;
         return art(l, l.lay).then(function (src) {
-            var img = "<img class='pg-tpl-art pg-tpl-" + l.lay + "' alt='' src='" + src + "' style='";
+            var img = "<img class='pg-tpl-art pg-tpl-" + l.lay + "' alt='' data-art='" + L.scene + "|" + L.pal + "' src='" + src + "' style='";
             var html;
             if (l.lay === "banner") html = img + "display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;margin:0 0 14px'>" + body;
             else if (l.lay === "band") html = img + "display:block;width:100%;height:46px;object-fit:cover;border-radius:8px;margin:0 0 14px'>" + body;
             else if (l.lay === "corner") html = img + "float:right;width:150px;height:150px;object-fit:cover;border-radius:50%;margin:0 0 10px 16px;box-shadow:0 8px 20px -8px rgba(0,0,0,.35)'>" + body;
             else if (l.lay === "side") html = img + "float:left;width:90px;height:260px;object-fit:cover;border-radius:10px;margin:0 16px 10px 0'>" + body;
-            else html = "<div class='pg-cover pg-cover-full' contenteditable='false' style='position:relative;min-height:880px;border-radius:14px;overflow:hidden'><img class='pg-cover-art' alt='' src='" + src + "' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover'>" +
+            else html = "<div class='pg-cover pg-cover-full' contenteditable='false' style='position:relative;min-height:880px;border-radius:14px;overflow:hidden'><img class='pg-cover-art' alt='' data-art='" + L.scene + "|" + L.pal + "' src='" + src + "' style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover'>" +
                 "<div style='position:absolute;left:8%;right:8%;bottom:12%;background:rgba(255,255,255,.88);border-radius:14px;padding:26px 28px'><h1 class='pg-cover-title' contenteditable='true' style='margin:0;color:" + L.dark + ";font-size:30pt'>" + esc(title) + "</h1><div class='pg-cover-line' style='height:4px;width:80px;background:" + L.main + ";border-radius:2px;margin:10px 0'></div><p class='pg-cover-sub' contenteditable='true' style='margin:0;color:" + L.dark + "'>Subtitle or company name</p><p class='pg-cover-meta' contenteditable='true' style='margin:6px 0 0;font-size:10pt;color:" + mix(L.dark, "#ffffff", .35) + "'>" + date() + "</p></div></div>" + BR + body;
             var extra = {
                 theme: { id: "tpl", name: L.palName, pal: [L.main, L.second, L.light, L.dark], font: l.font }, styleSet: l.set, paraSpace: null, pageArt: null,

@@ -185,8 +185,25 @@ window.VKInbox = (function () {
     // ---------- compose ----------
     function dlg() { return document.getElementById("composeDialog"); }
     function editor() { return document.getElementById("composeBody"); }
+    // full screen for long messages: a button beside ×, remembered for next time (on by default)
+    function fullOn() { try { return localStorage.getItem("vk-mail-full") !== "0"; } catch (e) { return true; } }
+    function setFull(on) {
+        var d = dlg(); d.classList.toggle("vk-mail-full", on);
+        if (on) { d.classList.remove("vk-moved"); d.style.left = d.style.top = ""; }
+        var b = document.getElementById("composeFullBtn");
+        if (b) { b.innerHTML = "<i class='fa fa-" + (on ? "compress" : "expand") + "'></i>"; b.title = on ? "Smaller window (F11 stays the browser's own)" : "Full screen"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+        try { localStorage.setItem("vk-mail-full", on ? "1" : "0"); } catch (e) { }
+    }
+    (function () {
+        var d = dlg(), x = d && d.querySelector(".vk-dialog-x"); if (!x) return;
+        var b = document.createElement("button"); b.type = "button"; b.id = "composeFullBtn"; b.className = "vk-dialog-x vk-mail-fullbtn";
+        b.addEventListener("click", function (e) { e.preventDefault(); setFull(!d.classList.contains("vk-mail-full")); editor().focus(); });
+        x.parentNode.insertBefore(b, x);
+        d.querySelector(".vk-dialog-head").addEventListener("dblclick", function (e) { if (!e.target.closest("button")) setFull(!d.classList.contains("vk-mail-full")); });
+    })();
     function compose(o) {
         o = o || {};
+        setFull(fullOn());
         document.getElementById("composeTitle").textContent = o.title || "New email";
         document.getElementById("composeDraftId").value = o.draftId || "";
         setModernInputValue("#composeTo", o.to || "");

@@ -1,0 +1,30 @@
+/* Vaikunth Desk built-in add-ins: shared look (light and dark). */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 13.5px/1.45 Inter, "Segoe UI", system-ui, sans-serif; color: #1E2240; background: transparent; padding: 14px; }
+body.dark { color: #E6E8F5; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: #64748B; margin: 14px 0 6px; }
+body.dark h2 { color: #9AA0C3; }
+label { display: block; font-size: 12px; font-weight: 700; color: #5F6383; margin: 10px 0 4px; }
+body.dark label { color: #A9AECB; }
+input, select, textarea { width: 100%; border: 1px solid #D5D8EA; background: #fff; color: inherit; border-radius: 10px; padding: 8px 10px; font: inherit; }
+body.dark input, body.dark select, body.dark textarea { background: #12142A; border-color: rgba(255,255,255,.14); }
+textarea { resize: vertical; min-height: 80px; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+button { border: 1px solid #D5D8EA; background: #fff; color: inherit; border-radius: 10px; padding: 8px 12px; font: 600 13px inherit; cursor: pointer; }
+button:hover { background: #F3F4FB; }
+button.go { border: 0; color: #fff; background: linear-gradient(110deg, #1E2060, #2B2F86 50%, #14A3A0); }
+body.dark button { background: #22253D; border-color: rgba(255,255,255,.12); }
+body.dark button.go { background: linear-gradient(110deg, #3B3FA0, #14A3A0); }
+.out { margin-top: 12px; padding: 12px; border-radius: 12px; background: #F4F5FB; border: 1px solid #E3E5F2; white-space: pre-wrap; word-break: break-word; }
+body.dark .out { background: #181A30; border-color: rgba(255,255,255,.08); }
+.big { font-size: 22px; font-weight: 800; }
+.muted { color: #6B7092; font-size: 12px; }
+body.dark .muted { color: #9AA0C3; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.kv b { text-align: right; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
+.chips button.on { background: #2B2F86; color: #fff; border-color: #2B2F86; }
+.bar { height: 8px; border-radius: 6px; background: #E3E5F2; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #DC2626, #F59E0B, #16A34A); }

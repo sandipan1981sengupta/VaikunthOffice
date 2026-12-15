@@ -20,6 +20,20 @@ laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stor
 | `src/Vaikunth.UI` | Razor class library: tag helpers, layouts, sign-in page, landing page, People, Clients, suite CSS/JS, app icons. |
 | `database/` | `Vaikunth_Update.sql`: the one script that creates or updates the whole database (all `Vaikunth_` objects). |
 
+## Compliance, linked data, live editing and speech (v54)
+
+* **Compliance (/compliance, client admins):** sensitivity labels (Public, General, Confidential, Restricted, or your own) with
+  marking, watermark and download / print / copy / share blocks; retention rules with legal hold; eDiscovery cases
+  (search, hold, zip export with SHA-256 manifest and audit trail); the add-in store; the audit log.
+  Run `database/Vaikunth_Update.sql` once to add the tables.
+* **Linked data:** Workbook › Data › From a link, Pages › Insert › From a link, Slides › Insert › Table from a link.
+  Google Sheets / Docs, OneDrive and SharePoint links shared as "Anyone with the link", or any public .csv / .xlsx / .docx
+  address. The server fetches the file (public internet addresses only, 25 MB, 30 seconds) and refreshes it by hand or on a timer.
+  Private files through your Google or Microsoft sign-in are not part of this version.
+* **Live editing:** Pages and Slides text merges letter by letter between people (Yjs, MIT, in `lib/yjs`); Workbook shows the
+  others' selected cells and what they are typing. Password-protected files are never shared live.
+* **Speech in every browser:** see `SPEECH-SETUP.md` (Whisper model on your server).
+
 ## Sign-in page
 The sign-in page shows all seven apps and their colours (the PDF crimson included): the colour circles drift slowly, the
 window has a turning colour edge, the Sign in button has a moving gradient and four small cards float around it. Motion stops

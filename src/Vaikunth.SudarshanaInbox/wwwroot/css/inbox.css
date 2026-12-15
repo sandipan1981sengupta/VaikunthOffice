@@ -147,3 +147,14 @@ html[data-theme=dark] .vk-mail-draft { color: #FF9C9C; }
 
 @media print { .vk-rail, .vk-ws-head, .vk-mail-side, .vk-mail-listpane, #MailHeader, .vk-mail-msgfoot, .vk-backdrop { display: none !important; } .vk-mail-body { display: block; } }
 @media (prefers-reduced-motion: reduce) { .vk-mail-compose::after, .vk-mail-tip img, .vk-mail-empty-art img, .vk-mail-empty-art .ring, .vk-mail-row.in, .vk-mail-msg.in { animation: none; } }
+
+/* ---- compose in full screen (button beside ×, double-click the title) ---- */
+.vk-dialog .vk-mail-fullbtn + .vk-dialog-x { margin-left: 6px; }
+.vk-dialog.vk-mail-compose-dlg.vk-mail-full { width: calc(100vw - 24px) !important; max-width: none; height: calc(100vh - 24px); height: calc(100dvh - 24px); max-height: none; margin: auto; inset: 0; transform: none; }
+.vk-dialog.vk-mail-compose-dlg.vk-mail-full > .vk-dialog-inner { height: 100%; max-height: none; grid-template-rows: minmax(0, 1fr); }
+.vk-mail-full .vk-dlg-main { height: 100%; }
+.vk-dialog.vk-mail-full .vk-dlg-main > .vk-dialog-body { flex: 1 1 auto !important; min-height: 0; }
+.vk-dialog.vk-mail-full .vk-mail-editor { flex: 1 1 auto; max-height: none; min-height: 200px; font-size: 15px; line-height: 1.6; }
+/* full screen: solid glass, so the mailbox behind doesn't show through the words */
+html body .vk-dialog.vk-split.vk-mail-full > .vk-dialog-inner { background: linear-gradient(150deg, rgba(255,255,255,.97), rgba(248,249,255,.96)); }
+html[data-theme=dark] body .vk-dialog.vk-split.vk-mail-full > .vk-dialog-inner, html body.vk-dark .vk-dialog.vk-split.vk-mail-full > .vk-dialog-inner { background: linear-gradient(150deg, rgba(24,26,44,.97), rgba(18,20,36,.97)); }

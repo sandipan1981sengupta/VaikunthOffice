@@ -1,0 +1,4 @@
+vk-maps.json: country and Indian state shapes for map charts.
+Source: Natural Earth 1:10m (admin 0 countries, India point of view; admin 1 states and provinces), public domain
+(https://www.naturalearthdata.com/about/terms-of-use/). Simplified with mapshaper and projected by tools/gen_maps.py
+(world: Equal Earth; India: plate carree at 23 deg N). Borders follow India's point of view.

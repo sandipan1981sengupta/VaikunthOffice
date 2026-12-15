@@ -470,7 +470,7 @@
         var R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return;
         var cap = document.getElementById("showCap");
         try {
-            rec = new R(); rec.continuous = true; rec.interimResults = true; rec.lang = document.documentElement.lang || "en-IN";
+            rec = new R(); rec.continuous = true; rec.interimResults = true; rec.lang = SL.capLang || document.documentElement.lang || "en-IN";
             rec.onresult = function (e) { var t = ""; for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; cap.textContent = t; cap.hidden = !t; };
             rec.onend = function () { if (S && captions) try { rec.start(); } catch (x) { } };
             rec.start();

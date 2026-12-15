@@ -842,6 +842,8 @@ BEGIN
            OR s.DocumentId IN (SELECT DocumentId FROM dbo.Vaikunth_Documents WHERE TenantId = @TenantId);
         IF OBJECT_ID(N'dbo.Vaikunth_DocumentsToMove', N'U') IS NOT NULL
             EXEC sys.sp_executesql N'DELETE FROM dbo.Vaikunth_DocumentsToMove WHERE DocumentId IN (SELECT DocumentId FROM dbo.Vaikunth_Documents WHERE TenantId = @T)', N'@T UNIQUEIDENTIFIER', @T = @TenantId;
+        IF OBJECT_ID(N'dbo.Vaikunth_ComplianceSettings', N'U') IS NOT NULL
+            EXEC sys.sp_executesql N'DELETE FROM dbo.Vaikunth_ComplianceSettings WHERE TenantId = @T; DELETE FROM dbo.Vaikunth_Audit WHERE TenantId = @T;', N'@T UNIQUEIDENTIFIER', @T = @TenantId;
         DELETE FROM dbo.Vaikunth_Documents WHERE TenantId = @TenantId;
         DELETE FROM dbo.Vaikunth_Users WHERE TenantId = @TenantId;      -- password links go with them (ON DELETE CASCADE)
         DELETE FROM dbo.Vaikunth_Tenants WHERE TenantId = @TenantId;
@@ -1277,6 +1279,123 @@ BEGIN
            ISNULL(SUM(CASE WHEN b.Folder = 4 THEN 1 ELSE 0 END), 0) AS Trash
     FROM dbo.Vaikunth_MailBox b JOIN dbo.Vaikunth_Mail m ON m.MessageId = b.MessageId
     WHERE b.UserId = @UserId AND m.TenantId = @TenantId;
+END
+GO
+
+/* =============================== compliance (v54) =============================== */
+/* Sensitivity label on each file (the label set itself is in Vaikunth_ComplianceSettings, key "labels"). */
+IF COL_LENGTH(N'dbo.Vaikunth_Documents', N'LabelKey') IS NULL
+    ALTER TABLE dbo.Vaikunth_Documents ADD LabelKey NVARCHAR(40) NULL, LabelBy UNIQUEIDENTIFIER NULL, LabelUtc DATETIME2(3) NULL;
+GO
+
+/* A client admin's compliance settings as JSON: labels, retention, cases (eDiscovery + legal holds), addins. */
+IF OBJECT_ID(N'dbo.Vaikunth_ComplianceSettings', N'U') IS NULL
+CREATE TABLE dbo.Vaikunth_ComplianceSettings
+(
+    TenantId    UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_Vaikunth_ComplianceSettings_Tenants REFERENCES dbo.Vaikunth_Tenants(TenantId),
+    SettingKey  NVARCHAR(40)     NOT NULL,
+    Json        NVARCHAR(MAX)    NOT NULL,
+    UpdatedBy   UNIQUEIDENTIFIER NULL,
+    UpdatedUtc  DATETIME2(3)     NOT NULL CONSTRAINT DF_Vaikunth_ComplianceSettings_Updated DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_Vaikunth_ComplianceSettings PRIMARY KEY (TenantId, SettingKey)
+);
+GO
+
+/* The audit log: who opened, downloaded, printed, labelled, deleted or held which file, and admin changes. */
+IF OBJECT_ID(N'dbo.Vaikunth_Audit', N'U') IS NULL
+CREATE TABLE dbo.Vaikunth_Audit
+(
+    AuditId     BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Vaikunth_Audit PRIMARY KEY,
+    TenantId    UNIQUEIDENTIFIER NOT NULL,
+    UserId      UNIQUEIDENTIFIER NULL,          -- NULL = the system (a retention rule)
+    AtUtc       DATETIME2(3)     NOT NULL CONSTRAINT DF_Vaikunth_Audit_At DEFAULT (SYSUTCDATETIME()),
+    Action      NVARCHAR(40)     NOT NULL,
+    DocumentId  UNIQUEIDENTIFIER NULL,
+    Detail      NVARCHAR(1000)   NOT NULL CONSTRAINT DF_Vaikunth_Audit_Detail DEFAULT (N'')
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Vaikunth_Audit_Tenant' AND object_id = OBJECT_ID(N'dbo.Vaikunth_Audit'))
+    CREATE INDEX IX_Vaikunth_Audit_Tenant ON dbo.Vaikunth_Audit (TenantId, AtUtc DESC) INCLUDE (Action, DocumentId);
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Compliance_Get @TenantId UNIQUEIDENTIFIER, @SettingKey NVARCHAR(40)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT Json FROM dbo.Vaikunth_ComplianceSettings WHERE TenantId = @TenantId AND SettingKey = @SettingKey;
+END
+GO
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Compliance_Set @TenantId UNIQUEIDENTIFIER, @SettingKey NVARCHAR(40), @Json NVARCHAR(MAX), @UserId UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Vaikunth_ComplianceSettings SET Json = @Json, UpdatedBy = @UserId, UpdatedUtc = SYSUTCDATETIME()
+    WHERE TenantId = @TenantId AND SettingKey = @SettingKey;
+    IF @@ROWCOUNT = 0
+        INSERT dbo.Vaikunth_ComplianceSettings (TenantId, SettingKey, Json, UpdatedBy) VALUES (@TenantId, @SettingKey, @Json, @UserId);
+END
+GO
+
+/* Every file of a client that isn't deleted, for admins (labels, retention, eDiscovery). */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_TenantList @TenantId UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT d.DocumentId, d.AppKind, d.FileName, d.CreatedBy, u.DisplayName AS CreatedByName, d.CreatedUtc, d.UpdatedUtc,
+           d.SizeBytes, d.StoragePath, d.LabelKey
+    FROM dbo.Vaikunth_Documents d JOIN dbo.Vaikunth_Users u ON u.UserId = d.CreatedBy
+    WHERE d.TenantId = @TenantId AND d.IsDeleted = 0
+    ORDER BY d.UpdatedUtc DESC;
+END
+GO
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_GetLabel @TenantId UNIQUEIDENTIFIER, @DocumentId UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT LabelKey FROM dbo.Vaikunth_Documents WHERE DocumentId = @DocumentId AND TenantId = @TenantId;
+END
+GO
+/* The app checks that the person may open the file before it calls this. */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_SetLabel @TenantId UNIQUEIDENTIFIER, @DocumentId UNIQUEIDENTIFIER, @LabelKey NVARCHAR(40), @UserId UNIQUEIDENTIFIER
+AS
+BEGIN
+    UPDATE dbo.Vaikunth_Documents SET LabelKey = @LabelKey, LabelBy = @UserId, LabelUtc = SYSUTCDATETIME()
+    WHERE DocumentId = @DocumentId AND TenantId = @TenantId AND IsDeleted = 0;
+END
+GO
+/* Soft delete by an admin or a retention rule (@UserId NULL), whoever made the file. Legal holds are checked by the app. */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_AdminDelete @TenantId UNIQUEIDENTIFIER, @DocumentId UNIQUEIDENTIFIER, @UserId UNIQUEIDENTIFIER = NULL
+AS
+BEGIN
+    SET XACT_ABORT ON;
+    DECLARE @Size BIGINT;
+    SELECT @Size = SizeBytes FROM dbo.Vaikunth_Documents WHERE DocumentId = @DocumentId AND TenantId = @TenantId AND IsDeleted = 0;
+    IF @Size IS NULL RETURN;
+    BEGIN TRAN;
+        UPDATE dbo.Vaikunth_Documents SET IsDeleted = 1, DeletedBy = @UserId, DeletedUtc = SYSUTCDATETIME() WHERE DocumentId = @DocumentId;
+        UPDATE dbo.Vaikunth_Tenants SET StorageUsedBytes = StorageUsedBytes - @Size WHERE TenantId = @TenantId;
+    COMMIT;
+END
+GO
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Audit_Add @TenantId UNIQUEIDENTIFIER, @UserId UNIQUEIDENTIFIER = NULL, @Action NVARCHAR(40),
+    @DocumentId UNIQUEIDENTIFIER = NULL, @Detail NVARCHAR(1000) = N''
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT dbo.Vaikunth_Audit (TenantId, UserId, Action, DocumentId, Detail) VALUES (@TenantId, @UserId, @Action, @DocumentId, ISNULL(@Detail, N''));
+END
+GO
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Audit_List @TenantId UNIQUEIDENTIFIER, @Take INT = 500, @Action NVARCHAR(40) = NULL, @DocumentId UNIQUEIDENTIFIER = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP (@Take) a.AtUtc, a.UserId, ISNULL(u.DisplayName, N'System') AS UserName, a.Action, a.DocumentId,
+           ISNULL(d.FileName, N'') AS FileName, a.Detail
+    FROM dbo.Vaikunth_Audit a
+    LEFT JOIN dbo.Vaikunth_Users u ON u.UserId = a.UserId
+    LEFT JOIN dbo.Vaikunth_Documents d ON d.DocumentId = a.DocumentId
+    WHERE a.TenantId = @TenantId AND (@Action IS NULL OR a.Action = @Action) AND (@DocumentId IS NULL OR a.DocumentId = @DocumentId)
+    ORDER BY a.AtUtc DESC, a.AuditId DESC;
 END
 GO
 

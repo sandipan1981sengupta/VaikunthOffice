@@ -283,7 +283,9 @@
             <vk-ribbon-btn cmd="dictate" icon="microphone" text="Dictate" size="large" tooltip="Speak and the words go into the selected cell" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Add-ins">
-            <vk-ribbon-btn cmd="addins" icon="puzzle-piece" text="Add-ins" size="large" tooltip="Extra tools: tidy text, amounts in words, random numbers and more" />
+            <vk-ribbon-btn cmd="addins" icon="wrench" text="Built-in tools" size="large" tooltip="Extra tools: tidy text, amounts in words, random numbers and more" />
+            <vk-ribbon-btn cmd="vkStore" icon="shopping-bag" text="Get add-ins" size="large" tooltip="The add-in store | Tools your company allows, opened beside your file" />
+            <vk-ribbon-menu icon="puzzle-piece" text="My add-ins" size="large" tooltip="Add-ins you have: open one beside your file"><div data-vkad-mine></div></vk-ribbon-menu>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -323,6 +325,15 @@
                 <vk-ribbon-menu icon="braille" tooltip="Scatter or bubble chart" menu-class="wb-gal-pop"><div data-wb-chfam="scatter"></div></vk-ribbon-menu>
                 <vk-ribbon-menu icon="sort-amount-desc" tooltip="Waterfall, funnel or radar chart" menu-class="wb-gal-pop"><div data-wb-chfam="flow"></div></vk-ribbon-menu>
                 <vk-ribbon-menu icon="signal" tooltip="Combo chart: columns and a line" menu-class="wb-gal-pop"><div data-wb-chfam="combo"></div></vk-ribbon-menu>
+                <vk-ribbon-menu icon="globe" tooltip="Map chart | Shade countries or Indian states by a number" menu-class="wb-gal-pop">
+                    <vk-ribbon-menu-head text="Map chart" />
+                    <vk-ribbon-item cmd="wbMap" arg="india" icon="map-o" text="India: states and union territories" />
+                    <vk-ribbon-item cmd="wbMap" arg="world" icon="globe" text="World: countries" />
+                    <vk-ribbon-item cmd="wbMap" arg="auto" icon="magic" text="Work it out from the names" />
+                    <vk-ribbon-menu-head text="Try it with sample data" />
+                    <vk-ribbon-item cmd="wbMapSample" arg="india" icon="table" text="Sample: sales by state" />
+                    <vk-ribbon-item cmd="wbMapSample" arg="world" icon="table" text="Sample: customers by country" />
+                </vk-ribbon-menu>
                 <vk-ribbon-btn cmd="chAllTypes" icon="th" tooltip="All chart types" />
             </div>
             <vk-ribbon-btn cmd="pivotChart" icon="pie-chart" text="PivotChart" size="large" tooltip="A chart that follows a PivotTable" />
@@ -361,11 +372,12 @@
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Symbols">
-            <vk-ribbon-menu icon="superscript" text="Equation" size="large">
-                <vk-ribbon-item cmd="equation" arg="new" icon="plus" text="Type a new equation" />
+            <vk-ribbon-menu cmd="equation" arg="new" icon="superscript" text="Equation" size="large" menu-class="wide" tooltip="Equation: a formula drawn as real maths, such as x = frac(-b +- sqrt(b^2 - 4ac), 2a)">
+                <div data-vk-eqgal="money"></div>
                 <hr />
-                @{ var eqs = new[] { "Area of a circle", "Pythagoras", "Quadratic roots", "Simple interest", "Compound amount", "Loan instalment (EMI)", "Percentage change", "Mean", "Standard deviation", "Straight line", "Speed", "Profit margin", "Growth rate (CAGR)", "Break-even units" }; }
-                @for (var i = 0; i < eqs.Length; i++) { <vk-ribbon-item cmd="equation" arg="@i.ToString()" text="@eqs[i]" /> }
+                <vk-ribbon-item cmd="equation" arg="new" icon="pencil-square-o" text="Write a new equation…" />
+                <vk-ribbon-item cmd="wbEqEdit" icon="pencil" text="Edit the picked equation…" />
+                <vk-ribbon-item cmd="wbEqDelete" icon="trash-o" text="Delete the picked equation" hint="Del" />
             </vk-ribbon-menu>
             <vk-ribbon-menu icon="usd" text="Symbol" size="large">
                 <vk-ribbon-menu-head text="Symbols" />
@@ -552,6 +564,13 @@
                 <vk-ribbon-item cmd="getBook" icon="table" text="From another workbook" hint="A sheet or table you can open" />
                 <vk-ribbon-item cmd="getSql" icon="database" text="From SQL Server" hint="Saved, read-only queries" />
             </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Linked data">
+            <vk-ribbon-btn cmd="vkLinkOpen" icon="link" text="From a link" size="large" tooltip="Link a Google Sheet, OneDrive / SharePoint file or a public .csv / .xlsx | It comes in as a sheet that refreshes" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="vkLinkRefresh" icon="refresh" text="Refresh links" tooltip="Read every linked file again now" />
+                <vk-ribbon-btn cmd="vkLinkList" icon="list" text="Linked files" tooltip="See, refresh or stop each link" />
+            </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Data model">
             <vk-ribbon-btn cmd="dataModel" icon="sitemap" text="Data model" size="large" tooltip="Join tables and add measures (sum, count, average, distinct count …)" />
@@ -1239,3 +1258,4 @@
     <script>VK.docId = "@Model.DocumentId"; VK.me = "@User.DisplayName()";</script>
     <vk-bundle name="workbook.js" />
 }
+<partial name="_EqDialog" />

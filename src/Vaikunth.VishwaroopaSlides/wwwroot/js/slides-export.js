@@ -20,6 +20,7 @@
     }
 
     // a box's HTML → PptxGenJS text runs (paragraphs, bullets, numbers, bold / italic / underline / strike, colours, sizes, links)
+    var NUMSTY = { decimal: "arabicPeriod", "lower-alpha": "alphaLcPeriod", "upper-alpha": "alphaUcPeriod", "lower-roman": "romanLcPeriod", "upper-roman": "romanUcPeriod", "sl-paren-dec": "arabicParenR", "sl-paren-la": "alphaLcParenR", "sl-circled": "circleNumDbPlain" };
     function runs(html, base) {
         var root = document.createElement("div");
         root.innerHTML = html;
@@ -64,7 +65,7 @@
             if (tag === "UL" || tag === "OL") { s.list = tag; s.level = (st.level || 0) + (st.list ? 1 : 0); }
             var block = BLOCK.test(tag);
             if (block && tag !== "UL" && tag !== "OL") para();
-            if (tag === "LI") s.li = { pending: true, bullet: s.list === "OL" ? { type: "number" } : true };
+            if (tag === "LI") s.li = { pending: true, bullet: s.list === "OL" ? { type: "number", style: NUMSTY[base.num] || undefined } : base.bul ? { code: base.bul.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0"), color: base.bulColor ? hex(base.bulColor, undefined) : undefined } : true };
             for (var c = node.firstChild; c; c = c.nextSibling) walk(c, s);
             if (block) para();
         }
@@ -114,7 +115,7 @@
         var isShape = b.kind === "shape";
         var dfltColor = isShape ? (b.fill === "none" ? hex(th.text) : "FFFFFF") : role === "title" ? hex(th.title) : hex(th.text);
         var color = hex(b.color, dfltColor);
-        var common = { x: x, y: y, w: w, h: h, objectName: b.id };
+        var common = { x: x, y: y, w: w, h: h, objectName: (SL.morphIds && SL.morphIds[b.id] ? "!!" : "") + b.id };
         if (b.rot) common.rotate = b.rot;
         if (b.flipH) common.flipH = true;
         if (b.flipV) common.flipV = true;
@@ -162,7 +163,7 @@
                     return { text: (cell.innerText || "").trim(), options: o };
                 });
             });
-            slide.addTable(rows, { x: x, y: y, w: w, fontFace: b.font || th.font, border: { type: "solid", pt: .75, color: b.tableStyle === "lines" ? "1F2238" : "D5D8E2" }, autoPage: false, objectName: b.id });
+            slide.addTable(rows, { x: x, y: y, w: w, fontFace: b.font || th.font, border: { type: "solid", pt: .75, color: b.tableStyle === "lines" ? "1F2238" : "D5D8E2" }, autoPage: false, objectName: (SL.morphIds && SL.morphIds[b.id] ? "!!" : "") + b.id });
             return;
         }
         if (b.kind === "video") {
@@ -183,7 +184,7 @@
             slide.addShape("line", lo); return;
         }
         var opts = Object.assign({
-            margin: [4, 8, 4, 8], fontFace: b.font || (/^(title|caption|caption2)$/.test(role) && th.hfont ? th.hfont : th.font), color: color, fontSize: size,
+            margin: [4, 8, 4, 8], fontFace: b.font || (/^(title|caption\d?)$/.test(role) && th.hfont ? th.hfont : th.font), color: color, fontSize: size,
             valign: b.valign || (/^body/.test(role) ? "top" : "middle"), align: b.align || (isShape ? "center" : "left"), fit: "shrink",
             bold: role === "title" || !!b.bold, lineSpacingMultiple: b.lineSpacing || undefined, shadow: shadow,
             charSpacing: b.charSp ? Math.round(b.charSp * ppx * 10) / 10 : undefined,
@@ -200,8 +201,10 @@
         else if (isShape) opts.line = { type: "none" };
         if (b.tline) opts.outline = { color: hex(b.tline, "1F2238"), size: Math.max(.5, (b.tlineW || 1.5) * ppx) };
         if (b.tglow) opts.glow = { color: hex(b.tglow, "FFD700"), size: Math.max(2, (b.tglowS || 6) * ppx), opacity: .6 };
-        var r = runs(b.html || "", { color: color, size: size, bold: role === "title" || !!b.bold, ppx: ppx });
-        if (!b.html && role) return;   // empty placeholders don't go into the file
+        var bhtml = b.eq && window.VKEq ? String(VKEq.text(b.eq)).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) : (b.html || "");
+        var r = runs(bhtml, { color: color, size: size, bold: role === "title" || !!b.bold, ppx: ppx, bul: SL.bulletChar ? SL.bulletChar(b) : null, num: b.numStyle, bulColor: b.bulletColor });
+        if (!b.html && !b.eq && role) return;   // empty placeholders don't go into the file
+        if (b.eq) (SL.eqOut = SL.eqOut || {})[b.id] = { src: b.eq, size: size * 100, color: color };
         slide.addText(r, opts);
     }
 
@@ -211,6 +214,12 @@
         var dur = t.dur || .7, spd = dur <= .5 ? "fast" : dur <= 1 ? "med" : "slow";
         var adv = s.advanceAfter != null ? ' advTm="' + Math.round(s.advanceAfter * 1000) + '"' : "";
         if (type === "none" && !adv) return "";
+        if (type === "morph") {
+            // real Morph where the viewer knows it, a fade elsewhere; shapes kept across slides carry "!!" names
+            var opt = { words: "byWord", chars: "byChar" }[t.dir] || "byObject";
+            return '<mc:AlternateContent><mc:Choice Requires="p159"><p:transition spd="slow"' + adv + '><p159:morph option="' + opt + '"/></p:transition></mc:Choice>' +
+                '<mc:Fallback><p:transition spd="slow"' + adv + '><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>';
+        }
         var inner = { fade: "<p:fade/>", push: '<p:push dir="' + dir + '"/>', wipe: '<p:wipe dir="' + dir + '"/>', split: '<p:split orient="' + (dir === "u" || dir === "d" ? "horz" : "vert") + '" dir="out"/>',
             reveal: '<p:pull dir="' + dir + '"/>', cover: '<p:cover dir="' + dir + '"/>', zoom: "<p:zoom/>", flip: "<p:fade/>" }[type] || "";
         return '<p:transition spd="' + spd + '"' + adv + ">" + inner + "</p:transition>";
@@ -264,11 +273,38 @@
             '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst>' +
             (Object.keys(bld).length ? "<p:bldLst>" + Object.keys(bld).map(function (sp) { return '<p:bldP spid="' + sp + '" grpId="0" animBg="1"/>'; }).join("") + "</p:bldLst>" : "") + "</p:timing>";
     }
+    // equations: the text box's first paragraph becomes Office Math, its plain text kept as the fallback
+    function eqXml(xml, s) {
+        if (!window.VKEq || !VKEq.omml || !SL.eqOut) return xml;
+        s.boxes.forEach(function (b) {
+            var q = SL.eqOut[b.id]; if (!q) return;
+            var at = xml.search(new RegExp('<p:cNvPr\\b[^>]*name="(!!)?' + String(b.id).replace(/[^\w-]/g, "") + '"')); if (at < 0) return;
+            var p0 = xml.indexOf("<a:p>", at), p1 = xml.indexOf("</a:p>", at), sp = xml.indexOf("</p:sp>", at);
+            if (p0 < 0 || p1 < 0 || p1 > sp) { p0 = xml.indexOf("<a:p", at); if (p0 < 0 || p0 > sp) return; }
+            var r0 = xml.indexOf("<a:r>", p0), r1 = xml.lastIndexOf("</a:r>", p1);
+            if (r0 < 0 || r1 < 0 || r0 > p1) return;
+            r1 += 6;
+            var rpr = '<a:rPr lang="en-IN" i="1" sz="' + q.size + '"><a:solidFill><a:srgbClr val="' + q.color + '"/></a:solidFill><a:latin typeface="Cambria Math"/></a:rPr>';
+            var mathXml = '<mc:AlternateContent><mc:Choice Requires="a14"><a14:m><m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr>' + VKEq.omml(q.src, rpr) +
+                '</m:oMathPara></a14:m></mc:Choice><mc:Fallback>' + xml.slice(r0, r1) + '</mc:Fallback></mc:AlternateContent>';
+            xml = xml.slice(0, r0) + mathXml + xml.slice(r1);
+        });
+        return xml;
+    }
     function patchXml(xml, s) {
         var ids = {};
         var re = /<p:cNvPr\b([^>]*)>/g, m;
-        while ((m = re.exec(xml))) { var a = m[1], idm = /\bid="(\d+)"/.exec(a), nm = /\bname="([^"]*)"/.exec(a); if (idm && nm) ids[nm[1]] = idm[1]; }
+        while ((m = re.exec(xml))) { var a = m[1], idm = /\bid="(\d+)"/.exec(a), nm = /\bname="([^"]*)"/.exec(a); if (idm && nm) ids[nm[1].replace(/^!!/, "")] = idm[1]; }
+        xml = eqXml(xml, s);
         var extra = trXml(s) + animXml(s, ids);
+        if (/mc:AlternateContent/.test(extra + xml)) xml = xml.replace(/<p:sld\b/, function (t) {
+            var add = "";
+            if (xml.indexOf('xmlns:mc=') < 0) add += ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+            if (xml.indexOf('xmlns:p159=') < 0) add += ' xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main"';
+            if (xml.indexOf('xmlns:a14=') < 0) add += ' xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"';
+            if (xml.indexOf('xmlns:m=') < 0) add += ' xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
+            return t + add;
+        });
         if (s.hidden) xml = xml.replace(/<p:sld\b/, '<p:sld show="0"');
         if (!extra) return xml;
         var at = xml.indexOf("<p:extLst"); if (at < 0 || at < xml.indexOf("</p:clrMapOvr>")) at = xml.lastIndexOf("</p:sld>");
@@ -287,7 +323,11 @@
         if (pr.title) pptx.title = pr.title; if (pr.subject) pptx.subject = pr.subject; if (pr.company) pptx.company = pr.company; if (pr.author) pptx.author = pr.author;
         var th = Object.assign({}, SL.theme()), f = deck.footer || {};
         var sections = {};
-        SL.baked = {};
+        SL.baked = {}; SL.eqOut = {}; SL.morphIds = null;
+        if (deck.slides.some(function (s) { return s.transition && s.transition.type === "morph"; })) {
+            var seen = {}; SL.morphIds = {};
+            deck.slides.forEach(function (s) { s.boxes.forEach(function (b) { if (seen[b.id]) SL.morphIds[b.id] = 1; seen[b.id] = 1; }); });
+        }
         return Promise.all((SL.exportPrep || []).map(function (fn) { return fn(deck); })).then(function () { return Promise.all(deck.slides.map(function (s) { return background(deck, s); })); }).then(function (bgs) {
             deck.slides.forEach(function (s, i) {
                 var opts = {};

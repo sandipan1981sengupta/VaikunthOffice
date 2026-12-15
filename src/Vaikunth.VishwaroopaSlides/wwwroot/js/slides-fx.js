@@ -22,6 +22,7 @@
         closePop();
         popEl = document.createElement("div"); popEl.className = "sl-pop " + (cls || ""); popEl.innerHTML = html; popFor = anchor;
         document.body.appendChild(popEl);
+        if (VK.tightenMenu) VK.tightenMenu(popEl);
         var r = anchor.getBoundingClientRect(), w = popEl.offsetWidth;
         popEl.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 12)) + "px"; popEl.style.top = (r.bottom + 6) + "px";
         popEl.style.maxHeight = Math.max(200, innerHeight - r.bottom - 24) + "px";
