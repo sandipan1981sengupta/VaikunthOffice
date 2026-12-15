@@ -28,7 +28,8 @@ html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr
 html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day:hover:not(.selected) { background: rgba(234, 88, 12, .1) !important; color: #C2410C !important; }
 html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-months .flatpickr-month, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-current-month select:focus { color: #9A3412; }
 html[data-skin="kesari"]:not([data-theme="dark"]) .vkc-tabs button.on { background: linear-gradient(110deg, #C2410C, #EA580C 55%, #15803D); box-shadow: 0 8px 18px -10px rgba(194, 65, 12, .7); }
-html[data-skin="kesari"]:not([data-theme="dark"]) .vk-rail-item.on { background: linear-gradient(150deg, #F59E0B, #EA580C 55%, #15803D 140%); }
+/* not while the sliding box is on (it carries the colour itself): painted here too, the item showed a second box ahead of the slide */
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-rail:not(.has-ind) .vk-rail-item.on { background: linear-gradient(150deg, #F59E0B, #EA580C 55%, #15803D 140%); }
 html[data-skin="kesari"]:not([data-theme="dark"]) { --ctrl-accent-dark: #9A3412; }
 /* workspace windows carry their page colour inline (style="--app:#1E2060"); in Kesari every window takes saffron,
    so its focus rings, Save buttons and date boxes match */

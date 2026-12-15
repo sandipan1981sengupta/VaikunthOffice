@@ -2,7 +2,7 @@
     ViewData["Title"] = "Compliance";
     ViewData["Section"] = "compliance";
     ViewData["HeadSub"] = User.TenantName();
-    Layout = "_AdminLayout";
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";   // the side rail fetches only the content (js/ajax-panel.js)
 }
 <div class="vk-admin-ws vkc-ws">
     <vk-action-header id="ComplianceHeader" heading="Compliance" icon="shield"

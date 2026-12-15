@@ -40,6 +40,8 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
     {
         if (User.IsSuperAdmin()) return Redirect("/admin");
         if (!IsAdmin) return Redirect("/");
+        // X-Partial: the side rail opens the page in place (js/ajax-panel.js) and asks for its content only
+        ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
         return View();
     }
 

@@ -35,7 +35,7 @@ window.VKComply = (function () {
 
     // ---------------------------------------------------------------- loading and KPIs
     function load() {
-        return api("/compliance/data").then(function (j) { D = j; kpis(); draw(); });
+        return api("/compliance/data").then(function (j) { D = j; if (!el("vkcBody")) return; kpis(); draw(); });   // the page may have been left meanwhile
     }
     function kpis() {
         var vals = el("vkcKpis") ? el("vkcKpis").querySelectorAll(".vk-kpi-val") : [];
@@ -400,8 +400,16 @@ window.VKComply = (function () {
         }
     }
 
+    var wired = false;
     return {
+        /** Starts the screen. The side rail can open this page again without a reload: the listeners are added once,
+            the data and the open tab start fresh each time. */
         init: function () {
+            D = null; tab = "labels"; hits = {}; auditItems = []; auditFilter = "";
+            var h = (location.hash || "").replace("#", ""); if (/^(labels|retention|cases|addins|audit)$/.test(h)) tab = h;
+            if (wired) { load(); return; }
+            wired = true;
+            document.addEventListener("vk:leave", function () { var m = document.querySelector(".vkc-menu"); if (m) m.remove(); });
             document.addEventListener("click", onClick);
             document.addEventListener("change", function (e) {
                 if (e.target.id === "vkcDueAll") document.querySelectorAll(".vkc-dueck:not([disabled])").forEach(function (x) { x.checked = e.target.checked; });
@@ -413,7 +421,6 @@ window.VKComply = (function () {
             VK.on("vkcRefresh", function () { load().then(function () { VK.toast("Up to date."); }); });
             VK.on("vkcNewCase", function () { tab = "cases"; if (D) draw(); newCase(); });
             VK.on("vkcAuditCsv", auditCsv);
-            var h = (location.hash || "").replace("#", ""); if (/^(labels|retention|cases|addins|audit)$/.test(h)) tab = h;
             load();
         }
     };

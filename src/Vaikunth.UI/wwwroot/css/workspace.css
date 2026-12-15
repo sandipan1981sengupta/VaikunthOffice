@@ -528,14 +528,18 @@ html[data-theme=dark] .vk-verse-inline i { color: #F2B36B; }
 
 /* ---------- side rail: the highlight box slides from the last page's item to this one ---------- */
 .vk-rail { position: sticky; }
-.vk-rail-ind { position: absolute; left: 8px; width: 68px; border-radius: 16px; z-index: 0; pointer-events: none;
+.vk-rail-ind { position: absolute; left: 0; top: 0; width: 68px; border-radius: 16px; z-index: 0; pointer-events: none;
     background: linear-gradient(140deg, #2B2F86, #4F55C8 60%, #14A3A0); box-shadow: 0 12px 24px -12px rgba(43, 47, 134, .8);
-    transition: top .42s cubic-bezier(.65, 0, .25, 1), height .42s cubic-bezier(.65, 0, .25, 1); }
+    will-change: transform; backface-visibility: hidden;
+    /* the place is set by js/workspace.js as a transform: it moves on the GPU, so the slide stays smooth to every item */
+    transition: transform .45s cubic-bezier(.65, 0, .25, 1), width .45s cubic-bezier(.65, 0, .25, 1), height .45s cubic-bezier(.65, 0, .25, 1); }
+.vk-rail-ind[hidden] { display: none; }
 .vk-rail-ind.no-anim { transition: none; }
-.vk-rail.has-ind .vk-rail-item { position: relative; z-index: 1; }
-.vk-rail.has-ind .vk-rail-item.on { background: transparent; box-shadow: none; }
-.vk-rail.has-ind .vk-rail-item.on i { animation: vkRailPop .5s .25s cubic-bezier(.2, .8, .2, 1.4) both; }
+.vk-rail.has-ind .vk-rail-item { position: relative; z-index: 1; transition: background .15s, color .15s; }
+.vk-rail.has-ind .vk-rail-item.on { background: transparent; box-shadow: none; transition: background .15s, color .2s .2s; }   /* white text as the box arrives, not before */
+.vk-rail.has-ind .vk-rail-item.on i { animation: vkRailIcon .45s .3s ease-out; }   /* a small bounce once the box is under it (the icon never shrinks ahead of time) */
 @keyframes vkRailPop { from { transform: scale(.7); } to { transform: scale(1); } }
+@keyframes vkRailIcon { 0%, 100% { transform: scale(1); } 40% { transform: scale(.8); } 75% { transform: scale(1.08); } }
 @media (max-width: 900px) { .vk-rail-ind { display: none; } .vk-rail.has-ind .vk-rail-item.on { background: linear-gradient(140deg, #2B2F86, #4F55C8 60%, #14A3A0); } }
 
 /* ---------- pages come in: cards rise one after another ---------- */
@@ -574,7 +578,7 @@ html.vk-busy .vk-admin-ws > *, .vk-panel-swapped .vk-admin-ws > * { animation: n
 .vk-ahead-ic::after { content: ""; position: absolute; inset: -3px; border-radius: 17px; padding: 2px; pointer-events: none;
     background: conic-gradient(from var(--vk-spin), transparent 0deg 260deg, #F2B36B 310deg, #14A3A0 340deg, transparent 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: vkSpin 6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .vk-hub-app::after, .vk-ahead-ic::after, .vk-hub-app-ic img, .vk-admin-ws > *, .vk-hub-app, .vk-rail-ind { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .vk-hub-app::after, .vk-ahead-ic::after, .vk-hub-app-ic img, .vk-admin-ws > *, .vk-hub-app, .vk-rail-ind, .vk-rail-item, .vk-rail-item i { animation: none !important; transition: none !important; } }
 
 /* ---------- Home: the bar of actions for the picked file ---------- */
 .vk-hub-filebar { display: flex; align-items: center; gap: 14px; padding: 12px 16px; flex-wrap: wrap; }

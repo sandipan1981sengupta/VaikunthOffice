@@ -252,33 +252,84 @@
     var rail = document.querySelector(".vk-rail");
     if (!rail) return;
     var items = Array.prototype.slice.call(rail.querySelectorAll(".vk-rail-item"));
-    var on = rail.querySelector(".vk-rail-item.on");
     if (!items.length) return;
+    var KEY = "vk-rail-from";
     var ind = document.createElement("span");
     ind.className = "vk-rail-ind no-anim";
     ind.setAttribute("aria-hidden", "true");
     rail.insertBefore(ind, rail.firstChild);
     rail.classList.add("has-ind");
-    function place(item) {
-        ind.hidden = !item;
-        if (item) { ind.style.top = item.offsetTop + "px"; ind.style.height = item.offsetHeight + "px"; }
+    var current = null;
+
+    function onItem() { return rail.querySelector(".vk-rail-item.on"); }
+    /** Puts the box on an item. animate=false jumps there (first paint, a resize, the box coming back after it was hidden). */
+    function place(item, animate) {
+        if (!item || !item.offsetParent) { ind.hidden = true; current = null; return; }
+        var wasHidden = ind.hidden;
+        if (!animate || wasHidden) ind.classList.add("no-anim");
+        ind.hidden = false;
+        // transform + size, measured from the item itself, so every item (Compliance's longer label included) is matched exactly
+        ind.style.transform = "translate3d(" + item.offsetLeft + "px," + item.offsetTop + "px,0)";
+        ind.style.width = item.offsetWidth + "px";
+        ind.style.height = item.offsetHeight + "px";
+        current = item;
+        if (!animate || wasHidden) { void ind.offsetWidth; ind.classList.remove("no-anim"); }
     }
-    // a full page load (F5, sign-in): start from the item of the last page, if the browser remembers it
+    /** Marks an item as the open one (white text and the icon pop wait for the box: see workspace.css). */
+    function mark(target) {
+        items.forEach(function (i) {
+            var hit = i === target;
+            i.classList.toggle("on", hit);
+            if (hit) i.setAttribute("aria-current", "page"); else i.removeAttribute("aria-current");
+        });
+    }
+
+    // a full page load (F5, sign-in, a page that isn't swapped in place): start from the item of the page just left,
+    // if that was a moment ago (an old value must not make the box jump on a later F5)
     var from = null;
-    try { from = sessionStorage.getItem("vk-rail-from"); sessionStorage.removeItem("vk-rail-from"); } catch (e) { }
-    place(items.filter(function (i) { return i.getAttribute("href") === from; })[0] || on);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { ind.classList.remove("no-anim"); place(on); }); });
-    window.addEventListener("resize", function () { place(rail.querySelector(".vk-rail-item.on")); });
+    try {
+        var saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+        sessionStorage.removeItem(KEY);
+        if (saved && Date.now() - saved.t < 8000) from = saved.href;
+    } catch (e) { }
+    var on = onItem();
+    var start = items.filter(function (i) { return from && i.getAttribute("href") === from; })[0];
+    if (start && start !== on) {
+        place(start, false);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { place(onItem(), true); }); });
+    } else place(on, false);
+
+    // leaving the page for good: remember the item, so the next page's box starts from it
+    window.addEventListener("pagehide", function () {
+        var o = onItem();
+        try { if (o) sessionStorage.setItem(KEY, JSON.stringify({ href: o.getAttribute("href"), t: Date.now() })); } catch (e) { }
+    });
+
+    // the rail changes size (fonts and icons arriving, the window resized, the unread count): follow without sliding
+    function refit() { place(current || onItem(), false); }
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(rail);
+    window.addEventListener("resize", refit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+
+    // a click on an item that opens in place: slide at once, without waiting for the page to arrive
+    rail.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest && e.target.closest(".vk-rail-item");
+        if (!a || a === current) return;
+        if (!(window.VKPanel && VKPanel.handles && VKPanel.handles(a))) return;   // a full page load: the next page slides from here
+        mark(a);
+        place(a, true);
+    }, true);
+
     /** Marks the rail item of a section and slides the box to it (the AJAX panel calls this after it opens a page). */
     window.VK = window.VK || {};
     VK.railTo = function (section, href) {
         var target = null;
         items.forEach(function (i) {
-            var hit = (section && i.getAttribute("data-section") === section) || (!section && href && i.getAttribute("href") === href);
-            i.classList.toggle("on", !!hit);
-            if (hit) { i.setAttribute("aria-current", "page"); target = i; } else i.removeAttribute("aria-current");
+            if ((section && i.getAttribute("data-section") === section) || (!section && href && i.getAttribute("href") === href)) target = i;
         });
-        place(target);
+        mark(target);
+        if (target !== current) place(target, true);
     };
 })();
 

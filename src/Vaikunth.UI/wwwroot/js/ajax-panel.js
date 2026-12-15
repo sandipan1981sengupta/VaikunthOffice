@@ -128,11 +128,11 @@ window.VKPanel = (function () {
         send((submitter && submitter.getAttribute("formaction")) || form.action, fd, form);
     });
 
-    /* ---- moving between the workspace pages (Apps, Calendar, Inbox, People, Clients) without loading the whole page ----
+    /* ---- moving between the workspace pages (Apps, Calendar, Inbox, People, Compliance, Clients) without loading the whole page ----
        Only the content inside <main> is fetched (X-Partial: 1, the page's _PanelLayout); the side rail, header, theme,
        fonts, jQuery and the controls stay. Styles a page needs are added to <head> once, its scripts run once; a link
        hovered for a moment is fetched ahead, so the click shows it at once. Back and Forward work the same way. */
-    var PAGES = /^\/(team|admin|days|inbox)?\/?$/i;
+    var PAGES = /^\/(team|admin|days|inbox|compliance)?\/?$/i;
     var cache = {}, TTL = 20000, seq = 0;
 
     function wsMain() { return document.querySelector(".vk-ws-main"); }
@@ -255,5 +255,8 @@ window.VKPanel = (function () {
         nav(location.href, false);
     });
 
-    return { reload: reload, post: post, send: send, start: start, nav: nav };
+    /** True when a click on this link opens its page in place (the side rail slides its box at once for these). */
+    function handles(a) { return !!(pageUrl(a) && wsMain()); }
+
+    return { reload: reload, post: post, send: send, start: start, nav: nav, handles: handles };
 })();
