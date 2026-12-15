@@ -301,20 +301,41 @@ window.VKComply = (function () {
     }
 
     // ---------------------------------------------------------------- small windows
+    // the same split glass window as every other window in the suite (vk-dialog vk-split)
+    var SUBS = {
+        "tag": "A label tells people how carefully to handle a file, and can turn off downloads, printing and copying.",
+        "clock-o": "How long files are kept, and what happens when that time is up.",
+        "briefcase": "Search files for a legal or HR matter, hold them, and export them with a record of who did what.",
+        "users": "Files these people make stay on hold while the case is open.",
+        "puzzle-piece": "A tool your company runs on its own https address. It opens beside the file in a safe frame.",
+        "question-circle": "Please check before you go on."
+    };
     function modal(title, icon, html, okText, onOk) {
-        var back = document.createElement("div"); back.className = "vkc-modal-back";
-        back.innerHTML = "<div class='vkc-modal vk-glass-card' role='dialog' aria-label='" + esc(title) + "'><div class='vkc-modal-h'><span><i class='fa fa-" + icon + "'></i></span><b>" + esc(title) + "</b><button type='button' class='vkc-ib' data-x title='Close'><i class='fa fa-times'></i></button></div>" +
-            "<div class='vkc-modal-b'>" + html + "</div><div class='vkc-modal-f'><button type='button' class='vk-btn vk-btn-light' data-x>Cancel</button><button type='button' class='vk-btn vk-btn-grad' data-ok>" + esc(okText) + "</button></div></div>";
-        document.body.appendChild(back);
-        var close = function () { back.remove(); document.removeEventListener("keydown", key); };
-        var key = function (e) { if (e.key === "Escape") close(); };
-        document.addEventListener("keydown", key);
-        back.addEventListener("click", function (e) {
-            if (e.target === back || e.target.closest("[data-x]")) close();
-            else if (e.target.closest("[data-ok]")) { if (onOk(back) !== false) close(); }
+        var d = document.createElement("dialog");
+        d.className = "vk-dialog vk-split vkc-dialog";
+        d.style.width = "min(calc(620px + 232px), calc(100vw - 32px))";
+        d.innerHTML = "<span class='vk-dlg-orb vk-dlg-orb1' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb2' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb3' aria-hidden='true'></span>" +
+            "<form method='dialog' class='vk-dialog-inner'>" +
+            "<aside class='vk-dlg-side' aria-hidden='true'><span class='vk-dlg-side-ic'><img src='/_content/Vaikunth.UI/images/vaikunth-logo.svg' alt=''></span><small class='vk-dlg-side-eb'>Compliance</small><b class='vk-dlg-side-name'>Vaikunth Desk</b>" +
+            "<i class='vk-dlg-side-mark fa fa-" + icon + "'></i><span class='vk-dlg-side-tip'><i class='fa fa-keyboard-o'></i> <kbd>Esc</kbd> closes. Drag the title to move the window.</span></aside>" +
+            "<div class='vk-dlg-main'><div class='vk-dialog-head'><span class='vk-dialog-ic'><i class='fa fa-" + icon + "'></i></span>" +
+            "<div class='vk-dialog-titles'><h3>" + esc(title) + "</h3>" + (SUBS[icon] ? "<p class='vk-dialog-sub'>" + esc(SUBS[icon]) + "</p>" : "") + "</div>" +
+            "<button type='button' class='vk-dialog-x' data-x aria-label='Close' title='Close (Esc)'><i class='fa fa-times'></i></button></div>" +
+            "<div class='vk-dialog-body vkc-modal-b'>" + html + "</div>" +
+            "<div class='vk-dialog-foot'><span class='vk-dialog-hint'><kbd>Esc</kbd> closes</span><button type='button' class='vk-btn vk-btn-light' data-x>Cancel</button>" +
+            "<button type='button' class='vk-btn vk-btn-primary' data-ok><i class='fa fa-check'></i> " + esc(okText) + "</button></div></div></form>";
+        [].forEach.call(d.querySelectorAll(".vkc-form > label"), function (l) { if (!l.querySelector("input[type=checkbox]")) l.classList.add("vk-field"); });
+        document.body.appendChild(d);
+        var close = function () { if (d.open) d.close(); d.remove(); };
+        d.addEventListener("close", function () { if (d.parentNode) d.remove(); });
+        d.addEventListener("click", function (e) {
+            if (e.target.closest("[data-x]")) { e.preventDefault(); close(); }
+            else if (e.target.closest("[data-ok]")) { e.preventDefault(); if (onOk(d) !== false) close(); }
         });
-        var f = back.querySelector("input,select,textarea"); if (f) f.focus();
-        return back;
+        d.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); var ok = d.querySelector("[data-ok]"); if (ok) ok.click(); } });
+        d.showModal();
+        var f = d.querySelector(".vk-dialog-body input:not([type=hidden]),.vk-dialog-body select,.vk-dialog-body textarea"); if (f) f.focus();
+        return d;
     }
     function confirmBox(title, text, okText, fn) { modal(title, "question-circle", "<p class='vkc-note'>" + esc(text) + "</p>", okText, function () { fn(); }); }
     function menu(btn, items) {

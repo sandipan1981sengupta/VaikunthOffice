@@ -139,3 +139,8 @@ html[data-theme=dark] .vkc-act.bad { color: #FCA5A5; }
 html[data-theme=dark] .vkc-modal, html[data-theme=dark] .vkc-menu { background: rgba(22,24,52,.96); }
 html[data-theme=dark] .vkc-switch span { background: #475569; }
 @media (max-width: 900px) { .vkc-intro { flex-direction: column; } .vkc-form { grid-template-columns: 1fr; } }
+
+/* compliance windows use the suite's split window; the two-column form keeps its grid inside it */
+.vkc-dialog .vkc-form { gap: 12px 14px; }
+.vkc-dialog .vkc-form > label.vk-field { margin: 0; }
+.vkc-dialog .vk-dialog-body { max-height: min(62vh, 560px); overflow: auto; }

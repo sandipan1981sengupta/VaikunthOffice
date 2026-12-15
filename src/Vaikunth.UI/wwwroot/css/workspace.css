@@ -676,3 +676,5 @@ html[data-theme=dark] .vk-hub-cont-empty kbd { background: rgba(255,255,255,.06)
 .vk-ws-head.is-stuck { --head-bg: rgba(255, 255, 255, .88); }
 html[data-theme=dark] .vk-ws-head.is-stuck { --head-bg: rgba(22, 24, 54, .92); }
 @media print { .vk-ws-head::before { display: none; } }
+/* a longer rail name ("Compliance") fits the 68px tile */
+.vk-rail-item.vk-rail-long span { font-size: 10px; letter-spacing: -.15px; max-width: 100%; white-space: nowrap; }
