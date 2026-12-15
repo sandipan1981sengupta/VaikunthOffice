@@ -61,19 +61,14 @@
     // style sets: how headings and quotes look
     var SETS = [
         ["default", "Akshara"], ["lines", "Clean lines"], ["band", "Banded headings"], ["boxed", "Boxed"], ["caps", "Small caps"], ["serif", "Elegant serif"],
-        ["bold", "Bold modern"], ["center", "Centred"], ["side", "Side bar"], ["minimal", "Minimal"], ["ribbon", "Ribbon"], ["underline", "Double rule"]
+        ["bold", "Bold modern"], ["center", "Centred"], ["side", "Side bar"], ["minimal", "Minimal"], ["ribbon", "Ribbon"], ["underline", "Double rule"],
+        ["shaded", "Soft shade"], ["overline", "Top rule"], ["tab", "Folder tab"], ["wide", "Wide letters"], ["gradient", "Fading band"], ["dotted", "Dotted rule"],
+        ["pill", "Pill headings"], ["classic", "Classic book"], ["editorial", "Magazine"], ["corner", "Corner mark"]
     ];
+    PG.STYLESETS = SETS;
     var SPACE = { compact: [1.25, 4], normal: [1.6, 8], open: [1.8, 12], relaxed: [2, 14], double: [2.2, 18] };
-    function themeCss() {
-        var t = doc.theme, set = doc.styleSet || "default", sp = SPACE[doc.paraSpace] || null, css = "";
-        if (t) {
-            var f = FONTS[t.font || 0] || FONTS[0], c = t.pal;
-            css += ".pg-page{font-family:" + f[1] + "}.pg-page h1,.pg-page h2,.pg-page h3,.pg-page h4{font-family:" + f[2] + "}" +
-                ".pg-page h1,.pg-page h2{color:" + c[3] + "}.pg-page h3{color:" + c[0] + "}.pg-page h1.pg-title{border-bottom-color:" + c[0] + "}" +
-                ".pg-page th{background:" + c[2] + ";color:" + c[3] + "}.pg-page a{color:" + c[0] + "}.pg-page blockquote{border-left-color:" + c[1] + ";background:" + mix(c[1], "#ffffff", .9) + ";color:" + c[3] + "}" +
-                ".pg-page .pg-note{background:" + mix(c[0], "#ffffff", .9) + ";border-left-color:" + c[0] + "}.pg-cover-title{color:" + c[3] + "}.pg-cover-line{background:" + c[0] + "}";
-        }
-        var c1 = t ? t.pal[0] : "#3F45B5", c3 = t ? t.pal[3] : "#1E2060", c2 = t ? t.pal[2] : "#E8E9F7";
+    /** The CSS of one style set, for the page (".pg-page") or a preview tile (any scope). */
+    function setCss(set, scope, c1, c2, c3) {
         var S = {
             lines: ".pg-page h1{border-bottom:1.5px solid " + c1 + ";padding-bottom:4px}.pg-page h2{border-bottom:1px solid " + mix(c1, "#ffffff", .6) + ";padding-bottom:2px}",
             band: ".pg-page h1{background:" + c1 + ";color:#fff;padding:6px 12px;border-radius:6px}.pg-page h2{background:" + c2 + ";padding:3px 10px;border-radius:5px}",
@@ -85,10 +80,33 @@
             side: ".pg-page h1,.pg-page h2{border-left:5px solid " + c1 + ";padding-left:10px}",
             minimal: ".pg-page h1,.pg-page h2,.pg-page h3{color:#3B3F5C;font-weight:600}.pg-page h1{font-size:20pt}",
             ribbon: ".pg-page h2{display:inline-block;background:" + c1 + ";color:#fff;padding:3px 16px 3px 10px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%)}",
-            underline: ".pg-page h1{border-bottom:4px double " + c3 + ";padding-bottom:6px}.pg-page h2{text-decoration:underline;text-decoration-color:" + c1 + ";text-underline-offset:5px}"
+            underline: ".pg-page h1{border-bottom:4px double " + c3 + ";padding-bottom:6px}.pg-page h2{text-decoration:underline;text-decoration-color:" + c1 + ";text-underline-offset:5px}",
+            shaded: ".pg-page h1{background:" + mix(c1, "#ffffff", .88) + ";color:" + c3 + ";padding:8px 14px;border-radius:8px}.pg-page h2{color:" + c1 + "}",
+            overline: ".pg-page h1{border-top:4px solid " + c1 + ";padding-top:8px}.pg-page h2{border-top:1px solid " + mix(c1, "#ffffff", .5) + ";padding-top:4px}",
+            tab: ".pg-page h1{border-bottom:3px solid " + c1 + "}.pg-page h2{display:inline-block;background:" + c2 + ";border-bottom:2px solid " + c1 + ";padding:3px 14px;border-radius:8px 8px 0 0}",
+            wide: ".pg-page h1,.pg-page h2{text-transform:uppercase;letter-spacing:.22em;font-weight:300}.pg-page h1{font-size:22pt}.pg-page h2{font-size:12pt}",
+            gradient: ".pg-page h1{background:linear-gradient(90deg," + c1 + "," + mix(c1, "#ffffff", .85) + ");color:#fff;padding:6px 14px;border-radius:6px}.pg-page h2{background:linear-gradient(90deg," + c2 + ",transparent);padding:3px 10px}",
+            dotted: ".pg-page h1{border-bottom:3px dotted " + c1 + ";padding-bottom:4px}.pg-page h2{border-bottom:2px dotted " + mix(c1, "#ffffff", .5) + "}",
+            pill: ".pg-page h1{color:" + c1 + "}.pg-page h2{display:inline-block;background:" + c1 + ";color:#fff;padding:3px 16px;border-radius:999px}",
+            classic: ".pg-page h1,.pg-page h2,.pg-page h3{font-family:Georgia,'Palatino Linotype',serif;font-weight:400}.pg-page h1{text-align:center;font-size:26pt}.pg-page h2{font-variant:small-caps;letter-spacing:.06em}",
+            editorial: ".pg-page h1{font-size:32pt;font-weight:300;letter-spacing:-.02em;border-bottom:1px solid #222;padding-bottom:6px}.pg-page h2{font-family:Georgia,serif;font-style:italic;font-weight:400;color:" + c1 + "}",
+            corner: ".pg-page h1,.pg-page h2{border-left:4px solid " + c1 + ";border-top:4px solid " + c1 + ";padding:6px 0 0 10px;border-top-left-radius:6px}.pg-page h2{border-width:2px}"
         };
-        css += S[set] || "";
-        if (sp) css += ".pg-page{line-height:" + sp[0] + "}.pg-page p{margin-bottom:" + sp[1] + "pt}";
+        return (S[set] || "").split(".pg-page").join(scope);
+    }
+    PG.setCss = function (set, scope) { var t = doc.theme; return setCss(set, scope, t ? t.pal[0] : "#3F45B5", t ? t.pal[2] : "#E8E9F7", t ? t.pal[3] : "#1E2060"); };
+    function themeCss() {
+        var t = doc.theme, set = doc.styleSet || "default", sp = doc.paraSpace === "custom" && doc.paraSpaceC ? doc.paraSpaceC : SPACE[doc.paraSpace] || null, css = "";
+        if (t) {
+            var f = FONTS[t.font || 0] || FONTS[0], c = t.pal;
+            css += ".pg-page{font-family:" + f[1] + "}.pg-page h1,.pg-page h2,.pg-page h3,.pg-page h4{font-family:" + f[2] + "}" +
+                ".pg-page h1,.pg-page h2{color:" + c[3] + "}.pg-page h3{color:" + c[0] + "}.pg-page h1.pg-title{border-bottom-color:" + c[0] + "}" +
+                ".pg-page th{background:" + c[2] + ";color:" + c[3] + "}.pg-page a{color:" + c[0] + "}.pg-page blockquote{border-left-color:" + c[1] + ";background:" + mix(c[1], "#ffffff", .9) + ";color:" + c[3] + "}" +
+                ".pg-page .pg-note{background:" + mix(c[0], "#ffffff", .9) + ";border-left-color:" + c[0] + "}.pg-cover-title{color:" + c[3] + "}.pg-cover-line{background:" + c[0] + "}";
+        }
+        var c1 = t ? t.pal[0] : "#3F45B5", c3 = t ? t.pal[3] : "#1E2060", c2 = t ? t.pal[2] : "#E8E9F7";
+        css += setCss(set, ".pg-page", c1, c2, c3);
+        if (sp) css += ".pg-page{line-height:" + sp[0] + "}.pg-page p{margin-bottom:" + sp[1] + "pt" + (sp[2] != null ? ";margin-top:" + sp[2] + "pt" : "") + "}";
         return css;
     }
     function applyDesign() {
@@ -102,7 +120,8 @@
     on("docColors", function (id) { var t = findTheme(id); if (!t) return; var cur = doc.theme || { font: 0 }; setD("theme", { id: "custom", name: "Custom", pal: t.pal, font: cur.font || 0 }); });
     on("docFonts", function (i) { var cur = doc.theme || { pal: themes()[0].pal }; setD("theme", { id: "custom", name: "Custom", pal: cur.pal, font: +i }); });
     on("styleSet", function (k) { setD("styleSet", k === "default" ? null : k); });
-    on("paraSpace", function (k) { setD("paraSpace", k === "default" ? null : k); });
+    on("paraSpace", function (k) { if (k !== "custom") doc.paraSpaceC = null; setD("paraSpace", k === "default" || !k ? null : k); });
+    PG.SPACE = SPACE;
     on("designDefault", function () { try { localStorage.setItem("vk-pages-default-design", JSON.stringify({ theme: doc.theme || null, styleSet: doc.styleSet || null, paraSpace: doc.paraSpace || null })); } catch (e) { } VK.toast("New documents will start with this design.", "success"); });
     on("designReset", function () { doc.theme = null; doc.styleSet = null; doc.paraSpace = null; applyDesign(); PG.changed(); VK.toast("Back to the plain Akshara look.", "info"); });
     on("themeGallery", function () { PG.panel("Document themes", "paint-brush", "<p class='pg-bs-muted'>A theme sets the colours and fonts of headings, tables, quotes and links.</p><div class='pg-themes big' data-pg-themes></div>", "", function () { }, "980px"); fillMenus(); });
@@ -113,9 +132,21 @@
         [].forEach.call(document.querySelectorAll("[data-pg-themes]"), function (el) { el.innerHTML = list.map(function (t) { return themeTile(t, t.id === cur); }).join(""); });
         [].forEach.call(document.querySelectorAll("[data-pg-colors]"), function (el) { var seen = {}; el.innerHTML = list.filter(function (t) { var k = t.pal.join(); if (seen[k]) return false; seen[k] = 1; return true; }).map(function (t) { return "<button type='button' class='vk-rmi' data-cmd='docColors' data-arg='" + t.id + "'><span class='pg-theme-bars sm'>" + t.pal.map(function (c) { return "<i style='background:" + c + "'></i>"; }).join("") + "</span>" + esc(t.name.split(" ")[0]) + "</button>"; }).join(""); });
         [].forEach.call(document.querySelectorAll("[data-pg-fonts]"), function (el) { el.innerHTML = FONTS.map(function (f, i) { return "<button type='button' class='vk-rmi' data-cmd='docFonts' data-arg='" + i + "'><b style='font-family:" + f[2].replace(/'/g, "") + "'>Aa</b> " + f[0] + "<small style='font-family:" + f[1].replace(/'/g, "") + "'> · body text</small></button>"; }).join(""); });
-        [].forEach.call(document.querySelectorAll("[data-pg-sets]"), function (el) { var c = doc.styleSet || "default"; el.innerHTML = SETS.map(function (s) { return "<button type='button' class='pg-set pg-set-" + s[0] + (s[0] === c ? " on" : "") + "' data-cmd='styleSet' data-arg='" + s[0] + "' title='" + s[1] + "'><b>Title</b><i>Heading</i><span></span><span></span><small>" + s[1] + "</small></button>"; }).join(""); });
+        miniCss();
+        [].forEach.call(document.querySelectorAll("[data-pg-sets]"), function (el) { var c = doc.styleSet || "default"; el.innerHTML = SETS.map(function (s) { return setTile(s, s[0] === c); }).join(""); });
+        [].forEach.call(document.querySelectorAll("[data-pg-sets-all]"), function (el) { var c = doc.styleSet || "default"; el.innerHTML = SETS.map(function (s) { return setTile(s, s[0] === c, true); }).join(""); });
     }
     PG.fillDesignMenus = fillMenus;
+    // a style set preview is a tiny page: the set's own CSS, scoped to the tile
+    function setTile(s, on, big) {
+        return "<button type='button' class='pg-set pgg-set" + (big ? " big" : "") + (on ? " on" : "") + "' data-cmd='styleSet' data-arg='" + s[0] + "' title='" + s[1] + " | Headings and titles in the " + s[1].toLowerCase() + " look'><span class='pgg-mini pgg-mini-" + s[0] + "'><h1>Title</h1><h2>Heading 1</h2><p>On the Insert tab, the galleries hold items that go with the look of your document.</p><h2>Heading 2</h2><p>Use them to add tables, headers, lists and cover pages.</p></span><small>" + s[1] + "</small></button>";
+    }
+    function miniCss() {
+        var st = document.getElementById("pgSetMiniStyle") || document.head.appendChild(Object.assign(document.createElement("style"), { id: "pgSetMiniStyle" }));
+        var t = doc.theme, f = t ? FONTS[t.font || 0] : null, base = "";
+        if (t) base = ".pgg-mini{font-family:" + f[1] + "}.pgg-mini h1,.pgg-mini h2{font-family:" + f[2] + ";color:" + t.pal[3] + "}";
+        st.textContent = base + SETS.map(function (x) { return PG.setCss(x[0], ".pgg-mini.pgg-mini-" + x[0]); }).join("");
+    }
 
     // ------------------------------------------------------------ picture page backgrounds (VKArt scenes, on every page)
     var ARTMODES = [["top", "Band at the top"], ["band", "Band at the bottom"], ["side", "Strip down the side"], ["corner", "Soft wash"], ["full", "Whole page, faded"]];

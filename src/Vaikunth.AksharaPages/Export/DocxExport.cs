@@ -49,24 +49,41 @@ public static partial class DocxExport
             var headerText = page.ShowHeader ? Text(page.Header) : "";
             var footerText = page.ShowHeader ? Text(page.Footer) : "";
             var pn = page.PageNumbers ?? "none";
-            if (headerText.Length > 0 || pn == "top-right")
+            var style = pn == "bottom-ofn" ? "ofn" : page.PnStyle ?? "plain";
+            if (pn == "bottom-ofn") pn = "bottom-center";
+            var onTop = pn.StartsWith("top-");
+            var onBottom = pn.StartsWith("bottom-") || pn.StartsWith("side-");
+            var pnAlign = pn.EndsWith("-left") ? JustificationValues.Left : pn.EndsWith("-right") ? JustificationValues.Right : JustificationValues.Center;
+            var pnPrefix = style is "word" or "ofn" ? "Page " : style == "bracket" ? "[ " : page.PnFmt == "-1-" ? "- " : "";
+            var pnSuffix = style == "bracket" ? " ]" : page.PnFmt == "-1-" ? " -" : "";
+            if (headerText.Length > 0 || onTop)
             {
                 var hp = main.AddNewPart<HeaderPart>();
-                hp.Header = new Header(Line(headerText, pn == "top-right" ? JustificationValues.Right : JustificationValues.Center, pn == "top-right", false));
+                var h = new Header();
+                if (headerText.Length > 0) h.Append(Line(headerText, JustificationValues.Center, false, false));
+                if (onTop) h.Append(Line("", pnAlign, true, style == "ofn", pnPrefix, pnSuffix));
+                hp.Header = h;
                 sect.Append(new HeaderReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(hp) });
             }
-            if (footerText.Length > 0 || pn is "bottom-center" or "bottom-right" or "bottom-ofn")
+            if (footerText.Length > 0 || onBottom)
             {
                 var fp = main.AddNewPart<FooterPart>();
                 var f = new Footer();
                 if (footerText.Length > 0) f.Append(Line(footerText, JustificationValues.Left, false, false));
-                if (pn is "bottom-center" or "bottom-right" or "bottom-ofn")
-                    f.Append(Line("", pn == "bottom-right" ? JustificationValues.Right : JustificationValues.Center, true, pn == "bottom-ofn"));
+                if (onBottom) f.Append(Line("", pnAlign, true, style == "ofn", pnPrefix, pnSuffix));
                 fp.Footer = f;
                 sect.Append(new FooterReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(fp) });
             }
             sect.Append(new PageSize { Width = Twips(pw), Height = Twips(ph), Orient = landscape ? PageOrientationValues.Landscape : PageOrientationValues.Portrait });
             sect.Append(new PageMargin { Top = (int)Twips(m.Top), Bottom = (int)Twips(m.Bottom), Left = Twips(m.Left), Right = Twips(m.Right), Header = 720U, Footer = 720U });
+            if (pn != "none" && (page.PnFmt is not null || page.PnStart is not null))
+            {
+                var nt = new PageNumberType();
+                var fmt = page.PnFmt switch { "a" => NumberFormatValues.LowerLetter, "A" => NumberFormatValues.UpperLetter, "i" => NumberFormatValues.LowerRoman, "I" => NumberFormatValues.UpperRoman, _ => (NumberFormatValues?)null };
+                if (fmt is not null) nt.Format = fmt.Value;
+                if (page.PnStart is int st) nt.Start = st;
+                sect.Append(nt);
+            }
             if (page.Columns > 1) sect.Append(new Columns { ColumnCount = (Int16Value)(short)Math.Min(3, page.Columns), Space = "567" });
             body.Append(sect);
 
@@ -78,15 +95,17 @@ public static partial class DocxExport
     }
 
     /// <summary>A header or footer line; withPage adds the page number (and "of N" for Page X of Y).</summary>
-    private static Paragraph Line(string text, JustificationValues align, bool withPage, bool ofTotal)
+    private static Paragraph Line(string text, JustificationValues align, bool withPage, bool ofTotal, string prefix = "", string suffix = "")
     {
         var para = new Paragraph(new ParagraphProperties(new Justification { Val = align }));
         RunProperties Small() => new(new FontSize { Val = "18" }, new Color { Val = "666666" });
         if (text.Length > 0) para.Append(new Run(Small(), new Text(text + (withPage ? "   " : "")) { Space = SpaceProcessingModeValues.Preserve }));
         if (withPage)
         {
-            if (ofTotal) para.Append(new Run(Small(), new Text("Page ") { Space = SpaceProcessingModeValues.Preserve }));
+            if (ofTotal && prefix.Length == 0) prefix = "Page ";
+            if (prefix.Length > 0) para.Append(new Run(Small(), new Text(prefix) { Space = SpaceProcessingModeValues.Preserve }));
             para.Append(new SimpleField(new Run(Small(), new Text("1"))) { Instruction = " PAGE " });
+            if (suffix.Length > 0) para.Append(new Run(Small(), new Text(suffix) { Space = SpaceProcessingModeValues.Preserve }));
             if (ofTotal)
             {
                 para.Append(new Run(Small(), new Text(" of ") { Space = SpaceProcessingModeValues.Preserve }));

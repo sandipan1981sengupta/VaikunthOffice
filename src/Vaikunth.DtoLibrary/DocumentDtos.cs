@@ -42,8 +42,14 @@ public sealed class PagesContent
     public string Header { get; set; } = "";
     public string Footer { get; set; } = "";
     public bool ShowHeader { get; set; } = true;
-    /// <summary>none, bottom-center, bottom-right, top-right or bottom-ofn (Page X of Y).</summary>
+    /// <summary>none, top-left/center/right, bottom-left/center/right, side-left/right, or bottom-ofn (Page X of Y).</summary>
     public string PageNumbers { get; set; } = "none";
+    /// <summary>plain (null), circle, tab, bar, bracket, word ("Page 3") or ofn ("Page 3 of 9").</summary>
+    public string? PnStyle { get; set; }
+    /// <summary>Number format: 1 (null), -1-, a, A, i or I.</summary>
+    public string? PnFmt { get; set; }
+    /// <summary>The number of the first page (null = 1).</summary>
+    public int? PnStart { get; set; }
     public string Watermark { get; set; } = "";
 }
 

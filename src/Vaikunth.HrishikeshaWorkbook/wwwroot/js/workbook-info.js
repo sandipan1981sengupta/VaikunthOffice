@@ -229,7 +229,7 @@
     }
     function flash(p, a, si) { if (si !== WB.si) return; var at = E.parseAddr(a), b = at && WB.boxOf({ c1: at.c, r1: at.r, c2: at.c, r2: at.r }); if (!b) return; var el = document.createElement("div"); el.className = "wb-peer"; el.style.cssText = "left:" + b.x + "px;top:" + b.y + "px;width:" + b.w + "px;height:" + b.h + "px;--p:" + (p.tone || "#B0306E"); el.innerHTML = "<span>" + esc(p.name) + "</span>"; document.getElementById("sheetWrap").appendChild(el); setTimeout(function () { el.remove(); }, 2500); }
     function paintPeople() {
-        var box = document.getElementById("wbPeople"); if (!box) { box = document.createElement("div"); box.id = "wbPeople"; box.className = "wb-people"; var bar = document.querySelector(".vk-appbar-actions, .vk-app-bar .vk-ab-right"); (bar || document.body).insertAdjacentElement("afterbegin", box); }
+        var box = document.getElementById("wbPeople"); if (!box) { box = document.createElement("div"); box.id = "wbPeople"; box.className = "wb-people"; var at = document.querySelector(".vk-appbar .vk-appbar-about, .vk-appbar-about"); if (at) at.insertAdjacentElement("beforebegin", box); else { var ab = document.querySelector(".vk-appbar"); if (ab) ab.appendChild(box); else return; } }
         var list = Object.keys(people).map(function (k) { return people[k]; });
         box.innerHTML = list.map(function (p) { return "<span class='wb-person' title='" + esc(p.name + (p.where ? " · " + p.where : "")) + "' style='background:" + (p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
         box.hidden = !list.length;

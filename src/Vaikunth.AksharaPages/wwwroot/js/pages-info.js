@@ -170,7 +170,7 @@
     }
     function flash(el, id) { var p = people[id]; el.classList.add("pg-peer"); el.style.setProperty("--peer", (p && p.tone) || "#B0306E"); el.setAttribute("data-peer", (p && p.name) || "Someone"); setTimeout(function () { el.classList.remove("pg-peer"); el.removeAttribute("data-peer"); }, 2200); }
     function paintPeople() {
-        var box = document.getElementById("pgPeople"); if (!box) { box = document.createElement("div"); box.id = "pgPeople"; box.className = "pg-people"; var bar = document.querySelector(".vk-appbar-actions, .vk-appbar .vk-ab-right"); (bar || document.body).insertAdjacentElement("afterbegin", box); }
+        var box = document.getElementById("pgPeople"); if (!box) { box = document.createElement("div"); box.id = "pgPeople"; box.className = "pg-people"; var at = document.querySelector(".vk-appbar .vk-appbar-about, .vk-appbar-about"); if (at) at.insertAdjacentElement("beforebegin", box); else { var ab = document.querySelector(".vk-appbar"); if (ab) ab.appendChild(box); else return; } }
         var list = Object.keys(people).map(function (k) { return people[k]; });
         box.innerHTML = list.map(function (p) { return "<span class='pg-person' title='" + esc(p.name + (p.where ? " · " + p.where : "")) + "' style='background:" + (p.tone || "#B0306E") + "'>" + esc((p.name || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()) + "</span>"; }).join("");
         box.hidden = !list.length;

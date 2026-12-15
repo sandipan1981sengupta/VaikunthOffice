@@ -21,6 +21,12 @@
     <ProjectReference Include="..\Vaikunth.UI\Vaikunth.UI.csproj" />
   </ItemGroup>
 
+  <!-- Review › Thesaurus: WordNet 3.1 meanings and synonyms, read once from the assembly (Thesaurus/ThesaurusService.cs) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data\thesaurus.tsv.gz" LogicalName="Vaikunth.AksharaPages.Data.thesaurus.tsv.gz" />
+    <None Include="Data\WordNet-LICENSE.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="HtmlToOpenXml.dll" Version="3.5.0" />
   </ItemGroup>

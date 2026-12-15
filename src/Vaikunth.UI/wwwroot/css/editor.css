@@ -368,7 +368,7 @@
 .vk-cpal { padding: 2px 8px 4px; }
 .vk-cp-h { font-size: 11px; font-weight: 700; color: #5B6080; margin: 8px 0 5px; }
 .vk-cp-h:first-child { margin-top: 2px; }
-.vk-cp-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 4px; }
+.vk-cp-grid { display: grid; grid-template-columns: repeat(10, minmax(20px, 1fr)); gap: 4px; }
 .vk-cp-grid.steps { gap: 0 4px; margin-top: 5px; }
 .vk-cp-grid.steps .vk-csw { border-radius: 0; height: 17px; border-bottom-width: 0; }
 .vk-cp-grid.steps .vk-csw:nth-child(-n+10) { border-radius: 4px 4px 0 0; }
@@ -453,8 +453,6 @@ body[data-app=pages] .vk-rmenu-pop .vk-rmenu-item, body[data-app=workbook] .vk-r
 .vk-rmi:active { transform: scale(.99); }
 .vk-rmi.on { background: color-mix(in srgb, var(--app) 15%, rgba(255, 255, 255, .7)); box-shadow: inset 3px 0 0 var(--app); }
 .vk-rmenu-pop hr { border: 0; height: 1px; margin: 6px 10px; background: linear-gradient(90deg, transparent, rgba(40, 44, 90, .14), transparent); }
-.vk-rmenu-pop::-webkit-scrollbar { width: 9px; }
-.vk-rmenu-pop::-webkit-scrollbar-thumb { border-radius: 9px; border: 2px solid transparent; background: color-mix(in srgb, var(--app) 30%, rgba(120, 126, 170, .4)) padding-box; }
 .vk-dark .vk-rmenu-pop { background: linear-gradient(160deg, rgba(38, 41, 62, .88), rgba(26, 28, 44, .82)); border-color: rgba(255, 255, 255, .09);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 28px 60px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06); }
 .vk-dark .vk-rmi span { color: #E6E8F5; }
@@ -466,3 +464,5 @@ body[data-app=pages] .vk-rmenu-pop .vk-rmenu-item, body[data-app=workbook] .vk-r
 .vk-dark .vk-rmenu-pop .vk-rmh, .vk-dark .vk-rmenu-pop .vk-rmenu-head { color: color-mix(in srgb, var(--app) 40%, #CDD0EA) !important; }
 /* the eyedropper row sits inside the padded palette: pull it back so its icon lines up with the rows below */
 .vk-cpal .vk-cp-acts { margin-left: -8px; margin-right: -8px; }
+.vk-cp-grid .vk-csw { width: auto; min-width: 20px; }
+

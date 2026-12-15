@@ -12,6 +12,10 @@ public sealed class EditorController : EditorControllerBase
 {
     public EditorController(IDocumentService documents, CurrentApp current) : base(documents, current) { }
 
+    /// <summary>Review › Thesaurus: meanings, synonyms, related words and opposites of one word (GET /pages/editor/thesaurus?w=happy).</summary>
+    [Microsoft.AspNetCore.Mvc.HttpGet]
+    public Microsoft.AspNetCore.Mvc.IActionResult Thesaurus(string? w) => Json(Vaikunth.AksharaPages.Thesaurus.ThesaurusService.Lookup(w ?? ""));
+
     protected override string BlankContent() =>
         JsonSerializer.Serialize(new PagesContent { Html = "<h1 class=\"pg-title\">Untitled document</h1><p>Start writing here.</p>" }, JsonSerializerOptions.Web);
 

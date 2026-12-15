@@ -188,16 +188,20 @@
     lay.innerHTML = "<div class='pg-laypop-h'><b>Layout options</b><button type='button' data-x title='Close'>×</button></div>" +
         "<div class='pg-laypop-sec'>In line with text</div><div class='pg-laypop-row'>" + WRAPS.slice(0, 1).map(function (w) { return "<button type='button' data-wrap='" + w[0] + "' title='" + w[1] + " | " + w[2] + "'>" + wrapIcon(w[0]) + "</button>"; }).join("") + "</div>" +
         "<div class='pg-laypop-sec'>With text wrapping</div><div class='pg-laypop-row'>" + WRAPS.slice(1).map(function (w) { return "<button type='button' data-wrap='" + w[0] + "' title='" + w[1] + " | " + w[2] + "'>" + wrapIcon(w[0]) + "</button>"; }).join("") + "</div>" +
-        "<p class='pg-laypop-tip' data-tip></p><div class='pg-laypop-foot'><button type='button' data-size><i class='fa fa-arrows-alt'></i> Size and position…</button></div>";
+        "<p class='pg-laypop-tip' data-laytip></p><div class='pg-laypop-foot'><button type='button' data-size><i class='fa fa-arrows-alt'></i> Size and position…</button></div>";
     document.body.appendChild(lay);
     function showLay() {
         var s = PG.selShape(); if (!s) return; var o = dataOf(s), cw = o.wrap || "inline";
         [].forEach.call(lay.querySelectorAll("[data-wrap]"), function (b) { b.classList.toggle("on", b.getAttribute("data-wrap") === cw); });
-        var w = WRAPS.filter(function (x) { return x[0] === cw; })[0]; lay.querySelector("[data-tip]").textContent = w ? w[1] + ": " + w[2] + "." : "";
+        var w = WRAPS.filter(function (x) { return x[0] === cw; })[0]; lay.querySelector("[data-laytip]").textContent = w ? w[1] + ": " + w[2] + "." : "";
         lay.hidden = false; var b = s.getBoundingClientRect(), L = Math.min(b.right + 62, innerWidth - lay.offsetWidth - 10);
         lay.style.left = L + "px"; lay.style.top = Math.max(60, Math.min(b.top, innerHeight - lay.offsetHeight - 10)) + "px";
     }
     lay.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    lay.addEventListener("mouseover", function (e) {
+        var b = e.target.closest && e.target.closest("[data-wrap]"), s = PG.selShape(), k = b ? b.getAttribute("data-wrap") : (s ? dataOf(s).wrap || "inline" : "inline");
+        var w = WRAPS.filter(function (x) { return x[0] === k; })[0]; lay.querySelector("[data-laytip]").textContent = w ? w[1] + ": " + w[2] + "." : "";
+    });
     lay.addEventListener("click", function (e) {
         if (e.target.closest("[data-x]")) { lay.hidden = true; return; }
         if (e.target.closest("[data-size]")) { lay.hidden = true; if (VK.handlers.pgShSize) VK.handlers.pgShSize(); return; }
@@ -348,7 +352,7 @@
         function prev() { document.getElementById("chPrev").innerHTML = chartSvg(read()).replace("<svg ", "<svg style='width:100%;height:auto' "); }
         ["chT", "chK", "chD"].forEach(function (id) { document.getElementById(id).addEventListener("input", prev); }); prev();
     }
-    on("pgChart", function () { chartDialog(null, null); });
+    on("pgChart", function () { (PG.chartDialog || chartDialog)(null, null); });
     // diagrams from a list
     var DTYPES = [["process", "Steps in a row"], ["cycle", "Cycle"], ["pyramid", "Pyramid"], ["tree", "Team chart"], ["list", "Stacked list"], ["target", "Target rings"]];
     function diagramSvg(d) {
@@ -379,7 +383,7 @@
     on("pgDiagram", function () { diagramDialog(null, null); });
     page.addEventListener("dblclick", function (e) {
         var img = e.target.closest("img[data-chart]"), dg = e.target.closest("img[data-diagram]");
-        try { if (img) chartDialog(JSON.parse(img.getAttribute("data-chart")), img); else if (dg) diagramDialog(JSON.parse(dg.getAttribute("data-diagram")), dg); } catch (x) { }
+        try { if (img) (PG.chartDialog || chartDialog)(JSON.parse(img.getAttribute("data-chart")), img); else if (dg) diagramDialog(JSON.parse(dg.getAttribute("data-diagram")), dg); } catch (x) { }
     });
     function mix(a, b, t) { return PG.mix(a, b, t); }
 

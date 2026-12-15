@@ -307,18 +307,37 @@
     // ---------------------------------------------------------------- sources, citations, bibliography
     function authors(s) { return (s.author || "").split(";").map(function (a) { return a.trim(); }).filter(Boolean); }
     function lastName(a) { return a.split(",")[0].trim(); }
+    // numbered styles count sources in the order they are first cited
+    var NUMBERED = { ieee: 1, vancouver: 1, iso690n: 1, gbt7714: 1 };
+    function citeNo(s) {
+        var seen = [], n = 0; page.querySelectorAll(".pg-cite").forEach(function (c) { var id = c.getAttribute("data-src"); if (seen.indexOf(id) < 0) seen.push(id); });
+        n = seen.indexOf(s.id); return n < 0 ? seen.length + 1 : n + 1;
+    }
+    function initials(a) { var p = a.split(","), first = (p[1] || "").trim(); return first ? first.split(/\s+/).map(function (x) { return x.charAt(0).toUpperCase(); }).join("") : ""; }
     function citeText(s) {
-        var a = authors(s), names = a.length > 2 ? lastName(a[0]) + " et al." : a.map(lastName).join(a.length === 2 ? (doc.citeStyle === "apa" ? " & " : " and ") : "");
+        var st = doc.citeStyle, a = authors(s), names = a.length > 2 ? lastName(a[0]) + " et al." : a.map(lastName).join(a.length === 2 ? (st === "apa" || st === "harvard" ? " & " : " and ") : "");
         names = names || s.title || "Anonymous";
-        if (doc.citeStyle === "mla") return "(" + names + ")";
-        if (doc.citeStyle === "chicago") return "(" + names + (s.year ? " " + s.year : "") + ")";
+        if (NUMBERED[st]) { var n = citeNo(s); return st === "vancouver" || st === "iso690n" ? "(" + n + ")" : "[" + n + "]"; }
+        if (st === "mla") return "(" + names + ")";
+        if (st === "chicago" || st === "turabian") return "(" + names + (s.year ? " " + s.year : "") + ")";
+        if (st === "harvard") return "(" + names + " " + (s.year || "n.d.") + ")";
+        if (st === "iso690") return "(" + names.toUpperCase() + " " + (s.year || "") + ")";
+        if (st === "gost") return "[" + names + ", " + (s.year || "") + "]";
         return "(" + names + ", " + (s.year || "n.d.") + ")";
     }
     function bibEntry(s) {
-        var a = authors(s).join(doc.citeStyle === "apa" ? ", & " : ", and "), t = PG.esc(s.title || "Untitled"), pub = PG.esc(s.publisher || ""), y = PG.esc(s.year || "n.d."), url = s.url ? ' <a href="' + PG.esc(s.url) + '" target="_blank" rel="noopener">' + PG.esc(s.url) + "</a>" : "";
+        var st = doc.citeStyle, au = authors(s), a = au.join(st === "apa" ? ", & " : ", and "), t = PG.esc(s.title || "Untitled"), pub = PG.esc(s.publisher || ""), y = PG.esc(s.year || "n.d."), url = s.url ? ' <a href="' + PG.esc(s.url) + '" target="_blank" rel="noopener">' + PG.esc(s.url) + "</a>" : "";
         a = PG.esc(a || "Anonymous");
-        if (doc.citeStyle === "mla") return a + ". <i>" + t + "</i>." + (pub ? " " + pub + "," : "") + " " + y + "." + url;
-        if (doc.citeStyle === "chicago") return a + ". " + y + ". <i>" + t + "</i>." + (pub ? " " + pub + "." : "") + url;
+        var short = PG.esc(au.map(function (x) { return initials(x) + " " + lastName(x); }).join(", ") || "Anonymous"), vanc = PG.esc(au.map(function (x) { return lastName(x) + " " + initials(x); }).join(", ") || "Anonymous");
+        var upper = PG.esc(au.map(function (x) { var p = x.split(","); return lastName(x).toUpperCase() + (p[1] ? "," + p[1] : ""); }).join("; ") || "ANONYMOUS");
+        if (st === "mla") return a + ". <i>" + t + "</i>." + (pub ? " " + pub + "," : "") + " " + y + "." + url;
+        if (st === "chicago" || st === "turabian") return a + ". " + (st === "chicago" ? y + ". <i>" + t + "</i>." + (pub ? " " + pub + "." : "") : "<i>" + t + "</i>." + (pub ? " " + pub + "," : "") + " " + y + ".") + url;
+        if (st === "harvard") return a + " (" + y + ") <i>" + t + "</i>." + (pub ? " " + pub + "." : "") + (url ? " Available at:" + url : "");
+        if (st === "ieee") return "[" + citeNo(s) + "] " + short + ", <i>" + t + "</i>." + (pub ? " " + pub + "," : "") + " " + y + "." + url;
+        if (st === "vancouver") return citeNo(s) + ". " + vanc + ". " + t + "." + (pub ? " " + pub + ";" : "") + " " + y + "." + url;
+        if (st === "iso690" || st === "iso690n") return (st === "iso690n" ? citeNo(s) + ". " : "") + upper + ". <i>" + t + "</i>." + (pub ? " " + pub + "," : "") + " " + y + "." + url;
+        if (st === "gbt7714") return "[" + citeNo(s) + "] " + PG.esc(au.map(function (x) { return lastName(x).toUpperCase() + " " + initials(x); }).join(", ") || "ANONYMOUS") + ". " + t + "[M]." + (pub ? " " + pub + "," : "") + " " + y + "." + url;
+        if (st === "gost") return vanc + " " + t + ". — " + (pub ? pub + ", " : "") + y + "." + url;
         return a + " (" + y + "). <i>" + t + "</i>." + (pub ? " " + pub + "." : "") + url;
     }
     function sourceMenu() {
@@ -339,13 +358,13 @@
     VK.on("cite", function (id) {
         var s = doc.sources.find(function (x) { return x.id === id; }); if (!s) return;
         PG.insertNodes('<span class="pg-cite" data-src="' + s.id + '" contenteditable="false">' + PG.esc(citeText(s)) + "</span>\u00a0");
-        refreshBiblio();
+        refreshCites(); refreshBiblio();
     });
     function refreshCites() { page.querySelectorAll(".pg-cite").forEach(function (c) { var s = doc.sources.find(function (x) { return x.id === c.getAttribute("data-src"); }); c.textContent = s ? citeText(s) : "(source removed)"; }); }
     function biblioHtml() {
         var used = {}; page.querySelectorAll(".pg-cite").forEach(function (c) { used[c.getAttribute("data-src")] = 1; });
-        var list = doc.sources.filter(function (s) { return used[s.id] || !page.querySelector(".pg-cite"); }).sort(function (a, b) { return (a.author || a.title || "").localeCompare(b.author || b.title || ""); });
-        return '<div class="pg-biblio-head">' + (doc.citeStyle === "mla" ? "Works cited" : doc.citeStyle === "chicago" ? "Bibliography" : "References") + "</div>" +
+        var list = doc.sources.filter(function (s) { return used[s.id] || !page.querySelector(".pg-cite"); }).sort(function (a, b) { return NUMBERED[doc.citeStyle] ? citeNo(a) - citeNo(b) : (a.author || a.title || "").localeCompare(b.author || b.title || ""); });
+        return '<div class="pg-biblio-head">' + (doc.citeStyle === "mla" ? "Works cited" : doc.citeStyle === "chicago" || doc.citeStyle === "turabian" ? "Bibliography" : doc.citeStyle === "gost" ? "Literature" : "References") + "</div>" +
             (list.length ? list.map(function (s) { return '<p class="pg-biblio-item">' + bibEntry(s) + "</p>"; }).join("") : "<p>No sources yet. Add them with Citation, Add a new source.</p>");
     }
     function refreshBiblio() { page.querySelectorAll(".pg-biblio").forEach(function (b) { b.innerHTML = biblioHtml(); }); }
@@ -356,7 +375,6 @@
         page.appendChild(sec); changed(); PG.goto(sec);
     });
     VK.on("citeStyle", function (v) { doc.citeStyle = v; refreshCites(); refreshBiblio(); changed(); });
-    var cs = document.querySelector('select[data-cmd="citeStyle"]'); if (cs) cs.value = doc.citeStyle;
     VK.on("sourceManage", function () { drawSources(); PG.dialog("sourcesDialog"); });
     function drawSources() {
         document.getElementById("sourcesManage").innerHTML = doc.sources.length ? doc.sources.map(function (s) {

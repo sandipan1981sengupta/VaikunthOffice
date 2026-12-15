@@ -1,0 +1,38 @@
+/* ---------------- v46 modern fields everywhere (vk-fields.js): selects and date boxes look like the modern controls ---------------- */
+.vkx-dd { position: relative; display: inline-block; min-width: 120px; width: 100%; vertical-align: middle; font: 13.5px Inter, "Segoe UI", sans-serif; }
+.vkx-native { position: absolute !important; opacity: 0 !important; pointer-events: none !important; width: 1px !important; height: 1px !important; left: 8px; bottom: 0; }
+.vkx-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(100,116,139,.32); background: rgba(255,255,255,.9); color: #0b1220; font: inherit; cursor: pointer; text-align: left; box-shadow: 0 1px 2px rgba(15,23,42,.04); transition: border-color .18s, box-shadow .18s; }
+.vkx-toggle:hover { border-color: color-mix(in srgb, var(--app, #3F45B5) 50%, transparent); }
+.vkx-toggle:focus-visible, .vkx-dd.open .vkx-toggle { outline: none; border-color: var(--app, #3F45B5); box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #3F45B5) 16%, transparent); }
+.vkx-selected { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vkx-selected.vkx-ph { color: #94a3b8; }
+.vkx-arrow, .vkx-cal-ico { flex: none; color: #64748b; transition: transform .18s; } .vkx-dd.open .vkx-arrow { transform: rotate(180deg); color: var(--app, #3F45B5); }
+.vkx-dd.vkx-disabled .vkx-toggle { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+.vkx-dd.vkx-compact { width: auto; min-width: 70px; } .vkx-dd.vkx-compact .vkx-toggle { min-height: 28px; padding: 3px 8px; border-radius: 8px; font-size: 12.5px; }
+.vkx-pop { position: fixed; z-index: 100000; max-width: min(420px, 92vw); padding: 6px; border-radius: 14px; background: rgba(255,255,255,.98); border: 1px solid rgba(15,23,42,.08); box-shadow: 0 12px 28px rgba(15,23,42,.14), 0 4px 8px rgba(15,23,42,.05); color: #0b1220; font: 13.5px Inter, "Segoe UI", sans-serif; animation: vkxIn .14s ease both; }
+.vkx-pop[hidden] { display: none; }
+@keyframes vkxIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.vkx-list { max-height: 280px; overflow: auto; }
+.vkx-search-wrap { padding: 2px 2px 6px; } .vkx-search { width: 100%; box-sizing: border-box; height: 34px; border-radius: 10px; border: 1px solid rgba(100,116,139,.3); padding: 0 10px; font: inherit; background: #fff; color: inherit; outline: none; }
+.vkx-search:focus { border-color: var(--app, #3F45B5); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app, #3F45B5) 14%, transparent); }
+.vkx-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.vkx-opt:hover, .vkx-opt.hot { background: color-mix(in srgb, var(--app, #3F45B5) 8%, transparent); }
+.vkx-opt.on { background: color-mix(in srgb, var(--app, #3F45B5) 13%, transparent); color: var(--app, #3F45B5); font-weight: 600; }
+.vkx-opt.off { opacity: .45; cursor: default; }
+.vkx-tick { width: 10px; height: 6px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-2px); flex: none; }
+.vkx-group { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+.vkx-none { padding: 10px; color: #94a3b8; font-size: 12.5px; }
+.vkx-calpop { width: 270px; padding: 10px; }
+.vkx-cal-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; } .vkx-cal-head b { flex: 1; text-align: center; font-weight: 700; }
+.vkx-cal-head button, .vkx-cal-foot button { border: 0; background: none; border-radius: 8px; padding: 4px 8px; cursor: pointer; color: inherit; font: inherit; }
+.vkx-cal-head button:hover, .vkx-cal-foot button:hover { background: color-mix(in srgb, var(--app, #3F45B5) 10%, transparent); }
+.vkx-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.vkx-dow { text-align: center; font-size: 11px; font-weight: 700; color: #94a3b8; padding: 4px 0; }
+.vkx-day { height: 32px; border: 0; border-radius: 9px; background: none; cursor: pointer; font: inherit; color: inherit; }
+.vkx-day:hover { background: color-mix(in srgb, var(--app, #3F45B5) 10%, transparent); } .vkx-day.out { color: #b6bccb; } .vkx-day:disabled { opacity: .3; cursor: default; }
+.vkx-day.today { box-shadow: inset 0 0 0 1.5px var(--app, #3F45B5); } .vkx-day.on { background: var(--app, #3F45B5); color: #fff; font-weight: 700; }
+.vkx-cal-foot { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(15,23,42,.07); } .vkx-cal-foot button { color: var(--app, #3F45B5); font-weight: 600; }
+html[data-theme=dark] .vkx-toggle, .vk-dark .vkx-toggle { background: rgba(30,32,52,.92); border-color: rgba(255,255,255,.16); color: #e6e8f5; }
+html[data-theme=dark] .vkx-pop, .vk-dark .vkx-pop { background: rgba(28,30,48,.98); border-color: rgba(255,255,255,.1); color: #e6e8f5; }
+html[data-theme=dark] .vkx-search, .vk-dark .vkx-search { background: #23253a; border-color: #383b58; }
+html[data-theme=dark] .vkx-opt.on, .vk-dark .vkx-opt.on, html[data-theme=dark] .vkx-cal-foot button, .vk-dark .vkx-cal-foot button { color: #b4b9ff; }
+html[data-theme=dark] .vkx-dd.vkx-disabled .vkx-toggle, .vk-dark .vkx-dd.vkx-disabled .vkx-toggle { background: #26283c; color: #6b6f8c; }

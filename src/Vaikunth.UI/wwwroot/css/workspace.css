@@ -602,9 +602,6 @@ html.vk-busy .vk-admin-ws > *, .vk-panel-swapped .vk-admin-ws > * { animation: n
     .vk-fixed-shell .vk-hub-scroll, .vk-fixed-shell .vk-ws-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 16px;
         margin: -10px -10px -16px; padding: 10px 10px 16px; scroll-behavior: smooth; overscroll-behavior: contain;
         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 14px), transparent 100%); }
-    .vk-fixed-shell .vk-hub-scroll::-webkit-scrollbar, .vk-fixed-shell .vk-ws-scroll::-webkit-scrollbar { width: 8px; }
-    .vk-fixed-shell .vk-hub-scroll::-webkit-scrollbar-thumb, .vk-fixed-shell .vk-ws-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--vk-text-2) 35%, transparent); border-radius: 8px; }
-    .vk-fixed-shell .vk-hub-scroll::-webkit-scrollbar-track, .vk-fixed-shell .vk-ws-scroll::-webkit-scrollbar-track { background: transparent; }
     .vk-fixed-shell .vk-ws-scroll .vk-insp { top: 0; }   /* inside the scrolling part the details pane sticks to its top */
     .vk-fixed-shell .vk-hub-hero { min-height: 200px; padding: 24px 32px; }
 }

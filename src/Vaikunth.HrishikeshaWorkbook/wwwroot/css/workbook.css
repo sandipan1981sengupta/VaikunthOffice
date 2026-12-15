@@ -922,3 +922,4 @@ dialog.wb-pq::backdrop { background: rgba(20,22,48,.22); }
 .vk-dark .wb-dm-card, .vk-dark .wb-dm-rel { background: rgba(36, 39, 58, .7); border-color: #34374F; }
 .vk-dark .wb-dm-card ul { color: #C9CCE6; }
 .vk-dark .wb-dm-add select, .vk-dark .wb-dm-add input, .vk-dark .wb-dm-sec > select { background: #23263A; border-color: #3A3E55; color: #E6E8F5; }
+.vk-appbar .wb-people{margin:0 10px 0 4px}

@@ -84,6 +84,12 @@
                 var h = pop.offsetHeight;
                 if (r.bottom + 4 + h > window.innerHeight - 8) pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 14) + "px";
                 if (VK.onMenuOpen) VK.onMenuOpen(wrap, pop);
+                // one scrollbar per menu: inner galleries grow, only the menu itself scrolls
+                setTimeout(function () {
+                    [].forEach.call(pop.querySelectorAll("*"), function (el) {
+                        if (el.closest("[data-own-scroll]")) return; if (el.clientHeight > 40 && el.scrollHeight > el.clientHeight + 2) { var cs = getComputedStyle(el); if (/auto|scroll/.test(cs.overflowY)) { el.style.maxHeight = "none"; el.style.overflowY = "visible"; } }
+                    });
+                }, 0);
             }
             return;
         }
@@ -317,8 +323,9 @@
         function html(text) {
             var keys = "", m = /\s*\(((?:Ctrl|Alt|Shift|Cmd|Esc|F\d+|Enter|Tab|Del)[^)]*)\)\s*$/i.exec(text);
             if (m) { text = text.slice(0, m.index); keys = '<span class="vk-tip-keys">' + m[1].split("+").map(function (k) { return "<kbd>" + esc(k.trim()) + "</kbd>"; }).join('<i>+</i>') + "</span>"; }
-            var i = text.indexOf(": ");
-            var body = i > 0 && i < 40 ? "<b>" + esc(text.slice(0, i)) + "</b><span>" + esc(text.slice(i + 2)) + "</span>" : "<b>" + esc(text) + "</b>";
+            var i = text.indexOf(": "), n = 2, j = text.indexOf(" | ");
+            if (j > 0 && j < 60) { i = j; n = 3; }   // "Name | what it does" reads the same as "Name: what it does"
+            var body = i > 0 && i < 60 ? "<b>" + esc(text.slice(0, i)) + "</b><span>" + esc(text.slice(i + n)) + "</span>" : "<b>" + esc(text) + "</b>";
             return '<div class="vk-tip-row"><div class="vk-tip-text">' + body + "</div>" + keys + "</div>";
         }
         function place(target) {
