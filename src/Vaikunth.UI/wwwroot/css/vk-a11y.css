@@ -61,3 +61,9 @@
 .vk-dark .vka-sum button.on, [data-theme="dark"] .vka-sum button.on { background: color-mix(in srgb, var(--app, #7C83FF) 22%, transparent); }
 .vk-dark .vka-n, [data-theme="dark"] .vka-n { background: rgba(255, 255, 255, .1); }
 @media (max-width: 760px) { .vka-pane { left: 10px; right: 10px; width: auto; top: auto; height: 60vh; } }
+
+/* the Alt text window is the app's standard window now (VK.splitWindow); these style its contents */
+.vka-alt-dialog textarea { width: 100%; box-sizing: border-box; border: 1px solid rgba(31, 34, 56, .16); border-radius: 12px; padding: 9px 11px; font: 13px/1.45 Inter, sans-serif; resize: vertical; background: rgba(255, 255, 255, .8); color: inherit; }
+.vka-alt-dialog textarea:focus { outline: 2px solid color-mix(in srgb, var(--app, #3F45B5) 45%, transparent); border-color: var(--app, #3F45B5); }
+.vka-alt-dialog .vka-deco { margin-top: 10px; }
+.vk-dark .vka-alt-dialog textarea, [data-theme="dark"] .vka-alt-dialog textarea { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); color: #E6E8F5; }

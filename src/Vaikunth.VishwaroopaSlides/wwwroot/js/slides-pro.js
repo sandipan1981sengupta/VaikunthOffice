@@ -280,20 +280,19 @@
         function mmss(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); }
         var paceNote = !spoken ? "We didn't hear anything. Check the microphone and the subtitle language (Slide Show › Subtitle settings)." : wpm > 170 ? "On the fast side. Most listeners are comfortable at 100 to 160 words a minute." : wpm < 95 ? "On the slow side. Aim for 100 to 160 words a minute." : "Just right: easy to follow.";
         var rows = Object.keys(c.times).sort(function (a, b) { return a - b; }).map(function (k) { var sw = (c.slides[k] || { words: [] }).words.length; return "<tr><td>" + (+k + 1) + "</td><td>" + esc(SL.slideTitle ? SL.slideTitle(deck().slides[k]) : "") + "</td><td>" + mmss(c.times[k]) + "</td><td>" + sw + "</td></tr>"; }).join("");
-        var back = document.createElement("div"); back.className = "slp-rep-back";
-        back.innerHTML = "<div class='slp-rep' role='dialog' aria-label='Rehearsal report'><div class='slp-rep-h'><span><i class='fa fa-microphone'></i></span><b>Rehearsal report</b><button type='button' class='slp-x' title='Close'><i class='fa fa-times'></i></button></div>" +
-            "<div class='slp-rep-kpis'><div><b>" + mmss(total) + "</b><small>Total time</small></div><div class='" + (wpm > 170 || (spoken && wpm < 95) ? "warn" : "good") + "'><b>" + (spoken ? wpm : "–") + "</b><small>Words a minute</small></div><div class='" + (fillN > 5 ? "warn" : "good") + "'><b>" + fillN + "</b><small>Filler words</small></div><div class='" + (read.length ? "warn" : "good") + "'><b>" + read.length + "</b><small>Slides read aloud</small></div></div>" +
+        // the app's standard window (VK.splitWindow in vaikunth.js), like every other window in Slides
+        var back = VK.splitWindow({ id: "slpRepDialog", cls: "slp-rep-dialog", icon: "microphone", width: 640, title: "Rehearsal report",
+            sub: "How your run-through went: time, pace, filler words and each slide.", tip: "Rehearse a few times: the pace settles by the second run.",
+            foot: "<span class='vk-dialog-hint'><kbd>Esc</kbd> closes</span><button type='button' class='vk-btn vk-btn-light slp-again'><i class='fa fa-refresh'></i> Rehearse again</button><button type='button' class='vk-btn vk-btn-primary' data-x>Done</button>",
+            body: "<div class='slp-rep-kpis'><div><b>" + mmss(total) + "</b><small>Total time</small></div><div class='" + (wpm > 170 || (spoken && wpm < 95) ? "warn" : "good") + "'><b>" + (spoken ? wpm : "–") + "</b><small>Words a minute</small></div><div class='" + (fillN > 5 ? "warn" : "good") + "'><b>" + fillN + "</b><small>Filler words</small></div><div class='" + (read.length ? "warn" : "good") + "'><b>" + read.length + "</b><small>Slides read aloud</small></div></div>" +
             "<div class='slp-rep-sec'><h4><i class='fa fa-tachometer'></i> Pace</h4><p>" + esc(paceNote) + "</p></div>" +
             "<div class='slp-rep-sec'><h4><i class='fa fa-commenting-o'></i> Filler words</h4><p>" + (fillN ? fills.map(function (k) { return "<span class='slp-tag'>" + esc(k) + " ×" + c.fill[k] + "</span>"; }).join(" ") + "<br>A short silent pause sounds more confident than a filler." : "None heard. Well done.") + "</p></div>" +
             "<div class='slp-rep-sec'><h4><i class='fa fa-book'></i> Reading the slide</h4><p>" + (read.length ? "On slide" + (read.length > 1 ? "s " : " ") + read.join(", ") + " you read the words on the slide. People read faster than you speak: add to the slide, don't repeat it." : "You spoke in your own words. Good.") + "</p></div>" +
             (reps.length ? "<div class='slp-rep-sec'><h4><i class='fa fa-repeat'></i> Said often</h4><p>" + reps.map(function (k) { return "<span class='slp-tag'>“" + esc(k) + "” ×" + tri[k] + "</span>"; }).join(" ") + "</p></div>" : "") +
             (longS.length ? "<div class='slp-rep-sec'><h4><i class='fa fa-clock-o'></i> Long stops</h4><p>Slide " + longS.join(", ") + " took more than three minutes. Think about splitting it.</p></div>" : "") +
-            "<table class='slp-rep-t'><thead><tr><th>#</th><th>Slide</th><th>Time</th><th>Words</th></tr></thead><tbody>" + rows + "</tbody></table>" +
-            "<div class='slp-rep-btns'><button type='button' class='slp-again'><i class='fa fa-refresh'></i> Rehearse again</button><button type='button' class='slp-done'>Done</button></div></div>";
-        document.body.appendChild(back);
+            "<table class='slp-rep-t'><thead><tr><th>#</th><th>Slide</th><th>Time</th><th>Words</th></tr></thead><tbody>" + rows + "</tbody></table>" });
         back.addEventListener("click", function (e) {
-            if (e.target === back || e.target.closest(".slp-x,.slp-done")) back.remove();
-            else if (e.target.closest(".slp-again")) { back.remove(); startCoach(); }
+            if (e.target.closest(".slp-again")) { back.closeWin(); startCoach(); }
         });
     }
     SL.coachHeard = heard;

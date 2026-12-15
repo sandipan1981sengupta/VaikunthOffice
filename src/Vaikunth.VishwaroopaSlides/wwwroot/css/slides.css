@@ -1290,3 +1290,7 @@ html[data-theme=dark] .slw-sw button.auto, .vk-dark .slw-sw button.auto { backgr
 .vk-dark .slp-rep-t th, .vk-dark .slp-rep-t td { border-color: #334155; }
 .vk-dark .slp-done { background: #1e293b; border-color: #334155; color: #e2e8f0; }
 .vk-dark .slp-again { background: #f59e0b; color: #111827; }
+
+/* the Rehearsal report is the app's standard window now (VK.splitWindow); these style its contents */
+.slp-rep-dialog .slp-rep-kpis div { background: rgba(255,255,255,.6); }
+.vk-dark .slp-rep-dialog .slp-rep-kpis div, [data-theme="dark"] .slp-rep-dialog .slp-rep-kpis div { background: rgba(255,255,255,.04); }

@@ -94,17 +94,18 @@
         });
     }
     function ask(old, next, done) {
-        var back = document.createElement("div"); back.className = "vkl-ask-back";
-        back.innerHTML = "<div class='vkl-ask' role='dialog' aria-label='Why lower the label'><b><i class='fa fa-level-down'></i> Lower the label?</b><p>From <span style='color:" + old.color + "'>" + esc(old.name) + "</span> to " + (next ? "<span style='color:" + next.color + "'>" + esc(next.name) + "</span>" : "no label") + ". Your company asks why; the reason is kept in the audit log.</p>" +
-            "<div class='vkl-why'>" + ["The file no longer has sensitive data", "It was labelled too high by mistake", "It has been approved for sharing"].map(function (t) { return "<label><input type='radio' name='vklwhy' value='" + esc(t) + "'> " + esc(t) + "</label>"; }).join("") +
-            "<label><input type='radio' name='vklwhy' value=''> Other: <input class='vkl-other' maxlength='200'></label></div><div class='vkl-ask-f'><button type='button' class='vk-btn vk-btn-light' data-x>Cancel</button><button type='button' class='vk-btn vk-btn-grad' data-ok>Change label</button></div></div>";
-        document.body.appendChild(back);
+        // the app's standard window (VK.splitWindow in vaikunth.js), like every other window in the editors
+        var back = VK.splitWindow({ id: "vklAskDialog", cls: "vkl-ask-dialog", icon: "level-down", width: 480, title: "Lower the label?",
+            sub: "Your company asks why. The reason is kept in the audit log.", tip: "A lower label can turn downloads, printing and copying back on.",
+            body: "<p>From <span style='color:" + old.color + "'>" + esc(old.name) + "</span> to " + (next ? "<span style='color:" + next.color + "'>" + esc(next.name) + "</span>" : "no label") + ".</p>" +
+                "<div class='vkl-why'>" + ["The file no longer has sensitive data", "It was labelled too high by mistake", "It has been approved for sharing"].map(function (t) { return "<label><input type='radio' name='vklwhy' value='" + esc(t) + "'> " + esc(t) + "</label>"; }).join("") +
+                "<label><input type='radio' name='vklwhy' value=''> Other: <input class='vkl-other' maxlength='200'></label></div>",
+            foot: "<span class='vk-dialog-hint'><kbd>Esc</kbd> closes</span><button type='button' class='vk-btn vk-btn-light' data-x>Cancel</button><button type='button' class='vk-btn vk-btn-primary' data-ok><i class='fa fa-check'></i> Change label</button>" });
         back.addEventListener("click", function (e) {
-            if (e.target === back || e.target.closest("[data-x]")) back.remove();
-            else if (e.target.closest("[data-ok]")) {
+            if (e.target.closest("[data-ok]")) {
                 var r = back.querySelector("input[name=vklwhy]:checked"), why = r ? (r.value || back.querySelector(".vkl-other").value.trim()) : "";
                 if (!why) { VK.toast("Pick or type a reason."); return; }
-                back.remove(); done(why);
+                back.closeWin(); done(why);
             }
         });
     }

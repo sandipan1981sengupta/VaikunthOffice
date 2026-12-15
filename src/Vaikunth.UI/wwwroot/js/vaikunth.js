@@ -192,6 +192,51 @@
     });
     function closeMenus() { document.querySelectorAll(".vk-menu-pop").forEach(function (m) { m.hidden = true; }); }
 
+    // ---- a window made by script that looks like every other window (the vk-dialog tag helper's vk-split layout) ----
+    /** VK.splitWindow({ id, title, sub, icon, width, body, foot, tip, cls, onClose }) opens a glass window with the app's
+        coloured side panel (copied from a window already on the page, so the app's own icon, name and colour show),
+        a title band you can drag, Esc / × / a click outside to close, and a footer. body and foot are HTML; foot left
+        out gives "Esc closes" and a Close button. Any [data-x] inside closes it. Returns the dialog; d.closeWin() closes it. */
+    VK.splitWindow = function (o) {
+        o = o || {};
+        var esc = function (t) { var x = document.createElement("div"); x.textContent = t == null ? "" : String(t); return x.innerHTML; };
+        if (o.id) { var old = document.getElementById(o.id); if (old) { if (old.open) old.close(); old.remove(); } }
+        var d = document.createElement("dialog");
+        if (o.id) d.id = o.id;
+        d.className = "vk-dialog vk-split vk-script-win" + (o.cls ? " " + o.cls : "");
+        d.style.width = "min(calc(" + (o.width || 560) + "px + 210px), calc(100vw - 32px))";
+        var model = document.querySelector("dialog.vk-dialog[style*='--app']");
+        if (model) { d.style.setProperty("--app", model.style.getPropertyValue("--app")); d.style.setProperty("--app-tint", model.style.getPropertyValue("--app-tint")); }
+        var srcSide = document.querySelector("dialog.vk-split:not(.vk-script-win) .vk-dlg-side"), side;
+        if (srcSide) side = srcSide.cloneNode(true);
+        else {
+            side = document.createElement("aside"); side.className = "vk-dlg-side"; side.setAttribute("aria-hidden", "true");
+            side.innerHTML = "<span class='vk-dlg-side-ic'><img src='/_content/Vaikunth.UI/images/vaikunth-logo.svg' alt=''></span><small class='vk-dlg-side-eb'>Vaikunth Desk</small><b class='vk-dlg-side-name'>" + esc(o.title) + "</b><span class='vk-dlg-side-tip'></span>";
+        }
+        var mark = side.querySelector(".vk-dlg-side-mark");
+        if (!mark) { mark = document.createElement("i"); side.insertBefore(mark, side.querySelector(".vk-dlg-side-tip")); }
+        mark.className = "vk-dlg-side-mark fa fa-" + (o.icon || "window-maximize");
+        var tip = side.querySelector(".vk-dlg-side-tip");
+        if (tip) tip.innerHTML = o.tip ? "<i class='fa fa-lightbulb-o'></i> " + esc(o.tip) : "<i class='fa fa-keyboard-o'></i> <kbd>Esc</kbd> closes. Drag the title to move the window.";
+        var tid = (o.id || "vkWin" + Date.now()) + "Title";
+        d.setAttribute("aria-labelledby", tid);
+        d.innerHTML = "<span class='vk-dlg-orb vk-dlg-orb1' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb2' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb3' aria-hidden='true'></span>" +
+            "<form method='dialog' class='vk-dialog-inner'>" + side.outerHTML + "<div class='vk-dlg-main'>" +
+            "<div class='vk-dialog-head'><span class='vk-dialog-ic'><i class='fa fa-" + (o.icon || "window-maximize") + "'></i></span><div class='vk-dialog-titles'><h3 id='" + tid + "'>" + esc(o.title) + "</h3>" + (o.sub ? "<p class='vk-dialog-sub'>" + esc(o.sub) + "</p>" : "") + "</div>" +
+            "<button type='button' class='vk-dialog-x' data-x aria-label='Close' title='Close (Esc)'><i class='fa fa-times'></i></button></div>" +
+            (o.bar || "") +
+            "<div class='vk-dialog-body'>" + (o.body || "") + "</div>" +
+            "<div class='vk-dialog-foot'>" + (o.foot != null ? o.foot : "<span class='vk-dialog-hint'><kbd>Esc</kbd> closes</span><button type='button' class='vk-btn vk-btn-light' data-x>Close</button>") + "</div>" +
+            "</div></form>";
+        document.body.appendChild(d);
+        d.closeWin = function () { if (VK.closeDialog) VK.closeDialog(d); else if (d.open) d.close(); };
+        d.addEventListener("close", function () { if (d.parentNode) d.remove(); if (o.onClose) o.onClose(d); });
+        d.addEventListener("click", function (e) { if (e.target === d || (e.target.closest && e.target.closest("[data-x]"))) { e.preventDefault(); d.closeWin(); } });
+        d.addEventListener("submit", function (e) { e.preventDefault(); });   // Enter in a box never closes the window by itself
+        d.showModal();
+        return d;
+    };
+
     // ---- glass windows: slide down when they close (× / Close / Esc) ----
     VK.closeDialog = function (d) {
         if (!d || !d.open || d.classList.contains("vk-closing")) return;

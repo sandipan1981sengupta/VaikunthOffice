@@ -53,7 +53,7 @@ body.vkl-nocopy .pg-page, body.vkl-nocopy .sl-txt, body.vkl-nocopy .wb-grid { -w
 .vkad-find > i { position: absolute; left: 11px; color: #94A3B8; font-size: 13px; pointer-events: none; }
 .vkad-q { border: 1px solid rgba(30,32,96,.14); border-radius: 11px; padding: 7px 11px 7px 31px; font: inherit; font-size: 13px; min-width: 210px; background: rgba(255,255,255,.7); color: inherit; outline: none; }
 .vkad-q:focus { border-color: var(--app, #4F46E5); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app, #4F46E5) 18%, transparent); }
-.vk-dialog.vk-split .vkad-body { padding: 14px 24px 18px; }
+.vk-dialog.vk-split.vkad-dialog .vk-dialog-body { padding: 14px 24px 18px; }
 .vkad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
 .vkad-card { display: flex; gap: 12px; padding: 14px; border: 1px solid rgba(30,32,96,.1); border-radius: 16px; align-items: flex-start; background: rgba(255,255,255,.6); transition: box-shadow .15s, transform .15s; }
 .vkad-card:hover { box-shadow: 0 14px 30px -18px rgba(15,23,42,.4); transform: translateY(-1px); }
@@ -130,3 +130,9 @@ table.pg-linked { outline: 1px dashed color-mix(in srgb, #0F9D58 45%, transparen
 @media print { .vk-live-carets { display: none; } }
 
 .vk-dark .vkad-card, [data-theme="dark"] .vkad-card { background: rgba(255,255,255,.04); }
+/* "Lower the label?" is the app's standard window now (VK.splitWindow); these style its contents */
+.vkl-ask-dialog p { margin: 0 0 12px; color: #475569; line-height: 1.5; }
+.vkl-ask-dialog p span { font-weight: 700; }
+.vkl-ask-dialog .vkl-other { background: rgba(255,255,255,.8); }
+.vk-dark .vkl-ask-dialog p, [data-theme="dark"] .vkl-ask-dialog p { color: #A9AECB; }
+.vk-dark .vkl-ask-dialog .vkl-other, [data-theme="dark"] .vkl-ask-dialog .vkl-other { background: #12142A; }

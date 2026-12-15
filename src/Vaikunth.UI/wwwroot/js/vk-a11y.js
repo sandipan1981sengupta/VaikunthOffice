@@ -127,18 +127,17 @@
     };
     /** Asks for alt text (or "decorative"); cb(text, decorative). */
     A.askAlt = function (cur, cb) {
-        var d = document.createElement("div"); d.className = "vka-alt-back";
-        d.innerHTML = "<div class='vka-alt' role='dialog' aria-label='Alt text'><div class='vka-head'><span class='vka-ic'><i class='fa fa-picture-o'></i></span><b>Alt text</b><button type='button' class='vka-x' data-x='1' title='Close'><i class='fa fa-times'></i></button></div>" +
-            "<p class='vka-why'>How would you describe this to someone who can't see it? One or two sentences: what it shows and why it matters.</p>" +
-            "<textarea rows='4' maxlength='400' placeholder='e.g. Bar chart: sales grew from ₹2 lakh in April to ₹5 lakh in June'>" + esc(cur || "") + "</textarea>" +
-            "<label class='vka-deco'><input type='checkbox'/> Only decoration (screen readers skip it)</label>" +
-            "<div class='vka-alt-btns'><button type='button' class='vk-btn vk-btn-light' data-x='1'>Cancel</button><button type='button' class='vk-btn vk-btn-primary' data-ok='1'>Save</button></div></div>";
-        document.body.appendChild(d);
+        // the app's standard window (VK.splitWindow in vaikunth.js), like every other window in the editors
+        var d = VK.splitWindow({ id: "vkaAltDialog", cls: "vka-alt-dialog", icon: "picture-o", width: 520, title: "Alt text",
+            sub: "How would you describe this to someone who can't see it? One or two sentences: what it shows and why it matters.",
+            tip: "Screen readers read this out in place of the picture.",
+            body: "<textarea rows='4' maxlength='400' placeholder='e.g. Bar chart: sales grew from ₹2 lakh in April to ₹5 lakh in June'>" + esc(cur || "") + "</textarea>" +
+                "<label class='vka-deco'><input type='checkbox'/> Only decoration (screen readers skip it)</label>",
+            foot: "<span class='vk-dialog-hint'><kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves</span><button type='button' class='vk-btn vk-btn-light' data-x>Cancel</button><button type='button' class='vk-btn vk-btn-primary' data-ok='1'><i class='fa fa-check'></i> Save</button>" });
         var ta = d.querySelector("textarea"), ck = d.querySelector(".vka-deco input");
         ck.addEventListener("change", function () { ta.disabled = ck.checked; });
-        setTimeout(function () { ta.focus(); }, 30);
-        function close() { d.remove(); }
-        d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-x]")) close(); else if (e.target.closest("[data-ok]")) { var t = ta.value.trim(); if (!t && !ck.checked) { ta.focus(); return; } close(); cb(t, ck.checked); } });
-        d.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") close(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) d.querySelector("[data-ok]").click(); });
+        ta.focus();
+        d.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { var t = ta.value.trim(); if (!t && !ck.checked) { ta.focus(); return; } d.closeWin(); cb(t, ck.checked); } });
+        d.addEventListener("keydown", function (e) { if (e.key !== "Escape") e.stopPropagation(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) d.querySelector("[data-ok]").click(); });
     };
 })();
