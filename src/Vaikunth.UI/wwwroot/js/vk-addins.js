@@ -128,15 +128,44 @@
     function load() {
         return fetch("/compliance/store?app=" + app, { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) { store = j; return j; });
     }
+    /** The app's coloured side panel, as the other windows of this page draw it (same icon, name and colour). */
+    function sidePanel() {
+        var mine = document.querySelector("dialog.vk-split .vk-dlg-side");
+        var side;
+        if (mine) side = mine.cloneNode(true);
+        else {
+            side = document.createElement("aside"); side.className = "vk-dlg-side"; side.setAttribute("aria-hidden", "true");
+            side.innerHTML = "<span class='vk-dlg-side-ic'><img src='/_content/Vaikunth.UI/images/vaikunth-logo.svg' alt=''></span><small class='vk-dlg-side-eb'>Vaikunth Desk</small><b class='vk-dlg-side-name'>Add-ins</b><span class='vk-dlg-side-tip'></span>";
+        }
+        var mark = side.querySelector(".vk-dlg-side-mark");
+        if (!mark) { mark = document.createElement("i"); side.insertBefore(mark, side.querySelector(".vk-dlg-side-tip")); }
+        mark.className = "vk-dlg-side-mark fa fa-puzzle-piece";
+        var tip = side.querySelector(".vk-dlg-side-tip");
+        if (tip) tip.innerHTML = "<i class='fa fa-lightbulb-o'></i> An add-in opens beside your file. It can only read what you pick and put text in.";
+        return side.outerHTML;
+    }
     function storeWin(mineOnly) {
         load().then(function (j) {
-            var old = document.querySelector(".vkad-back"); if (old) old.remove();
-            var back = document.createElement("div"); back.className = "vkad-back";
+            var old = document.getElementById("vkadDialog"); if (old) { if (old.open) old.close(); old.remove(); }
             var cats = ["All"]; j.addins.forEach(function (a) { if (cats.indexOf(a.category) < 0) cats.push(a.category); });
-            back.innerHTML = "<div class='vkad-win' role='dialog' aria-label='Add-ins'><div class='vkad-wh'><span class='vkad-logo'><i class='fa fa-puzzle-piece'></i></span><div><b>Add-ins</b><small>Small tools that open beside your file. They can only read what you pick and put text in.</small></div><button type='button' class='vkad-x' data-x title='Close'><i class='fa fa-times'></i></button></div>" +
+            // the same window as the rest of the app (vk-dialog vk-split): coloured side panel, glass, title band you can drag, Esc closes
+            var back = document.createElement("dialog");
+            back.id = "vkadDialog";
+            back.className = "vk-dialog vk-split vkad-dialog";
+            back.setAttribute("aria-labelledby", "vkadTitle");
+            back.style.width = "min(calc(860px + 210px), calc(100vw - 32px))";
+            var anyDlg = document.querySelector("dialog.vk-dialog[style*='--app']");
+            if (anyDlg) { back.style.setProperty("--app", anyDlg.style.getPropertyValue("--app")); back.style.setProperty("--app-tint", anyDlg.style.getPropertyValue("--app-tint")); }
+            back.innerHTML = "<span class='vk-dlg-orb vk-dlg-orb1' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb2' aria-hidden='true'></span><span class='vk-dlg-orb vk-dlg-orb3' aria-hidden='true'></span>" +
+                "<form method='dialog' class='vk-dialog-inner'>" + sidePanel() + "<div class='vk-dlg-main'>" +
+                "<div class='vk-dialog-head'><span class='vk-dialog-ic'><i class='fa fa-puzzle-piece'></i></span><div class='vk-dialog-titles'><h3 id='vkadTitle'>Add-ins</h3><p class='vk-dialog-sub'>Small tools that open beside your file. They can only read what you pick and put text in.</p></div>" +
+                "<button type='button' class='vk-dialog-x' data-x aria-label='Close' title='Close (Esc)'><i class='fa fa-times'></i></button></div>" +
                 "<div class='vkad-bar'><div class='vkad-tabs'><button type='button' data-t='store' class='" + (mineOnly ? "" : "on") + "'>Store</button><button type='button' data-t='mine' class='" + (mineOnly ? "on" : "") + "'>My add-ins</button></div>" +
-                "<div class='vkad-cats'>" + cats.map(function (c, i) { return "<button type='button' data-cat='" + esc(c) + "' class='" + (i ? "" : "on") + "'>" + esc(c) + "</button>"; }).join("") + "</div><input class='vkad-q' placeholder='Search add-ins' aria-label='Search add-ins'></div>" +
-                "<div class='vkad-grid'></div>" + (j.allowInstall ? "" : "<p class='vkad-note'><i class='fa fa-info-circle'></i> Your admin chooses add-ins for everyone; you can open the ones you have.</p>") + "</div>";
+                "<div class='vkad-cats'>" + cats.map(function (c, i) { return "<button type='button' data-cat='" + esc(c) + "' class='" + (i ? "" : "on") + "'>" + esc(c) + "</button>"; }).join("") + "</div>" +
+                "<label class='vkad-find'><i class='fa fa-search' aria-hidden='true'></i><input class='vkad-q' placeholder='Search add-ins' aria-label='Search add-ins'></label></div>" +
+                "<div class='vk-dialog-body vkad-body'><div class='vkad-grid'></div>" + (j.allowInstall ? "" : "<p class='vkad-note'><i class='fa fa-info-circle'></i> Your admin chooses add-ins for everyone; you can open the ones you have.</p>") + "</div>" +
+                "<div class='vk-dialog-foot'><span class='vk-dialog-hint'><kbd>Esc</kbd> closes</span><button type='button' class='vk-btn vk-btn-light' data-x>Close</button></div>" +
+                "</div></form>";
             document.body.appendChild(back);
             var tab = mineOnly ? "mine" : "store", cat = "All";
             function draw() {
@@ -149,17 +178,20 @@
                 }).join("") : "<div class='vkad-empty'><i class='fa fa-puzzle-piece'></i><span>" + (tab === "mine" ? "You haven't added any add-ins yet. Look in the Store." : "Nothing matches.") + "</span></div>";
             }
             draw();
-            var close = function () { back.remove(); document.removeEventListener("keydown", key); };
-            var key = function (e) { if (e.key === "Escape") close(); };
-            document.addEventListener("keydown", key);
+            // closes like every other window (slides down; Esc is handled by vaikunth.js), then goes away
+            var close = function () { if (VK.closeDialog) VK.closeDialog(back); else back.close(); };
+            back.addEventListener("close", function () { if (back.parentNode) back.remove(); });
             back.querySelector(".vkad-q").addEventListener("input", draw);
+            back.querySelector(".vkad-q").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });   // Enter must not submit the window
+            back.showModal();
+            back.querySelector(".vkad-q").focus({ preventScroll: true });
             back.addEventListener("click", function (e) {
                 var t = e.target;
-                if (t === back || t.closest("[data-x]")) { close(); return; }
+                if (t === back || t.closest("[data-x]")) { e.preventDefault(); close(); return; }
                 var b;
                 if ((b = t.closest("[data-t]"))) { tab = b.getAttribute("data-t"); back.querySelectorAll("[data-t]").forEach(function (x) { x.classList.toggle("on", x === b); }); draw(); }
                 else if ((b = t.closest("[data-cat]"))) { cat = b.getAttribute("data-cat"); back.querySelectorAll("[data-cat]").forEach(function (x) { x.classList.toggle("on", x === b); }); draw(); }
-                else if ((b = t.closest("[data-open]"))) { var a = j.addins.filter(function (x) { return x.key === b.getAttribute("data-open"); })[0]; close(); openAddin(a); }
+                else if ((b = t.closest("[data-open]"))) { var a = j.addins.filter(function (x) { return x.key === b.getAttribute("data-open"); })[0]; e.preventDefault(); close(); openAddin(a); }
                 else if ((b = t.closest("[data-add]")) || (b = t.closest("[data-rm]"))) {
                     var k = b.getAttribute("data-add") || b.getAttribute("data-rm"), on = b.hasAttribute("data-add");
                     fetch("/compliance/store/install?key=" + encodeURIComponent(k) + "&on=" + on, { method: "POST", headers: { RequestVerificationToken: token(), Accept: "application/json" } })
