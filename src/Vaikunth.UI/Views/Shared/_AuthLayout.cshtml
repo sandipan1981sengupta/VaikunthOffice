@@ -20,7 +20,16 @@
     <vk-bundle name="kesari.css" />
 </head>
 <body class="vk-auth-body vk-aurora-on" data-app="@Current.Info.Key">
-    <div class="vk-aurora" aria-hidden="true"><i class="au-sky"></i><i class="au-stars"></i><i class="au-stars au-stars2"></i><i class="au-rib r1"></i><i class="au-rib r2"></i><i class="au-rib r3"></i><i class="au-glow"></i></div>
+    <div class="vk-aurora" aria-hidden="true"><i class="au-sky"></i><i class="au-stars"></i><i class="au-stars au-stars2"></i><i class="au-rib r1"></i><i class="au-rib r2"></i><i class="au-rib r3"></i><i class="au-glow"></i>@* twinkling stars (dark theme): each one fades on and off on its own beat; fixed seed, so the sky is the same on every visit *@
+        <i class="au-twinkle">@{
+            var sky = new Random(108);
+            string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            for (var n = 0; n < 90; n++)
+            {
+                var big = sky.Next(10) == 0;
+                <b class="@(big ? "tw-big" : null)" style="left:@F(sky.Next(1000) / 10.0)%;top:@F(sky.Next(1000) / 10.0)%;--tw-d:@F(2.4 + sky.Next(40) / 10.0)s;--tw-o:-@F(sky.Next(60) / 10.0)s;--tw-s:@F(big ? 3 : 1 + sky.Next(3) / 2.0)px"></b>
+            }
+        }</i></div>
     <div class="vk-backdrop" aria-hidden="true">
         <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
     </div>

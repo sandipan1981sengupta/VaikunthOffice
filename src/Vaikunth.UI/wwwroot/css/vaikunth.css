@@ -1040,6 +1040,16 @@ html[data-theme=dark] .vk-menu-pop button:hover, html[data-theme=dark] .vk-menu-
 @keyframes auWave { 0% { translate: -6% 0; scale: 1 1; } 50% { translate: 2% -3%; scale: 1.08 .92; } 100% { translate: 6% 2%; scale: .96 1.1; } }
 @keyframes auDrift { to { transform: translate(260px, 120px); } }
 @keyframes auPulse { 50% { opacity: .55; scale: 1.08; } }
+/* twinkling stars: small dots that fade on and off at their own pace (positions come from _AuthLayout.cshtml) */
+.vk-aurora .au-twinkle { inset: 0; }
+.vk-aurora .au-twinkle b { position: absolute; width: var(--tw-s, 1.5px); height: var(--tw-s, 1.5px); border-radius: 50%; background: #fff; opacity: .15;
+    box-shadow: 0 0 4px 1px rgba(200, 210, 255, .55); animation: auTwinkle var(--tw-d, 3.5s) ease-in-out var(--tw-o, 0s) infinite; will-change: opacity, transform; }
+.vk-aurora .au-twinkle b.tw-big { box-shadow: 0 0 6px 2px rgba(220, 225, 255, .7), 0 0 14px 3px rgba(126, 231, 210, .25); }
+.vk-aurora .au-twinkle b.tw-big::before, .vk-aurora .au-twinkle b.tw-big::after { content: ""; position: absolute; left: 50%; top: 50%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .8), transparent); }
+.vk-aurora .au-twinkle b.tw-big::before { width: 14px; height: 1px; margin: -.5px 0 0 -7px; }
+.vk-aurora .au-twinkle b.tw-big::after { width: 1px; height: 14px; margin: -7px 0 0 -.5px; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .8), transparent); }
+@keyframes auTwinkle { 0%, 100% { opacity: .1; transform: scale(.6); } 45% { opacity: 1; transform: scale(1.15); } 60% { opacity: .85; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .vk-aurora .au-twinkle b { animation: none; opacity: .6; } }
 
 /* left: maker, wordmark, line, app tiles, verse */
 .vk-aurora-on .vk-auth-wrap { gap: 7vw; }
@@ -1105,7 +1115,7 @@ html[data-theme=dark] .vk-menu-pop button:hover, html[data-theme=dark] .vk-menu-
 /* light theme: "Dawn aurora" — the same layout at first light */
 html:not([data-theme=dark]) .vk-aurora-on { background: #F6F4FF; color-scheme: light; }
 html:not([data-theme=dark]) .vk-aurora .au-sky { background: radial-gradient(1100px 620px at 10% -10%, #D9DCFF 0, transparent 60%), radial-gradient(900px 620px at 108% 110%, #FFE0C7 0, transparent 55%), radial-gradient(760px 520px at 58% 125%, #CFF3EA 0, transparent 60%), linear-gradient(180deg, #F8F7FF, #F3F1FB); }
-html:not([data-theme=dark]) .vk-aurora .au-stars { opacity: 0; }
+html:not([data-theme=dark]) .vk-aurora .au-stars, html:not([data-theme=dark]) .vk-aurora .au-twinkle { opacity: 0; }   /* stars only in the dark sky */
 html:not([data-theme=dark]) .vk-aurora .au-rib { mix-blend-mode: multiply; opacity: .28; }
 html:not([data-theme=dark]) .vk-aurora .r2 { opacity: .2; } html:not([data-theme=dark]) .vk-aurora .r3 { opacity: .16; }
 html:not([data-theme=dark]) .vk-aurora .au-glow { background: radial-gradient(circle, rgba(255, 255, 255, .7), transparent 60%); }
