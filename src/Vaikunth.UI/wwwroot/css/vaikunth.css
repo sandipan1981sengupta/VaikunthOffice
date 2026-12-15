@@ -1252,3 +1252,6 @@ html[data-theme=dark] .vk-about-dialog .vk-dialog-x { background: rgba(255, 255,
     * { scrollbar-color: rgba(110, 116, 170, .6) rgba(120, 126, 180, .08); }
     html[data-theme=dark] *, .vk-dark * { scrollbar-color: rgba(255, 255, 255, .32) rgba(255, 255, 255, .05); }
 }
+/* "Saved" and the file's label sit on the right, just before the Tell me box */
+.vk-appbar .vk-save-state { margin-left: 0; }
+.vk-appbar .vk-save-state ~ .vkl-chip, .vk-appbar .vk-save-state ~ .sl-coauthors { margin-right: 10px; }
