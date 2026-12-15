@@ -182,7 +182,7 @@
         if (spL) h.push("<col style='width:" + spL + "px'>");
         for (c = w.c0; c <= w.c1; c++) h.push(colHtml(c));
         if (spR) h.push("<col style='width:" + spR + "px'>");
-        h.push("</colgroup><thead><tr><th class='vk-grid-corner' title='Select everything (Ctrl+A)'></th>");
+        h.push("</colgroup><thead><tr><th class='vk-grid-corner' title='Click to select everything (Ctrl+A). Double-click to fit all columns and rows to their contents.'></th>");
         var headTh = function (x) { return "<th data-col='" + x + "'" + (WB.colHidden(x) ? " class='hc'" : "") + ">" + E.colName(x) + "<span class='wb-rsz-c'></span></th>"; };
         for (i = 0; i < fc; i++) h.push(headTh(i));
         if (spL) h.push("<th class='wb-sp'></th>");
@@ -913,6 +913,7 @@
     var drag = null;
     gridEl.addEventListener("mousedown", function (e) {
         if (e.button === 2) return;
+        if (headDouble(e)) return;
         var rc = e.target.closest(".wb-rsz-c, .wb-rsz-r");
         if (rc) { startResize(e, rc); return; }
         var th = e.target.closest("th"), td = e.target.closest("td");
@@ -957,9 +958,27 @@
         if (drag && (drag.cells || drag.col || drag.row) && WB.onCellsUp) WB.onCellsUp();
         drag = null;
     });
+    // Excel-style fitting. The grid redraws on mousedown, so the browser never sends dblclick to a heading:
+    // spot the second press on the same heading here. The corner fits every column and row; a column or
+    // row heading (or its edge) fits it, and every other whole column or row selected with it.
+    var lastHead = null;
+    function headDouble(e) {
+        var th = e.target.closest("th"); if (!th) { lastHead = null; return false; }
+        var key = th.classList.contains("vk-grid-corner") ? "a" : th.hasAttribute("data-col") ? "c" + th.getAttribute("data-col") : th.hasAttribute("data-row") ? "r" + th.getAttribute("data-row") : null;
+        if (!key) { lastHead = null; return false; }
+        var now = Date.now(), again = lastHead && lastHead.key === key && now - lastHead.t < 450 && Math.abs(e.clientX - lastHead.x) < 6 && Math.abs(e.clientY - lastHead.y) < 6;
+        lastHead = again ? null : { key: key, t: now, x: e.clientX, y: e.clientY };
+        if (!again) return false;
+        e.preventDefault();
+        if (editing) WB.commitEdit(0, 0);
+        if (key === "a") { if (WB.autoFitAll) WB.autoFitAll(); return true; }
+        var isCol = key[0] === "c", idx = +key.slice(1), g = WB.range(), l = [], i;
+        var many = isCol ? (g.c1 <= idx && idx <= g.c2 && g.r1 === 1 && g.r2 === sh().rows) : (g.r1 <= idx && idx <= g.r2 && g.c1 === 0 && g.c2 === sh().cols - 1);
+        if (many) { for (i = isCol ? g.c1 : g.r1; i <= (isCol ? g.c2 : g.r2); i++) l.push(i); } else l.push(idx);
+        if (isCol) { if (WB.autoFitCol) WB.autoFitCol(l); } else if (WB.autoFitRow) WB.autoFitRow(l);
+        return true;
+    }
     gridEl.addEventListener("dblclick", function (e) {
-        if (e.target.closest(".wb-rsz-c")) { var c = +e.target.closest("th").getAttribute("data-col"); if (WB.autoFitCol) WB.autoFitCol([c]); return; }
-        if (e.target.closest(".wb-rsz-r")) { var r = +e.target.closest("th").getAttribute("data-row"); if (WB.mark()) { delete sh().rowH[r]; WB.commit(true); } return; }
         var td = e.target.closest("td"); if (!td) return;
         var cell = sh().cells[td.getAttribute("data-addr")];
         if (cell && cell.format === "check") return;

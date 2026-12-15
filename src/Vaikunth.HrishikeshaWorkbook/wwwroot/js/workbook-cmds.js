@@ -339,25 +339,40 @@
         });
     });
     var measure = document.createElement("canvas").getContext("2d");
-    WB.autoFitCol = function (cols) {
-        if (!WB.mark()) return;
-        var s = sh();
-        cols.forEach(function (c) {
-            var w = 30;
-            var fg = s.filter && E.parseRange(s.filter);
-            Object.keys(s.cells).forEach(function (a) {
-                var p = E.parseAddr(a); if (!p || p.c !== c || WB.rowHidden(p.r)) return;
-                var mg = WB.mergeAt(p.c, p.r); if (mg && mg.c1 !== mg.c2) return;
-                var cell = s.cells[a] || {}, text = WB.show(WB.val(a), cell); if (!text) return;
-                measure.font = (cell.bold ? "700 " : "") + (cell.size ? cell.size * 4 / 3 : 13) + "px " + (cell.font || "Inter") + ", sans-serif";
-                w = Math.max(w, measure.measureText(text).width + 16 + (cell.indent || 0) * 14 + (fg && p.r === fg.r1 && c >= fg.c1 && c <= fg.c2 ? 20 : 0));
-            });
-            s.colW[c] = Math.min(600, Math.ceil(w));
+    /** Fit columns to their widest text, one pass over the cells. Empty columns keep their width. */
+    WB.autoFitCol = function (cols, noMark) {
+        if (!noMark && !WB.mark()) return;
+        var s = sh(), want = {}, best = {}, fg = s.filter && E.parseRange(s.filter);
+        cols.forEach(function (c) { want[c] = true; });
+        Object.keys(s.cells).forEach(function (a) {
+            var p = E.parseAddr(a); if (!p || !want[p.c] || WB.rowHidden(p.r)) return;
+            var mg = WB.mergeAt(p.c, p.r); if (mg && mg.c1 !== mg.c2) return;
+            var cell = s.cells[a] || {}, text = WB.show(WB.val(a), cell); if (text === "" || text == null) return;
+            if (cell.wrap) return;
+            measure.font = (cell.bold ? "700 " : "") + (cell.italic ? "italic " : "") + (cell.size ? cell.size * 4 / 3 : 13) + "px " + (cell.font || "Inter") + ", sans-serif";
+            var lw = 0; String(text).split("\n").forEach(function (l) { lw = Math.max(lw, measure.measureText(l).width); });
+            var w = lw + 16 + (cell.indent || 0) * 14 + (fg && p.r === fg.r1 && p.c >= fg.c1 && p.c <= fg.c2 ? 20 : 0);
+            best[p.c] = Math.max(best[p.c] || 30, w);
         });
-        WB.commit(true);
+        cols.forEach(function (c) { if (best[c]) s.colW[c] = Math.min(600, Math.ceil(best[c])); });
+        if (!noMark) WB.commit(true);
+    };
+    /** Rows go back to the height their content needs. */
+    WB.autoFitRow = function (rows, noMark) {
+        if (!noMark && !WB.mark()) return;
+        var s = sh();
+        if (rows === "all") s.rowH = {}; else rows.forEach(function (r) { delete s.rowH[r]; });
+        if (!noMark) WB.commit(true);
+    };
+    /** Like Excel: double-clicking the top-left corner fits every column and row. */
+    WB.autoFitAll = function () {
+        if (!WB.mark()) return;
+        var s = sh(), l = []; for (var c = 0; c < s.cols; c++) l.push(c);
+        WB.autoFitCol(l, true); WB.autoFitRow("all", true);
+        WB.commit(true); VK.toast("Columns and rows fitted to their contents.");
     };
     on("autoCol", function () { var g = WB.range(), l = []; for (var c = g.c1; c <= g.c2; c++) l.push(c); WB.autoFitCol(l); });
-    on("autoRow", function () { var g = WB.range(); if (!WB.mark()) return; for (var r = g.r1; r <= g.r2; r++) delete sh().rowH[r]; WB.commit(true); });
+    on("autoRow", function () { var g = WB.range(), l = []; for (var r = g.r1; r <= g.r2; r++) l.push(r); WB.autoFitRow(l); });
     on("hideRows", function () { var g = WB.range(); if (!WB.mark()) return; for (var r = g.r1; r <= g.r2; r++) if (sh().hiddenRows.indexOf(r) < 0) sh().hiddenRows.push(r); WB.commit(true); WB.select(g.c1, g.r2 + 1); VK.toast("Rows hidden. Show all brings them back."); });
     on("hideCols", function () { var g = WB.range(); if (!WB.mark()) return; for (var c = g.c1; c <= g.c2; c++) if (sh().hiddenCols.indexOf(c) < 0) sh().hiddenCols.push(c); WB.commit(true); WB.select(g.c2 + 1, g.r1); VK.toast("Columns hidden. Show hidden rows and columns brings them back."); });
     on("unhideAll", function () { if (!WB.mark()) return; sh().hiddenRows = []; sh().hiddenCols = []; WB.commit(true); });
