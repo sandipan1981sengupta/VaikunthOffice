@@ -1472,6 +1472,7 @@
             <button type="button" class="on" data-bs="home"><i class="fa fa-home"></i> Home</button>
             <button type="button" data-bs="new"><i class="fa fa-plus-circle"></i> New</button>
             <a href="/" target="_blank"><i class="fa fa-folder-open-o"></i> Open</a>
+            <button type="button" data-cmd="vkOpenFile"><i class="fa fa-file-powerpoint-o"></i> Open PowerPoint file</button>
             <button type="button" data-cmd="share"><i class="fa fa-share-alt"></i> Share</button>
             <button type="button" data-cmd="makeCopy"><i class="fa fa-clone"></i> Make a copy</button>
             <button type="button" data-bs="export"><i class="fa fa-sign-out"></i> Download</button>
@@ -1487,6 +1488,7 @@
                 <h4 id="bsTitle">@Model.Title</h4>
                 <p class="vk-muted"><i class="fa fa-cloud"></i> Saved on the Vaikunth Desk server as you type.</p>
                 <div class="vk-file-actions">
+                    <button type="button" class="vk-file-act" data-cmd="vkOpenFile"><i class="fa fa-folder-open"></i><span><b>Open a PowerPoint file (.pptx)</b><small>From this computer. Text, pictures, tables and speaker notes come across, in their places.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="fileSave"><i class="fa fa-cloud-upload"></i><span><b>Save now</b><small>And keep this moment in Versions.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="fileExport"><i class="fa fa-file-powerpoint-o"></i><span><b>Download for PowerPoint (.pptx)</b><small>Slides, notes, transitions, animations, charts and tables.</small></span></button>
                     <button type="button" class="vk-file-act" data-cmd="printDialog"><i class="fa fa-file-pdf-o"></i><span><b>Print or save as PDF</b><small>Slides, notes pages, outline or handouts. Choose "Save as PDF" as the printer.</small></span></button>

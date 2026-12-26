@@ -66,12 +66,14 @@ public sealed class VkSelectTagHelper : TagHelper
     public string Options { get; set; } = "";
     public string? Selected { get; set; }
     public string? Icon { get; set; }
+    /// <summary>Extra classes on the outer .vk-field.</summary>
+    public string? CssClass { get; set; }
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "div";
         output.TagMode = TagMode.StartTagAndEndTag;
-        output.Attributes.SetAttribute("class", "vk-field");
+        output.Attributes.SetAttribute("class", Cls("vk-field", CssClass));
         var opts = new StringBuilder();
         foreach (var raw in Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

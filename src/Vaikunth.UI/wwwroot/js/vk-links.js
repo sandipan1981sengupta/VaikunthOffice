@@ -288,6 +288,54 @@
 
     // ================================================================== the "Link to a file" window
     var WHAT = { workbook: "a Google Sheet, an Excel file in OneDrive or SharePoint, or a public .csv / .xlsx", pages: "a Google Sheet or Doc, an Excel or Word file in OneDrive or SharePoint, or a public .csv / .xlsx / .docx", slides: "a Google Sheet or Slides, an Excel or PowerPoint file in OneDrive or SharePoint, or a public .csv / .xlsx / .pptx" };
+    // ------------------------------------------------------------ signed-in links: the person's own Google / Microsoft account
+    var PROV = { google: ["Google", "google", "#1A73E8"], microsoft: ["Microsoft", "windows", "#0078D4"] };
+    function accountsBar(d, onPick) {
+        fetch("/links/accounts", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (a) {
+            if (!a || !a.ok || (!a.google.configured && !a.microsoft.configured)) return;
+            var bar = d.querySelector(".vkln-accts"); if (!bar) { bar = document.createElement("div"); bar.className = "vkln-accts"; var tip = d.querySelector(".vkln-tip"); if (tip) tip.insertAdjacentElement("afterend", bar); else return; }
+            bar.innerHTML = ["google", "microsoft"].filter(function (k) { return a[k].configured; }).map(function (k) {
+                var p = PROV[k], s = a[k];
+                return "<div class='vkln-acct'><i class='fa fa-" + p[1] + "' style='color:" + p[2] + "'></i>" + (s.connected
+                    ? "<span><b>" + p[0] + "</b> " + esc(s.email || "connected") + "</span>" + (k === "google" && a.picker ? "<button type='button' class='vk-btn vk-btn-light' data-pick-drive><i class='fa fa-folder-open-o'></i> Pick from Drive</button>" : "") + "<button type='button' class='vk-btn vk-btn-light' data-signout='" + k + "' title='Disconnect'><i class='fa fa-sign-out'></i></button>"
+                    : "<span>Files that aren't shared publicly: sign in with your " + p[0] + " account.</span><button type='button' class='vk-btn vk-btn-light' data-signin='" + k + "'>Connect " + p[0] + "</button>") + "</div>";
+            }).join("");
+            bar.onclick = function (e) {
+                var si = e.target.closest("[data-signin]"), so = e.target.closest("[data-signout]"), pk = e.target.closest("[data-pick-drive]");
+                if (si) {
+                    var w = window.open("/links/signin/" + si.getAttribute("data-signin"), "vklnSignin", "width=520,height=680");
+                    var onMsg = function (ev) { if (ev.origin !== location.origin || !ev.data || ev.data.type !== "vk-link-signin") return; window.removeEventListener("message", onMsg); if (ev.data.ok) { VK.toast(PROV[ev.data.provider][0] + " account connected.", "success"); accountsBar(d, onPick); } else VK.toast(ev.data.error || "The sign-in didn't finish.", "error"); };
+                    window.addEventListener("message", onMsg);
+                    if (!w) VK.toast("Allow pop-ups for this site to sign in.", "info");
+                }
+                if (so) fetch("/links/signout/" + so.getAttribute("data-signout"), { method: "POST", headers: { "RequestVerificationToken": token() }, credentials: "same-origin" }).then(function () { VK.toast("Disconnected.", "info"); accountsBar(d, onPick); });
+                if (pk) drivePicker(a.picker, onPick);
+            };
+        }).catch(function () { });
+    }
+    /** Google's own file picker. Picking a file is what lets this app read it (the drive.file permission). */
+    function drivePicker(cfg, onPick) {
+        var ready = window.google && google.picker ? Promise.resolve() : (VK.loadScript ? VK.loadScript("https://apis.google.com/js/api.js") : Promise.reject()).then(function () { return new Promise(function (ok) { gapi.load("picker", ok); }); });
+        Promise.all([ready, fetch("/links/token/google", { credentials: "same-origin" }).then(function (r) { return r.json(); })]).then(function (x) {
+            var t = x[1]; if (!t.ok) { VK.toast(t.error || "Connect your Google account first.", "error"); return; }
+            var mimes = app === "workbook" ? "application/vnd.google-apps.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                : app === "pages" ? "application/vnd.google-apps.spreadsheet,application/vnd.google-apps.document,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "application/vnd.google-apps.spreadsheet,application/vnd.google-apps.presentation,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            var view = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes(mimes).setIncludeFolders(true);
+            var b = new google.picker.PickerBuilder().addView(view).setOAuthToken(t.token).setDeveloperKey(cfg.apiKey).setOrigin(location.origin)
+                .setCallback(function (data) {
+                    if (data.action !== google.picker.Action.PICKED || !data.docs || !data.docs[0]) return;
+                    var f = data.docs[0], m = f.mimeType || "";
+                    var link = m === "application/vnd.google-apps.spreadsheet" ? "https://docs.google.com/spreadsheets/d/" + f.id + "/edit"
+                        : m === "application/vnd.google-apps.document" ? "https://docs.google.com/document/d/" + f.id + "/edit"
+                        : m === "application/vnd.google-apps.presentation" ? "https://docs.google.com/presentation/d/" + f.id + "/edit"
+                        : "https://drive.google.com/file/d/" + f.id + "/view";
+                    onPick(link);
+                });
+            if (cfg.appId) b.setAppId(cfg.appId);
+            b.build().setVisible(true);
+        }).catch(function () { VK.toast("Google's file picker couldn't load. Check the connection.", "error"); });
+    }
     function open() {
         var d = win("vklnDialog", "link", "Link to a file", "Paste a share link to " + WHAT[app] + ".",
             "<div class='vkln-row'><input class='vkln-url' type='url' placeholder='https://docs.google.com/spreadsheets/d/…' spellcheck='false' aria-label='Link'/><button type='button' class='vk-btn vk-btn-grad' data-read><i class='fa fa-download'></i> Read</button></div>" +
@@ -297,6 +345,7 @@
             "<i class='fa fa-lightbulb-o'></i> The server reads the file, not your browser, so none of your own sign-ins go to the other site. Tables and charts can refresh on their own.");
         var url = d.querySelector(".vkln-url"), out = d.querySelector(".vkln-out"), go = d.querySelector("[data-go]"), got = null;
         url.focus({ preventScroll: true });
+        accountsBar(d, function (picked) { url.value = picked; read(); });
         function kindsFor(dk) { return me.kinds.filter(function (k) { return dk === "doc" ? k[0] === "doc" : dk === "deck" ? k[0] === "deck" : k[0] !== "doc" && k[0] !== "deck"; }); }
         function read(sheet) {
             var u = url.value.trim(); if (!u) { url.focus(); return; }
@@ -493,6 +542,50 @@
         else { delete it.obj.link; if (app === "slides") SL.changed(); else WB.commit(false); }
     }
 
+    // ------------------------------------------------------------ open a Word / PowerPoint file from this computer (read on the server like a link)
+    function token() { var t = document.querySelector('input[name="__RequestVerificationToken"]'); return t ? t.value : ""; }
+    function openFile() {
+        var want = app === "pages" ? ".docx" : app === "slides" ? ".pptx" : null; if (!want) return;
+        var inp = document.createElement("input"); inp.type = "file"; inp.accept = want;
+        inp.addEventListener("change", function () {
+            var f = inp.files && inp.files[0]; if (!f) return;
+            if (f.size > 50 * 1024 * 1024) { VK.toast("Pick a file under 50 MB.", "error"); return; }
+            if (VK.closeDialog) { var bs = document.querySelector("dialog[open].vk-dialog"); if (bs) try { VK.closeDialog(bs); } catch (e) { bs.close(); } }
+            VK.toast("Opening " + f.name + "…", "info");
+            fetch("/links/open?name=" + encodeURIComponent(f.name), { method: "POST", headers: { "RequestVerificationToken": token(), "Content-Type": "application/octet-stream" }, body: f, credentials: "same-origin" })
+                .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+                .then(function (res) {
+                    if (!res.ok) { VK.toast(res.error || "That file couldn't be opened.", "error"); return; }
+                    var d = res.data || {};
+                    if (app === "pages") openDoc(d, f.name); else if (app === "slides") { if (d.kind !== "deck") { VK.toast("That isn't a PowerPoint presentation.", "error"); return; } addDeck(d); }
+                })
+                .catch(function () { VK.toast("The file couldn't be sent. Check the connection and try again.", "error"); });
+        });
+        inp.click();
+    }
+    /** Pages: an empty document takes the file in place; otherwise the file becomes a new document. */
+    function openDoc(d, fileName) {
+        var PG = window.PG; if (!PG || d.kind !== "doc" || !d.html) { VK.toast("That isn't a Word document.", "error"); return; }
+        var info = d.doc || {}, title = String(fileName || "Document").replace(/\.docx$/i, "");
+        var empty = !PG.page.textContent.trim() && !PG.page.querySelector("img,table,hr");
+        if (empty) {
+            PG.page.innerHTML = d.html;
+            if (info.header) PG.header.innerHTML = esc(info.header);
+            if (info.footer) PG.footer.innerHTML = esc(info.footer);
+            var ti = document.getElementById("docTitle"); if (ti && /^(untitled|document)/i.test(ti.value || "")) { ti.value = title; ti.dispatchEvent(new Event("change", { bubbles: true })); }
+            if (PG.changed) PG.changed(); else if (VK.changed) VK.changed(PG.content);
+            if (PG.relayout) PG.relayout();
+            VK.toast(fileName + " is open.", "success");
+            return;
+        }
+        var o = JSON.parse(PG.content()); o.html = d.html; o.header = info.header ? esc(info.header) : ""; o.footer = info.footer ? esc(info.footer) : ""; o.versions = []; o.comments = []; o.mail = null;
+        if (info.orientation) o.orientation = info.orientation;
+        fetch("/pages/editor/save", { method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": token() }, body: JSON.stringify({ documentId: null, title: title, content: JSON.stringify(o) }), credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (res) { if (!res.ok) throw new Error(res.error || "not saved"); VK.toast(fileName + " opened as a new document.", "success"); setTimeout(function () { location.href = "/pages/editor?id=" + res.id; }, 400); })
+            .catch(function (e) { VK.toast("The document couldn't be saved: " + e.message, "error"); });
+    }
+    VK.on("vkOpenFile", function () { VK.closeRibbonMenus && VK.closeRibbonMenus(); openFile(); });
     VK.on("vkLinkOpen", function () { VK.closeRibbonMenus && VK.closeRibbonMenus(); open(); });
     VK.on("vkLinkRefresh", function () { VK.closeRibbonMenus && VK.closeRibbonMenus(); var all = me.all(); if (!all.length) { VK.toast("Nothing is linked yet. Use Link to a file.", "info"); return; } refresh(all); });
     VK.on("vkLinkList", function () { VK.closeRibbonMenus && VK.closeRibbonMenus(); linksWindow(); });

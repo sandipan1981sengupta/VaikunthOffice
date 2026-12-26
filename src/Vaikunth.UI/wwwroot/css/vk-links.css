@@ -38,3 +38,12 @@ img.pg-linked-chart { outline: 1px dashed color-mix(in srgb, #0F9D58 45%, transp
 .vk-dark .vkln-bulk, [data-theme="dark"] .vkln-bulk { background: #23263D; }
 .vk-dark .vkln-item.on, [data-theme="dark"] .vkln-item.on { background: rgba(255,255,255,.07); }
 .vk-dark .vkln-find, [data-theme="dark"] .vkln-find { background: #12142A; color: #E6E8F5; border-color: rgba(255,255,255,.14); }
+
+/* signed-in accounts (Google / Microsoft) in the link window */
+.vkln-accts { display: grid; gap: 6px; margin: 8px 0 4px; }
+.vkln-acct { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--vk-border, #E3E6EF); border-radius: 10px; font-size: 13px; }
+.vkln-acct > i { font-size: 16px; width: 18px; text-align: center; }
+.vkln-acct > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vk-muted, #5B6170); }
+.vkln-acct > span b { color: var(--vk-text, #1D2130); }
+.vkln-acct .vk-btn { padding: 4px 10px; font-size: 12.5px; }
+html[data-theme="dark"] .vkln-acct { border-color: rgba(255, 255, 255, .12); }

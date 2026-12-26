@@ -598,7 +598,8 @@
     /** Puts an undo step back and returns the step that reverses it. */
     function apply(step) {
         light = null;
-        if (step && step.big) {   // work done on the server in a large workbook: the settings come from the snapshot, the cells from the server
+        // typeof check first: every string has a .big (the old String.prototype.big), so a plain snapshot looked like a server step
+        if (step && typeof step === "object" && step.big) {   // work done on the server in a large workbook: the settings come from the snapshot, the cells from the server
             var back2 = { big: step.big, redo: !step.redo, snap: snap() };
             if (step.snap) { restore(step.snap); filled = countAll(); }
             if (WB.bigStep) WB.bigStep(step.big, !!step.redo);

@@ -357,6 +357,8 @@ html[data-skin="kesari"]:not([data-theme="dark"]) .vk-btn-grad { background-imag
 html[data-skin="kesari"]:not([data-theme="dark"]) .vk-ws-body .vk-dialog .vk-dialog-foot .vk-btn-primary,
 html[data-skin="kesari"]:not([data-theme="dark"]) .vk-shell-body .vk-dialog .vk-dialog-foot .vk-btn-primary { background: linear-gradient(135deg, #EA580C, #C2410C 60%, #15803D) !important; box-shadow: 0 10px 22px -10px rgba(194, 65, 12, .7), inset 0 1px 0 rgba(255, 255, 255, .22) !important; }
 html[data-skin="kesari"]:not([data-theme="dark"]) .vk-ws-body .vk-dlg-side, html[data-skin="kesari"]:not([data-theme="dark"]) .vk-shell-body .vk-dlg-side { background: linear-gradient(165deg, #F59E0B 0%, #EA580C 38%, #C2410C 70%, #14532D 125%); }
+/* a window opened for one app (New file on Apps: data-app-window) keeps that app's colour, side panel and buttons, as in the other themes */
+html[data-skin="kesari"]:not([data-theme="dark"]) .vk-ws-body .vk-dialog[data-app-window] .vk-dlg-side, html[data-skin="kesari"]:not([data-theme="dark"]) .vk-shell-body .vk-dialog[data-app-window] .vk-dlg-side { background: linear-gradient(160deg, color-mix(in srgb, var(--app) 82%, #fff) 0%, var(--app) 50%, color-mix(in srgb, var(--app) 72%, #000) 100%); }
 html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar { --ctrl-accent: #C85A10; --ctrl-accent-light: #F59E0B; --ctrl-accent-shadow: rgba(200, 90, 16, .32); }
 html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.selected, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.startRange, html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.endRange { background: linear-gradient(135deg, #EA580C, #F59E0B) !important; color: #fff !important; box-shadow: 0 7px 16px rgba(234, 88, 12, .35) !important; }
 html[data-skin="kesari"]:not([data-theme="dark"]) .flatpickr-calendar .flatpickr-day.today:not(.selected) { border-color: #15803D !important; color: #15803D !important; }
@@ -368,5 +370,5 @@ html[data-skin="kesari"]:not([data-theme="dark"]) .vk-rail:not(.has-ind) .vk-rai
 html[data-skin="kesari"]:not([data-theme="dark"]) { --ctrl-accent-dark: #9A3412; }
 /* workspace windows carry their page colour inline (style="--app:#1E2060"); in Kesari every window takes saffron,
    so its focus rings, Save buttons and date boxes match */
-html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-ws-body .vk-dialog, html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-shell-body .vk-dialog { --app: #E26512 !important; --app-tint: #FDEDE2 !important; }
+html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-ws-body .vk-dialog:not([data-app-window]), html[data-skin="kesari"]:not([data-theme="dark"]) body.vk-shell-body .vk-dialog:not([data-app-window]) { --app: #E26512 !important; --app-tint: #FDEDE2 !important; }
 

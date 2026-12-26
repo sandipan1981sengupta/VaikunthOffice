@@ -6,6 +6,9 @@ namespace Vaikunth.UI.Infrastructure;
 public sealed record SuiteAppInfo(SuiteApp App, string Key, string Name, string Kind, string Color, string Tint, string Icon, string Tagline)
 {
     public string IconUrl => $"/_content/Vaikunth.UI/images/{Icon}";
+    /// <summary>What one file of this app is called (file list, tooltips): Document, Presentation, Spreadsheet, PDF, Project.
+    /// The labels are our own words: Word, Excel and PowerPoint are Microsoft's trademarks, used only to name file formats.</summary>
+    public string KindOne => Kind switch { "Documents" => "Document", "Presentations" => "Presentation", "Spreadsheets" => "Spreadsheet", "Projects" => "Project", _ => Kind };
     /// <summary>Apps that keep files (documents, decks, workbooks, PDFs, projects). Calendar and mail don't.</summary>
     public bool HasFiles => App is not (SuiteApp.Days or SuiteApp.Inbox);
     /// <summary>Calendar and mail live inside the workspace (with the side rail) and open in the same tab; file apps open in a tab of their own.</summary>
@@ -16,11 +19,11 @@ public sealed record SuiteAppInfo(SuiteApp App, string Key, string Name, string 
 
 public static class SuiteApps
 {
-    public static readonly SuiteAppInfo Pages = new(SuiteApp.Pages, "pages", "Akshara Pages", "Word",
+    public static readonly SuiteAppInfo Pages = new(SuiteApp.Pages, "pages", "Akshara Pages", "Documents",
         "#1E2060", "#E8E9F7", "app-pages.svg", "Write documents, letters and reports");
-    public static readonly SuiteAppInfo Workbook = new(SuiteApp.Workbook, "workbook", "Hrishikesha Workbook", "Excel",
+    public static readonly SuiteAppInfo Workbook = new(SuiteApp.Workbook, "workbook", "Hrishikesha Workbook", "Spreadsheets",
         "#115C45", "#E3F4EC", "app-workbook.svg", "Sheets, formulas and numbers that add up");
-    public static readonly SuiteAppInfo Slides = new(SuiteApp.Slides, "slides", "Vishwaroopa Slides", "PowerPoint",
+    public static readonly SuiteAppInfo Slides = new(SuiteApp.Slides, "slides", "Vishwaroopa Slides", "Presentations",
         "#C24A1C", "#FBEAE2", "app-slides.svg", "Slides that tell the whole story");
     public static readonly SuiteAppInfo Reader = new(SuiteApp.Reader, "reader", "Shashwat Reader", "PDF",
         "#8E1B3A", "#F8E4EA", "app-reader.svg", "Read PDFs, keep notes and bookmarks");

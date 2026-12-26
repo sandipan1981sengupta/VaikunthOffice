@@ -134,6 +134,8 @@ public sealed class CellDto
     public string? Format { get; set; }
     /// <summary>Decimal places for number formats; null means the format's own.</summary>
     public int? Decimals { get; set; }
+    /// <summary>The Excel number format code when Format is "custom" (e.g. "0.0%" or "dd-mmm-yyyy").</summary>
+    public string? Code { get; set; }
     /// <summary>Borders: any of t, r, b, l (thin) or T, R, B, L (thick), e.g. "tblr".</summary>
     public string? Border { get; set; }
     public string? Link { get; set; }

@@ -225,6 +225,10 @@ GO
 
 /* ========================= 3. newer columns ========================= */
 /* Invites and password links (added after the first version). */
+/* A client's own price for one license a month; NULL = its plan's price. */
+IF COL_LENGTH(N'dbo.Vaikunth_Tenants', N'PricePerUserOverride') IS NULL
+    ALTER TABLE dbo.Vaikunth_Tenants ADD PricePerUserOverride DECIMAL(10, 2) NULL;
+GO
 IF COL_LENGTH(N'dbo.Vaikunth_Users', N'InvitedBy') IS NULL
     ALTER TABLE dbo.Vaikunth_Users ADD InvitedBy UNIQUEIDENTIFIER NULL;
 IF COL_LENGTH(N'dbo.Vaikunth_Users', N'PasswordSetUtc') IS NULL
@@ -702,7 +706,7 @@ BEGIN
            (SELECT COUNT(*) FROM dbo.Vaikunth_Users u WHERE u.TenantId = t.TenantId AND u.IsActive = 1) AS ActiveUsers,
            CAST(ISNULL(t.StorageQuotaMbOverride, p.StorageQuotaMb) AS BIGINT) * 1048576 AS StorageQuotaBytes,
            t.StorageUsedBytes, t.AppsEnabled, t.StorageQuotaMbOverride,
-           p.PricePerUser, t.BillingFrom, t.BillingHoldUntil, t.BillingBlocked, t.DueDay, t.GraceDays, t.AutoBlock,
+           ISNULL(t.PricePerUserOverride, p.PricePerUser) AS PricePerUser, t.PricePerUserOverride, t.BillingFrom, t.BillingHoldUntil, t.BillingBlocked, t.DueDay, t.GraceDays, t.AutoBlock,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 1) AS Documents,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 2) AS Workbooks,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 3) AS Decks,
@@ -787,9 +791,11 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.Vaikunth_Tenant_Update
     @TenantId UNIQUEIDENTIFIER, @Name NVARCHAR(120), @PlanId INT, @AppsEnabled TINYINT,
-    @MaxUsersOverride INT = NULL, @StorageQuotaMbOverride BIGINT = NULL, @IsActive BIT, @BillingFrom DATE = NULL
+    @MaxUsersOverride INT = NULL, @StorageQuotaMbOverride BIGINT = NULL, @IsActive BIT, @BillingFrom DATE = NULL,
+    @PricePerUserOverride DECIMAL(10, 2) = NULL
 AS
 BEGIN
+    UPDATE dbo.Vaikunth_Tenants SET PricePerUserOverride = @PricePerUserOverride WHERE TenantId = @TenantId;
     UPDATE dbo.Vaikunth_Tenants
     SET Name = @Name, PlanId = @PlanId, AppsEnabled = @AppsEnabled,
         MaxUsersOverride = @MaxUsersOverride, StorageQuotaMbOverride = @StorageQuotaMbOverride, IsActive = @IsActive,
@@ -800,13 +806,43 @@ GO
 
 /* Plans and limits tab: every client on the plan gets the new limits straight away (unless it has its own number). */
 CREATE OR ALTER PROCEDURE dbo.Vaikunth_Plan_Update
-    @PlanId INT, @MaxUsers INT, @StorageQuotaMb BIGINT, @AppsEnabled TINYINT, @PricePerUser DECIMAL(10, 2)
+    @PlanId INT, @MaxUsers INT, @StorageQuotaMb BIGINT, @AppsEnabled TINYINT, @PricePerUser DECIMAL(10, 2), @Name NVARCHAR(50) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    -- Result 1 = saved, 2 = another plan has that name
+    IF @Name IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.Vaikunth_Plans WHERE Name = @Name AND PlanId <> @PlanId) BEGIN SELECT 2 AS Result; RETURN; END
     UPDATE dbo.Vaikunth_Plans
-    SET MaxUsers = @MaxUsers, StorageQuotaMb = @StorageQuotaMb, AppsEnabled = @AppsEnabled, PricePerUser = @PricePerUser
+    SET MaxUsers = @MaxUsers, StorageQuotaMb = @StorageQuotaMb, AppsEnabled = @AppsEnabled, PricePerUser = @PricePerUser,
+        Name = ISNULL(@Name, Name)
     WHERE PlanId = @PlanId;
+    SELECT 1 AS Result;
+END
+GO
+
+/* New plan (Plans and limits › New plan). Result = the new PlanId, or 0 when the name is taken. */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Plan_Create
+    @Name NVARCHAR(50), @MaxUsers INT, @StorageQuotaMb BIGINT, @AppsEnabled TINYINT, @PricePerUser DECIMAL(10, 2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.Vaikunth_Plans WHERE Name = @Name) BEGIN SELECT 0 AS Result; RETURN; END
+    INSERT dbo.Vaikunth_Plans (Name, MaxUsers, StorageQuotaMb, AppsEnabled, PricePerUser)
+    VALUES (@Name, @MaxUsers, @StorageQuotaMb, @AppsEnabled, @PricePerUser);
+    SELECT CAST(SCOPE_IDENTITY() AS INT) AS Result;
+END
+GO
+
+/* Delete a plan nobody is on. Result 1 = deleted, 0 = not found, 2 = clients are on it, 3 = it is the last plan. */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Plan_Delete @PlanId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Vaikunth_Plans WHERE PlanId = @PlanId) BEGIN SELECT 0 AS Result; RETURN; END
+    IF EXISTS (SELECT 1 FROM dbo.Vaikunth_Tenants WHERE PlanId = @PlanId) BEGIN SELECT 2 AS Result; RETURN; END
+    IF (SELECT COUNT(*) FROM dbo.Vaikunth_Plans) <= 1 BEGIN SELECT 3 AS Result; RETURN; END
+    DELETE FROM dbo.Vaikunth_Plans WHERE PlanId = @PlanId;
+    SELECT 1 AS Result;
 END
 GO
 
@@ -816,7 +852,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (SELECT 1 FROM dbo.Vaikunth_Plans WHERE PlanId = @PlanId) RETURN;
-    UPDATE dbo.Vaikunth_Tenants SET PlanId = @PlanId, StorageQuotaMbOverride = NULL WHERE TenantId = @TenantId;
+    UPDATE dbo.Vaikunth_Tenants SET PlanId = @PlanId, StorageQuotaMbOverride = NULL, PricePerUserOverride = NULL WHERE TenantId = @TenantId;
 END
 GO
 
@@ -1027,6 +1063,25 @@ BEGIN
 END
 GO
 
+/* Share a file with someone of the same client (Shashwat Reader › Send for signature). Result 1 = shared, 0 = not allowed. */
+CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_Share
+    @TenantId UNIQUEIDENTIFIER, @SharerId UNIQUEIDENTIFIER, @DocumentId UNIQUEIDENTIFIER, @UserId UNIQUEIDENTIFIER, @CanEdit BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Vaikunth_Documents d
+                   WHERE d.DocumentId = @DocumentId AND d.TenantId = @TenantId AND d.IsDeleted = 0
+                     AND (d.CreatedBy = @SharerId OR EXISTS (SELECT 1 FROM dbo.Vaikunth_DocumentShares s WHERE s.DocumentId = d.DocumentId AND s.UserId = @SharerId AND s.CanEdit = 1)))
+       OR NOT EXISTS (SELECT 1 FROM dbo.Vaikunth_Users u WHERE u.UserId = @UserId AND u.TenantId = @TenantId AND u.IsActive = 1)
+    BEGIN SELECT 0 AS Result; RETURN; END
+    IF EXISTS (SELECT 1 FROM dbo.Vaikunth_Documents WHERE DocumentId = @DocumentId AND CreatedBy = @UserId) BEGIN SELECT 1 AS Result; RETURN; END
+    MERGE dbo.Vaikunth_DocumentShares AS t
+    USING (SELECT @DocumentId AS DocumentId, @UserId AS UserId) AS s ON t.DocumentId = s.DocumentId AND t.UserId = s.UserId
+    WHEN MATCHED THEN UPDATE SET CanEdit = CASE WHEN t.CanEdit = 1 OR @CanEdit = 1 THEN 1 ELSE 0 END
+    WHEN NOT MATCHED THEN INSERT (DocumentId, UserId, CanEdit) VALUES (@DocumentId, @UserId, @CanEdit);
+    SELECT 1 AS Result;
+END
+GO
 CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_SetStarred @UserId UNIQUEIDENTIFIER, @DocumentId UNIQUEIDENTIFIER, @IsStarred BIT
 AS
 BEGIN

@@ -51,7 +51,7 @@
             ["initials"] = Names.Initials(c.Name), ["planId"] = c.PlanId, ["apps"] = (int)c.Apps, ["active"] = c.IsActive,
             ["users"] = c.ActiveUsers, ["maxUsers"] = c.MaxUsers, ["usersPct"] = c.UserPercent,
             ["storage"] = Sizes.Bytes(c.StorageUsedBytes), ["storageFree"] = Sizes.Bytes(Math.Max(0, c.StorageQuotaBytes - c.StorageUsedBytes)),
-            ["quota"] = Sizes.Bytes(c.StorageQuotaBytes), ["quotaMb"] = c.StorageQuotaBytes / 1048576, ["storageOverrideMb"] = c.StorageOverrideMb,
+            ["quota"] = Sizes.Bytes(c.StorageQuotaBytes), ["quotaMb"] = c.StorageQuotaBytes / 1048576, ["storageOverrideMb"] = c.StorageOverrideMb, ["priceOverride"] = c.PriceOverride,
             ["storagePct"] = use.Pct, ["storageText"] = use.Text, ["storageLevel"] = use.Level,
             ["since"] = c.CreatedUtc.ToLocalTime().ToString("d MMM yyyy", inv),
             ["admin"] = c.AdminName, ["adminEmail"] = c.AdminEmail, ["adminPending"] = c.AdminPending,
@@ -133,6 +133,7 @@
                       subtitle="@($"Super admin · {clients.Count} {(clients.Count == 1 ? "client" : "clients")} · {plans.Count} plans · payment due on the {Money.Ordinal(rules.DueDay)}")">
         <vk-action-btn text="Refresh" icon="refresh" cmd="refresh" tone="blue" tooltip="Load the latest numbers" />
         <vk-action-btn text="New client" icon="plus" cmd="newClient" tone="blue" scope="clients" tooltip="Add a client company and its admin" />
+        <vk-action-btn text="New plan" icon="plus" cmd="newPlan" tone="blue" scope="plans" tooltip="Add a plan with its own users, storage, apps and price" />
         <vk-action-btn text="Edit" icon="pencil" cmd="editClient" tone="amber" scope="clients" tooltip="Edit the selected client" />
         <vk-action-btn text="Delete" icon="trash" cmd="deleteClient" tone="red" scope="clients" tooltip="Delete the selected client for good (pause it first)" />
         <vk-action-btn text="Record payment" icon="inr" cmd="recordPayment" tone="green" scope="clients payments" separator="true" tooltip="Note money a client has paid" />
@@ -391,10 +392,11 @@
     @* ---- plans: one card per plan ---- *@
     <section class="vk-pane" data-pane="plans" hidden>
         <div class="vk-plan-grid">
-            @foreach (var p in plans)
+            @for (var pi = 0; pi < plans.Count; pi++)
             {
+                var p = plans[pi];
                 var count = clients.Count(c => c.PlanId == p.PlanId);
-                var tone = p.Name.ToLowerInvariant() switch { "business" => "blue", "enterprise" => "pink", _ => "slate" };
+                var tone = p.Name.ToLowerInvariant() switch { "business" => "blue", "enterprise" => "pink", "starter" => "slate", _ => new[] { "blue", "pink", "slate" }[pi % 3] };
                 <form method="post" action="/admin/plans/@p.PlanId" class="vk-plan-card vk-glass-card tone-@tone">
                     @Html.AntiForgeryToken()
                     <div class="vk-plan-title"><span class="vk-plan-dot"></span><b>@p.Name</b> <span>plan</span></div>
@@ -402,6 +404,7 @@
                         <span class="vk-plan-count">@count @(count == 1 ? "client" : "clients")</span>
                         <span>@p.MaxUsers users · @Sizes.Bytes(p.StorageQuotaMb * 1048576) · @(p.PricePerUser == 0 ? "free" : $"{Money.Rupees(p.PricePerUser)} per user a month")</span>
                     </div>
+                    <modern-input id="@($"pName{p.PlanId}")" name="Name" label="Plan name" value="@p.Name" mandatory="true" max-length="50" label-font-size="13.5px"></modern-input>
                     <div class="vk-plan-label">Capacity</div>
                     <div class="vk-form-2">
                         <modern-input id="@($"pUsers{p.PlanId}")" name="MaxUsers" label="Licenses (users)" input-type="int" value="@p.MaxUsers.ToString(inv)" mandatory="true" label-font-size="13.5px"></modern-input>
@@ -416,6 +419,10 @@
                     <vk-app-picker name="apps" value="@((int)p.Apps)" id-prefix="@($"plan{p.PlanId}")" />
                     <div class="vk-plan-foot">
                         <span>Changes apply to @count @(count == 1 ? "client" : "clients") straight away.</span>
+                        @if (count == 0 && plans.Count > 1)
+                        {
+                            <button type="button" class="vk-btn vk-btn-light vk-btn-sm vk-danger-btn" data-plan-delete="@p.PlanId" data-plan-name="@p.Name" title="No client is on this plan, so it can be deleted"><i class="fa fa-trash" aria-hidden="true"></i> Delete</button>
+                        }
                         <button type="submit" class="vk-btn vk-btn-grad vk-btn-sm"><i class="fa fa-floppy-o" aria-hidden="true"></i> Save</button>
                     </div>
                 </form>
@@ -439,6 +446,26 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="tenantId" id="actTenant" /><input type="hidden" name="name" id="actName" /><input type="hidden" name="isActive" id="actActive" />
 </form>
+
+@* ---- New plan ---- *@
+<vk-dialog id="newPlan" title="New plan" subtitle="Users, storage, apps and price per user. Pick it for a client in New client or Edit client."
+           icon="sliders" ok-text="Add plan" ok-icon="check" cancel-text="Cancel" action="/admin/plans/new" width="640px">
+    @Html.AntiForgeryToken()
+    <vk-group title="Plan|details">
+        <modern-input id="npName" name="Name" label="Plan name" mandatory="true" placeholder="Silver" max-length="50" label-font-size="13.5px"></modern-input>
+        <div class="vk-form-2">
+            <modern-input id="npUsers" name="MaxUsers" label="Licenses (users)" input-type="int" value="25" mandatory="true" label-font-size="13.5px"></modern-input>
+            <modern-input id="npStore" name="StorageQuotaMb" label="Storage (MB)" input-type="int" value="5120" mandatory="true" label-font-size="13.5px"></modern-input>
+        </div>
+        <div class="vk-form-2">
+            <modern-input id="npPrice" name="PricePerUser" label="₹ per user a month (0 = free)" input-type="currency" value="0" label-font-size="13.5px"></modern-input>
+            <p class="vk-group-note" id="npNote">A client with 10 licenses pays ₹0 a month.</p>
+        </div>
+    </vk-group>
+    <vk-group title="Apps|in this plan">
+        <vk-app-picker name="apps" value="@((int)SuiteAppFlags.All)" id-prefix="np" />
+    </vk-group>
+</vk-dialog>
 
 @* ---- New client ---- *@
 <vk-dialog id="newClient" title="New client workspace" subtitle="We email the client admin a link to set their own password."
@@ -485,6 +512,10 @@
         <div class="vk-form-2">
             <modern-input id="EditMaxUsers" name="MaxUsersOverride" label="Licenses (blank = plan's)" input-type="int" label-font-size="13.5px"></modern-input>
             <modern-input id="EditStorage" name="StorageQuotaMbOverride" label="Storage in MB (blank = plan's)" input-type="int" label-font-size="13.5px"></modern-input>
+        </div>
+        <div class="vk-form-2">
+            <modern-input id="EditPrice" name="PricePerUserOverride" label="₹ per user a month (blank = plan's)" input-type="currency" label-font-size="13.5px"></modern-input>
+            <p class="vk-group-note" id="editPriceNote">-</p>
         </div>
         <vk-app-picker name="apps" value="@((int)SuiteAppFlags.All)" label="Apps for this client" id-prefix="edit" />
     </vk-group>

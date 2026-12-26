@@ -8,9 +8,9 @@ laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stor
 | Project | What it is |
 |---|---|
 | `src/Vaikunth.Office.Web` | **The website you start** (http://localhost:5100). Sign-in, landing page, People, Clients. Set this as the only startup project. |
-| `src/Vaikunth.AksharaPages` | **Akshara Pages** (Word) editor, at `/pages/editor`. Razor class library. |
-| `src/Vaikunth.HrishikeshaWorkbook` | **Hrishikesha Workbook** (Excel) editor, at `/workbook/editor`. Razor class library. |
-| `src/Vaikunth.VishwaroopaSlides` | **Vishwaroopa Slides** (PowerPoint) editor, at `/slides/editor`. Razor class library. |
+| `src/Vaikunth.AksharaPages` | **Akshara Pages** (documents) editor, at `/pages/editor`. Razor class library. |
+| `src/Vaikunth.HrishikeshaWorkbook` | **Hrishikesha Workbook** (spreadsheets) editor, at `/workbook/editor`. Razor class library. |
+| `src/Vaikunth.VishwaroopaSlides` | **Vishwaroopa Slides** (presentations) editor, at `/slides/editor`. Razor class library. |
 | `src/Vaikunth.ShashvataReader` | **Shashwat Reader** (PDFs), at `/reader/editor`. Razor class library; pdf.js 3.11.174 in `wwwroot/lib/pdfjs`. |
 | `src/Vaikunth.DhruvaPlanner` | **Dhruva Planner** (projects), at `/planner/editor`. Razor class library; Excel download via ClosedXML. |
 | `src/Vaikunth.VaijayantiDays` | **Vaijayanti Days** (calendar), at `/days`. Razor class library; lives in the workspace with the side rail. |
@@ -32,10 +32,25 @@ laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stor
   Pages a table, a chart or the document's text; Slides a table, a chart or the presentation's slides (text, pictures,
   tables and notes). The server fetches the file (public internet addresses only, 25 MB, 30 seconds); tables and charts
   refresh by hand or on a timer and keep the look you gave them. Personal OneDrive links get several tries, because
-  Microsoft sometimes asks for a sign-in on them. Private files through your Google or Microsoft sign-in are not part
-  of this version.
-* **Live editing:** Pages and Slides text merges letter by letter between people (Yjs, MIT, in `lib/yjs`); Workbook shows the
-  others' selected cells and what they are typing. Password-protected files are never shared live.
+  Microsoft sometimes asks for a sign-in on them.
+* **Signed-in links (private files):** the link window shows Connect Google / Connect Microsoft once
+  `LinkedData:Google` (`ClientId`, `ClientSecret`, optional `ApiKey` and `ProjectNumber` for Pick from Drive) and
+  `LinkedData:Microsoft` (`ClientId`, `ClientSecret`, `Tenant`, default `common`) are set in appsettings.Local.json.
+  Each person signs in once; their tokens are kept encrypted per person under `{tenant}/_links/`. Google uses the
+  `drive.file` scope, so it reaches only files picked with Pick from Drive; Microsoft uses `Files.Read.All`. Redirect
+  addresses to register: `https://<your site>/links/signin/google/callback` and `.../links/signin/microsoft/callback`.
+  Without these settings the bar stays hidden and public links work as before.
+* **Open Word / PowerPoint files:** Pages › File › Open Word file and Slides › File › Open PowerPoint file read a .docx
+  or .pptx (50 MB) with headings, lists, tables, pictures, links, page breaks, header and footer, or slides with text,
+  tables, pictures and notes.
+* **Excel fidelity:** importing .xlsx keeps hyperlinks, comments, conditional formatting, data validation, defined
+  names, filters, hidden gridlines and custom number formats, and exporting writes them back.
+* **Live editing:** Pages and Slides text merges letter by letter between people (Yjs, MIT, in `lib/yjs`). Workbook
+  sends every change (cells, formatting, sizes, merges, freeze, sheets added, renamed or moved, undo) to the others in
+  the same book within about a tenth of a second, and someone who joins late gets the unsaved book. Large-file mode
+  books (over 250,000 cells) and password-protected files share only who is where, never their contents.
+* **Large workbooks:** sorting a large-file book works tile by tile with temporary files, so a sheet of 1,048,576 rows
+  needs about 1.6 GB of server memory instead of the whole sheet.
 * **Speech in every browser:** see `SPEECH-SETUP.md` (Whisper model on your server).
 
 ## Sign-in page
@@ -317,10 +332,10 @@ Each of the three Office-style editors has its own full ribbon. The ribbon is a 
 (editor.css, vaikunth.js placeInk). Windows (vk-dialog) are a frosted card with a round close button in the corner. The layout and wording are our own design (not a copy of
 Microsoft's), built from the `vk-ribbon-*` tag helpers, in light and dark.
 
-- **Akshara Pages** (Word-style): File, Home, Insert, Layout, References, Review, View and Help tabs.
+- **Akshara Pages** (documents; opens and saves Word .docx): File, Home, Insert, Layout, References, Review, View and Help tabs.
   Pages show as separate sheets of paper (pages-flow.js moves a block that would cross the bottom margin to the next sheet,
   using screen-only CSS, so the saved document never changes). View › Page movement: Vertical, or Side to side like an open book.
-- **Hrishikesha Workbook** (Excel-style): File, Home, Insert, Share, Page Layout, Formulas, Data, Review, View, Draw and Help tabs,
+- **Hrishikesha Workbook** (spreadsheets; opens and saves Excel .xlsx): File, Home, Insert, Share, Page Layout, Formulas, Data, Review, View, Draw and Help tabs,
   with readable cell text in dark mode (text colour follows the fill).
   Sheets are as big as Excel's: 1,048,576 rows × 16,384 columns (A to XFD). The grid draws only the rows and columns in
   view (workbook.js: geometry + spacer cells), and grows as you scroll, type, paste or jump (Ctrl+arrow, name box).
@@ -349,7 +364,7 @@ Microsoft's), built from the `vk-ribbon-*` tag helpers, in light and dark.
 - **Windows (all apps)**: every window is a vk-dialog tag helper (vk-dialog-foot for your own buttons, vk-dialog-hero
   for the About heading). a tinted title band with a handle; drag it to move the window (double-click puts it back in the
   middle), the cursor starts in the first box, roomier fields with custom drop-downs, and an Esc hint in the footer.
-- **Vishwaroopa Slides** (PowerPoint-style): File, Home, Insert, Draw, Design, Transitions, Animations, Slide Show, Review,
+- **Vishwaroopa Slides** (presentations; opens and saves PowerPoint .pptx): File, Home, Insert, Draw, Design, Transitions, Animations, Slide Show, Review,
   View and Help, plus a Shape Format tab that appears when a shape is selected.
   - Slides: thumbnail rail with drag to reorder, sections, 8 layouts with placeholders, hide slide, speaker notes, outline,
     slide sorter and notes page views, ruler, gridlines, guides, zoom.

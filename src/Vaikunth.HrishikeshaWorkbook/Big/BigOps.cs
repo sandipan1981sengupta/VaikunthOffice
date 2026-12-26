@@ -1,3 +1,4 @@
+using System.Text;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -140,17 +141,35 @@ public static class BigOps
 
     // ------------------------------------------------------------ sorting
 
-    /// <summary>Sorts rows r1..r2 of columns c1..c2 by column `by` (header row stays when header = true). Cells outside the columns don't move.</summary>
+    /// <summary>Sorts rows r1..r2 of columns c1..c2 by column `by` (header row stays when header = true). Cells outside the columns don't move.
+    /// Works a tile at a time, so memory stays small however big the sheet is: it reads the sort column, sorts the row numbers,
+    /// then sends every moved cell to the tile it lands in (through small files on disk) and rewrites each tile once.</summary>
     public static int Sort(BigBook book, string sheet, int c1, int r1, int c2, int r2, int by, bool desc, bool header)
     {
-        var all = book.LoadSheet(sheet);
-        var maxRow = all.Count == 0 ? 0 : all.Keys.Max(k => k.r);
+        var tiles = book.Tiles(sheet).ToList();
+        if (tiles.Count == 0) return 0;
+        int C1 = c1 / BigBook.TileCols, C2 = c2 / BigBook.TileCols;
+        // the last row that holds anything in the columns being sorted
+        var maxRow = 0;
+        foreach (var R in tiles.Where(t => t.C >= C1 && t.C <= C2).Select(t => t.R).Distinct().OrderByDescending(x => x))
+        {
+            foreach (var C in Enumerable.Range(C1, C2 - C1 + 1))
+                foreach (var key in book.ReadTile(sheet, R, C).Keys)
+                    if (Addr.TryParse(key, out var c, out var r) && c >= c1 && c <= c2 && r > maxRow) maxRow = r;
+            if (maxRow > 0) break;
+        }
         r2 = Math.Min(r2, maxRow);
         if (header) r1++;
         if (r2 <= r1) return 0;
-        var rows = Enumerable.Range(r1, r2 - r1 + 1).ToList();
-        var keys = rows.ToDictionary(r => r, r => all.TryGetValue((by, r), out var j) ? ValueOf(j) : null);
-        int Rank(object? v) => v is double ? 0 : v is string s && s.Length > 0 ? 1 : v is bool ? 2 : 3;
+        var count = r2 - r1 + 1;
+
+        // 1. the sort keys (one column only)
+        var keys = new object?[count];
+        var KC = by / BigBook.TileCols;
+        foreach (var (R, C) in tiles.Where(t => t.C == KC && t.R >= (r1 - 1) / BigBook.TileRows && t.R <= (r2 - 1) / BigBook.TileRows))
+            foreach (var kv in book.ReadTile(sheet, R, C))
+                if (Addr.TryParse(kv.Key, out var c, out var r) && c == by && r >= r1 && r <= r2) keys[r - r1] = ValueOf(kv.Value);
+        static int Rank(object? v) => v is double ? 0 : v is string s && s.Length > 0 ? 1 : v is bool ? 2 : 3;
         int Cmp(int a, int b)
         {
             object? x = keys[a], y = keys[b];
@@ -163,26 +182,67 @@ public static class BigOps
             if (desc) res = -res;
             return res != 0 ? res : a.CompareTo(b);
         }
-        var order = rows.ToList(); order.Sort(Cmp);
-        var moved = new Dictionary<(int, int), string>();
-        for (var i = 0; i < order.Count; i++)
+        var order = new int[count];
+        for (var i = 0; i < count; i++) order[i] = i;
+        Array.Sort(order, Cmp);
+        var dest = new int[count];   // dest[source row offset] = new row
+        for (var i = 0; i < count; i++) dest[order[i]] = r1 + i;
+        keys = null!;
+
+        // 2. every moved cell goes to the tile it lands in; buffers spill to small files so memory stays bounded
+        var spill = Path.Combine(Path.GetTempPath(), "vk-sort-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(spill);
+        // a workbook with a password never has its cells written to disk unencrypted: it sorts in memory
+        var canSpill = !book.IsProtected;
+        var buf = new Dictionary<(int R, int C), StringBuilder>(); long buffered = 0;
+        string SpillPath((int R, int C) t) => Path.Combine(spill, t.R + "_" + t.C + ".txt");
+        void Flush((int R, int C) t, StringBuilder sb) { File.AppendAllText(SpillPath(t), sb.ToString()); buffered -= sb.Length; sb.Clear(); }
+        int RT1 = (r1 - 1) / BigBook.TileRows, RT2 = (r2 - 1) / BigBook.TileRows;
+        var touched = new HashSet<(int R, int C)>();
+        try
         {
-            int from = order[i], to = rows[i];
-            for (var c = c1; c <= c2; c++)
+            foreach (var (R, C) in tiles.Where(t => t.C >= C1 && t.C <= C2 && t.R >= RT1 && t.R <= RT2).ToList())
             {
-                if (!all.TryGetValue((c, from), out var j)) continue;
-                var input = InputOf(j);
-                if (input.StartsWith('=') && from != to)
+                touched.Add((R, C));
+                foreach (var kv in book.ReadTile(sheet, R, C))
                 {
-                    var node = JsonNode.Parse(j)!.AsObject(); node["input"] = FormulaRefs.Shift(input, 0, to - from); j = node.ToJsonString(XlsxImport.Json);
+                    if (!Addr.TryParse(kv.Key, out var c, out var r) || c < c1 || c > c2 || r < r1 || r > r2) continue;
+                    var to = dest[r - r1]; var j = kv.Value;
+                    if (to != r && j.Contains("\"input\":\"=", StringComparison.Ordinal))
+                    {
+                        var input = InputOf(j);
+                        if (input.StartsWith('=')) { var node = JsonNode.Parse(j)!.AsObject(); node["input"] = FormulaRefs.Shift(input, 0, to - r); j = node.ToJsonString(XlsxImport.Json); }
+                    }
+                    var t = BigBook.TileOf(c, to); touched.Add(t);
+                    if (!buf.TryGetValue(t, out var sb)) buf[t] = sb = new StringBuilder();
+                    // one cell per line: address TAB json (cell JSON never holds a raw newline)
+                    sb.Append(Addr.Name(c, to)).Append('\t').Append(j).Append('\n');
+                    buffered += Addr.Name(c, to).Length + j.Length + 2;
+                    if (canSpill && sb.Length > 1 << 16) Flush(t, sb);
                 }
-                moved[(c, to)] = j;
+                if (canSpill && buffered > 128L << 20) foreach (var kv in buf) if (kv.Value.Length > 0) Flush(kv.Key, kv.Value);
+            }
+            if (canSpill) { foreach (var kv in buf) if (kv.Value.Length > 0) Flush(kv.Key, kv.Value); buf.Clear(); }
+
+            // 3. each touched tile: drop the cells of the sorted block, put in what lands there
+            foreach (var (R, C) in touched)
+            {
+                var map = book.ReadTile(sheet, R, C);
+                foreach (var key in map.Keys.ToList())
+                    if (Addr.TryParse(key, out var c, out var r) && c >= c1 && c <= c2 && r >= r1 && r <= r2) map.Remove(key);
+                var path = SpillPath((R, C));
+                IEnumerable<string> lines = File.Exists(path) ? File.ReadLines(path) : Enumerable.Empty<string>();
+                if (!canSpill && buf.TryGetValue((R, C), out var mem)) lines = mem.ToString().Split('\n');
+                foreach (var line in lines)
+                    {
+                        var tab = line.IndexOf('\t'); if (tab <= 0) continue;
+                        map[line[..tab]] = line[(tab + 1)..];
+                    }
+                book.WriteTile(sheet, R, C, map);
             }
         }
-        foreach (var r in rows) for (var c = c1; c <= c2; c++) all.Remove((c, r));
-        foreach (var kv in moved) all[kv.Key] = kv.Value;
-        book.WriteSheet(sheet, all);
-        return order.Count;
+        finally { try { Directory.Delete(spill, true); } catch { } }
+        return count;
     }
 
     // ------------------------------------------------------------ inserting and deleting rows / columns

@@ -66,6 +66,7 @@ public static class WebRegistration
             ? Path.Combine(Path.GetTempPath(), "vaikunth-office-keys")
             : suite.DataProtectionKeysPath;
         services.AddDataProtection().SetApplicationName("VaikunthOffice").PersistKeysToFileSystem(new DirectoryInfo(keys));
+        services.AddScoped<LinkAccounts>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>

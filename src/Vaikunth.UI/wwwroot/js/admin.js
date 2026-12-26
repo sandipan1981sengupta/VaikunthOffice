@@ -116,6 +116,32 @@ window.VKAdmin = (function ($) {
         u.searchParams.delete("q");
         location.href = u.toString();
     });
+    // Edit client: what this client pays a license, and from where
+    function editPriceNote(c) {
+        var plan = cfg.perPlan[$("#EditPlanId_value").val()] || cfg.perPlan[String(c && c.planId)];
+        var own = parseFloat(String($("#EditPrice").val() || "").replace(/[^0-9.]/g, ""));
+        var n = parseInt($("#EditMaxUsers").val(), 10) || (plan ? plan.users : 0);
+        var price = isNaN(own) ? (plan ? plan.price : 0) : own;
+        set("editPriceNote", (isNaN(own) ? "Blank: the " + (plan ? plan.name : "plan") + " plan's " + rupees(plan ? plan.price : 0) + " a license. "
+            : "Only this client pays " + rupees(own) + " a license. ") + (price > 0 ? n + " × " + rupees(price) + " = " + rupees(n * price) + " a month." : "Free: never billed."));
+    }
+    $(document).on("input change", "#EditPrice, #EditMaxUsers, #EditPlanId_value", function () { if (el("editClient") && el("editClient").open) editPriceNote(current()); });
+
+    // Plans and limits: New plan, and Delete on a plan no client is on
+    VK.on("newPlan", function () { open("newPlan"); setTimeout(function () { var n = el("npName"); if (n) n.focus(); }, 30); });
+    $(document).on("input change", "#npPrice", function () {
+        var v = parseFloat(String(this.value || "").replace(/[^0-9.]/g, "")) || 0;
+        set("npNote", v > 0 ? "A client with 10 licenses pays " + rupees(10 * v) + " a month." : "Free: clients on this plan are never billed or blocked.");
+    });
+    $(document).on("click", "[data-plan-delete]", function () {
+        var id = this.getAttribute("data-plan-delete"), name = this.getAttribute("data-plan-name");
+        confirmMessageBox({
+            title: "Delete the " + name + " plan?", type: "error", icon: "warning", danger: true,
+            confirmText: "Delete plan", cancelText: "Cancel",
+            text: "No client is on it. Clients you add later can't pick it any more.",
+            onConfirm: function () { if (window.VKPanel) window.VKPanel.post("/admin/plans/" + id + "/delete", {}); }
+        });
+    });
     VK.on("openPayments", function () { VK.openTab("payments"); });
     VK.on("newClient", function () { open("newClient"); setTimeout(function () { el("Name").focus(); }, 30); });
     VK.on("editClient", function () {
@@ -132,6 +158,8 @@ window.VKAdmin = (function ($) {
             var box = document.querySelector('#editClient input[name="apps"][value="' + a.flag + '"]');
             if (box) box.checked = (c.apps & a.flag) !== 0;
         });
+        setModernInputValue("#EditPrice", c.priceOverride == null ? "" : c.priceOverride);
+        editPriceNote(c);
         if (c.billingFrom) setModernMonthYearPickerValue("#EditBillingMonth", c.billingFrom);
         set("editBillNote", c.free ? "Free plan: never billed. The month counts if the client moves to a paid plan."
             : c.billMath + ". Months before this one are never billed.");
@@ -165,15 +193,26 @@ window.VKAdmin = (function ($) {
                 "<label class='vk-mb-label' for='mbDelSlug'>Type <b>" + esc(c.Slug) + "</b> to confirm</label>" +
                 "<input id='mbDelSlug' class='vk-mb-input' autocomplete='off' spellcheck='false' />",
             onConfirm: function () {
-                var typed = (document.getElementById("mbDelSlug") || {}).value || "";
-                if (typed.trim().toLowerCase() !== String(c.Slug).toLowerCase()) {
-                    VK.toast("The short name didn't match, so nothing was deleted.", "warning");
+                var typed = ((document.getElementById("mbDelSlug") || {}).value || "").trim().toLowerCase();
+                // the short name, or the company's name as it is shown, both count
+                if (typed !== String(c.Slug).toLowerCase() && typed !== String(c.Name).trim().toLowerCase()) {
+                    VK.toast(typed ? "That isn't " + c.Slug + ", so nothing was deleted." : "Type " + c.Slug + " in the box to delete " + c.Name + ".", "warning");
                     return;
                 }
-                post("/admin/delete", { tenantId: c.Id, confirmSlug: typed.trim() });
+                post("/admin/delete", { tenantId: c.Id, confirmSlug: c.Slug });
             }
         });
-        setTimeout(function () { var i = document.getElementById("mbDelSlug"); if (i) i.focus(); }, 80);
+        setTimeout(function () {
+            var i = document.getElementById("mbDelSlug"); if (!i) return;
+            i.focus();
+            // Enter in the box is the same as Delete forever
+            i.addEventListener("keydown", function (e) {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                var ok = i.closest(".mb-overlay") && i.closest(".mb-overlay").querySelector(".mb-ok-btn");
+                if (ok) ok.click();
+            });
+        }, 80);
     });
 
     // Export: the list of the open tab, as the person sees it (search, filters, visible columns)
@@ -362,6 +401,13 @@ window.VKAdmin = (function ($) {
             try { options = json ? JSON.parse(json.textContent) : {}; } catch (e) { options = {}; }
         }
         for (var k in options) cfg[k] = options[k];
+        // The lists are built on document ready, after this script runs on a full page load: wait for them, or the
+        // client named in the address (?sel=) is not selected and the toolbar has no client to work on.
+        if (el("clientGrid") && !api("clientGrid") && !options.waited) {
+            options.waited = true;
+            $(function () { init(options); });
+            return;
+        }
         if (!listening) {   // after a save or Refresh the content is new: start this page again on it
             listening = true;
             document.addEventListener("vk:panel", function () { if (document.getElementById("adminCfg")) init(); });

@@ -23,12 +23,21 @@ public sealed class VkInputTagHelper : TagHelper
     public bool Autofocus { get; set; }
     public int? MaxLength { get; set; }
     public string? Autocomplete { get; set; }
+    /// <summary>For input-type="number": the smallest and biggest allowed value, and the step.</summary>
+    public string? Min { get; set; }
+    public string? Max { get; set; }
+    public string? Step { get; set; }
+    /// <summary>The id of a &lt;datalist&gt; with suggestions.</summary>
+    public string? List { get; set; }
+    public bool ReadOnly { get; set; }
+    /// <summary>Extra classes on the outer .vk-field.</summary>
+    public string? CssClass { get; set; }
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "div";
         output.TagMode = TagMode.StartTagAndEndTag;
-        output.Attributes.SetAttribute("class", "vk-field");
+        output.Attributes.SetAttribute("class", Cls("vk-field", CssClass));
         var icon = Icon ?? (IsPassword ? "key" : null);
         var type = IsPassword ? "password" : InputType;
         var label = string.IsNullOrWhiteSpace(Label) ? "" :
@@ -42,9 +51,11 @@ public sealed class VkInputTagHelper : TagHelper
                 {(icon is null ? "" : $"<i class='{Fa(icon)} vk-input-ic' aria-hidden='true'></i>")}
                 <input id="{E(Id)}" name="{E(Name ?? Id)}" type="{E(type)}" class="vk-input" value="{E(Value)}"
                        placeholder="{E(Placeholder)}"{(Mandatory ? " required" : "")}{(Autofocus ? " autofocus" : "")}
-                       {(MaxLength is int m ? $"maxlength='{m}'" : "")} {(Autocomplete is null ? "" : $"autocomplete='{E(Autocomplete)}'")} />
+                       {(MaxLength is int m ? $"maxlength='{m}'" : "")} {(Autocomplete is null ? "" : $"autocomplete='{E(Autocomplete)}'")}{Attr("min", Min)}{Attr("max", Max)}{Attr("step", Step)}{Attr("list", List)}{(ReadOnly ? " readonly" : "")} />
                 {eye}
             </div>
             """);
     }
+
+    private static string Attr(string name, string? value) => value is null ? "" : $" {name}='{E(value)}'";
 }

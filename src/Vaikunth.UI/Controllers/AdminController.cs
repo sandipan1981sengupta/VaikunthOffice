@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Vaikunth.UI.Infrastructure;
 using Vaikunth.DtoLibrary;
@@ -196,12 +198,42 @@ public sealed class AdminController : Controller
         return Back(tab: "plans");
     }
 
+    /// <summary>Plans and limits › New plan.</summary>
+    [HttpPost("plans/new"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreatePlan(UpdatePlanRequest request, int[]? apps)
+    {
+        request.Apps = Flags(apps);
+        var result = await _tenants.CreatePlanAsync(request);
+        TempData[result.Succeeded ? "Ok" : "Error"] = result.Succeeded
+            ? $"{request.Name?.Trim()} plan is added. Pick it for a client in New client or Edit client."
+            : result.Error;
+        return Back(tab: "plans");
+    }
+
+    /// <summary>Plans and limits: delete a plan no client is on.</summary>
+    [HttpPost("plans/{planId:int}/delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePlan(int planId)
+    {
+        var name = (await _tenants.GetPlansAsync()).FirstOrDefault(p => p.PlanId == planId)?.Name ?? "The";
+        var result = await _tenants.DeletePlanAsync(planId);
+        TempData[result.Succeeded ? "Ok" : "Error"] = result.Succeeded ? $"{name} plan is deleted." : result.Error;
+        return Back(tab: "plans");
+    }
+
     /// <summary>Delete a paused client for good, with its people and all its files.</summary>
     [HttpPost("delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid tenantId, string? confirmSlug)
     {
         var client = (await _tenants.ListAsync()).FirstOrDefault(t => t.TenantId == tenantId);
-        var result = await _tenants.DeleteAsync(tenantId, confirmSlug ?? "");
+        OperationResult result;
+        try { result = await _tenants.DeleteAsync(tenantId, confirmSlug ?? ""); }
+        catch (Exception ex)
+        {
+            // the database refused (most often: Vaikunth_Update.sql not run since the last update): say why, keep everything
+            HttpContext.RequestServices.GetRequiredService<ILogger<AdminController>>().LogError(ex, "Deleting client {TenantId} failed", tenantId);
+            TempData["Error"] = $"{client?.Name ?? "The client"} couldn't be deleted, and nothing was removed. Run database/Vaikunth_Update.sql once on the database, then try again. ({ex.GetBaseException().Message})";
+            return Back(tenantId);
+        }
         if (!result.Succeeded) { TempData["Error"] = result.Error; return Back(tenantId); }
         var filesGone = _files.DeleteClientFolder(tenantId);
         TempData[filesGone ? "Ok" : "Error"] = filesGone

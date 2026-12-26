@@ -16,6 +16,10 @@ public interface ITenantService
     /// <summary>Moves a client to another plan. Its licenses stay; storage goes back to the new plan's.</summary>
     Task SetPlanAsync(Guid tenantId, int planId);
     Task<OperationResult> UpdatePlanAsync(UpdatePlanRequest request);
+    /// <summary>Adds a plan (Plans and limits › New plan). Ok carries no id; the list shows it.</summary>
+    Task<OperationResult> CreatePlanAsync(UpdatePlanRequest request);
+    /// <summary>Deletes a plan that no client is on (never the last one).</summary>
+    Task<OperationResult> DeletePlanAsync(int planId);
     /// <summary>
     /// Deletes a paused client for good: its people, their sign-in links, the file list and (by the caller) the files on disk.
     /// <paramref name="confirmSlug"/> must be the client's short name.
@@ -81,7 +85,8 @@ public sealed class TenantService : ITenantService
             // the rule columns arrive with Vaikunth_Update.sql; before it runs, every client follows the defaults
             r.Has("DueDay") && r["DueDay"] is not DBNull ? Convert.ToInt32(r["DueDay"]) : null,
             r.Has("GraceDays") && r["GraceDays"] is not DBNull ? Convert.ToInt32(r["GraceDays"]) : null,
-            r.Has("AutoBlock") && r["AutoBlock"] is not DBNull ? Convert.ToBoolean(r["AutoBlock"]) : null));
+            r.Has("AutoBlock") && r["AutoBlock"] is not DBNull ? Convert.ToBoolean(r["AutoBlock"]) : null,
+            r.Has("PricePerUserOverride") && r["PricePerUserOverride"] is not DBNull ? Convert.ToDecimal(r["PricePerUserOverride"]) : null));
 
     public async Task<SuiteStatsDto> StatsAsync() =>
         (await _db.QueryAsync("dbo.Vaikunth_Suite_Stats", null, r => new SuiteStatsDto(
@@ -112,6 +117,7 @@ public sealed class TenantService : ITenantService
         if (string.IsNullOrWhiteSpace(request.Name)) return OperationResult.Fail("Enter the company name.");
         if (request.Apps == SuiteAppFlags.None) return OperationResult.Fail("Pick at least one app.");
         if (request.MaxUsersOverride is int n && (n < 1 || n > 100000)) return OperationResult.Fail("Licenses must be between 1 and 100,000.");
+        if (request.PricePerUserOverride is decimal pr && (pr < 0 || pr > 1_000_000)) return OperationResult.Fail("Check the price per user.");
         if (TenantRules.ValidateAdmin(request) is string adminProblem) return OperationResult.Fail(adminProblem);
         if (request.AdminEmail is not null)
         {
@@ -124,6 +130,7 @@ public sealed class TenantService : ITenantService
             .With("@TenantId", request.TenantId).AddText("@Name", request.Name.Trim(), 120).With("@PlanId", request.PlanId)
             .With("@AppsEnabled", (byte)request.Apps).With("@MaxUsersOverride", request.MaxUsersOverride)
             .With("@StorageQuotaMbOverride", request.StorageQuotaMbOverride).With("@IsActive", request.IsActive)
+            .With("@PricePerUserOverride", request.PricePerUserOverride)
             .AddDate("@BillingFrom", request.BillingFrom is DateOnly b ? Money.FirstOfMonth(b) : null));
         return OperationResult.Ok(request.TenantId);
     }
@@ -136,10 +143,34 @@ public sealed class TenantService : ITenantService
     public async Task<OperationResult> UpdatePlanAsync(UpdatePlanRequest request)
     {
         if (TenantRules.Validate(request) is string problem) return OperationResult.Fail(problem);
-        await _db.ExecAsync("dbo.Vaikunth_Plan_Update", p => p
+        var name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
+        var res = (await _db.QueryAsync("dbo.Vaikunth_Plan_Update", p => p
             .With("@PlanId", request.PlanId).With("@MaxUsers", request.MaxUsers).With("@StorageQuotaMb", request.StorageQuotaMb)
-            .With("@AppsEnabled", (byte)request.Apps).With("@PricePerUser", request.PricePerUser));
-        return OperationResult.Ok();
+            .With("@AppsEnabled", (byte)request.Apps).With("@PricePerUser", request.PricePerUser).AddText("@Name", name, 50), r => r.I("Result"))).FirstOrDefault();
+        return res == 2 ? OperationResult.Fail($"There is already a plan called {name}.") : OperationResult.Ok();
+    }
+
+    public async Task<OperationResult> CreatePlanAsync(UpdatePlanRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name)) return OperationResult.Fail("Enter the plan's name.");
+        if (request.Name.Trim().Length > 50) return OperationResult.Fail("Keep the plan's name to 50 letters.");
+        if (TenantRules.Validate(request) is string problem) return OperationResult.Fail(problem);
+        var id = (await _db.QueryAsync("dbo.Vaikunth_Plan_Create", p => p
+            .AddText("@Name", request.Name.Trim(), 50).With("@MaxUsers", request.MaxUsers).With("@StorageQuotaMb", request.StorageQuotaMb)
+            .With("@AppsEnabled", (byte)request.Apps).With("@PricePerUser", request.PricePerUser), r => r.I("Result"))).FirstOrDefault();
+        return id > 0 ? OperationResult.Ok() : OperationResult.Fail($"There is already a plan called {request.Name.Trim()}.");
+    }
+
+    public async Task<OperationResult> DeletePlanAsync(int planId)
+    {
+        var res = (await _db.QueryAsync("dbo.Vaikunth_Plan_Delete", p => p.With("@PlanId", planId), r => r.I("Result"))).FirstOrDefault();
+        return res switch
+        {
+            1 => OperationResult.Ok(),
+            2 => OperationResult.Fail("Clients are on this plan. Move them to another plan first."),
+            3 => OperationResult.Fail("This is the only plan. Add another plan before deleting it."),
+            _ => OperationResult.Fail("Plan not found.")
+        };
     }
 
     public async Task<OperationResult> DeleteAsync(Guid tenantId, string confirmSlug)

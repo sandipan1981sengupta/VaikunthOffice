@@ -74,6 +74,10 @@ public sealed class MockDocumentService : IDocumentService
             .Select(d => new DocumentSummaryDto(d.DocumentId, d.App, d.Title, d.OwnerName, d.ModifiedUtc, d.IsStarred))
             .ToList());
 
+    /// <summary>Mock mode: everyone in a client can already open its files.</summary>
+    public Task<bool> ShareAsync(Guid tenantId, Guid sharerId, Guid documentId, Guid withUserId, bool canEdit) =>
+        Task.FromResult(InTenant(documentId, tenantId));
+
     public async Task<DocumentDto?> GetAsync(Guid tenantId, Guid userId, Guid documentId)
     {
         if (!InTenant(documentId, tenantId) || !Store.TryGetValue(documentId, out var d)) return null;

@@ -34,7 +34,7 @@ public sealed class ComposeRequest
 [Area("inbox")]
 public sealed class EditorController(CurrentApp current, IMailService mail, IUserService users, IAppEmailSender email) : SuiteAppControllerBase(current)
 {
-    public async Task<IActionResult> Index(bool @new = false, string? to = null)
+    public async Task<IActionResult> Index(string? @new = null, string? to = null)
     {
         var people = (await users.ListForTenantAsync(User.TenantId())).Where(p => p.IsActive).OrderBy(p => p.DisplayName).ToList();
         MailCountsDto counts = new(0, 0, 0, 0);
@@ -42,7 +42,7 @@ public sealed class EditorController(CurrentApp current, IMailService mail, IUse
         try { counts = await mail.CountsAsync(User.TenantId(), User.UserId()); }
         catch (SqlException ex) when (NeedsUpdate(ex)) { needsUpdate = true; }
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
-        return View(new InboxViewModel { People = people, Counts = counts, NeedsUpdate = needsUpdate, OpenNew = @new, NewTo = to, EmailConfigured = email.IsConfigured });
+        return View(new InboxViewModel { People = people, Counts = counts, NeedsUpdate = needsUpdate, OpenNew = @new is "1" or "true" or "True"  /* ?new=1 from the home page; "1" never binds to a bool */, NewTo = to, EmailConfigured = email.IsConfigured });
     }
 
     /// <summary>The home page's "New email" opens the Inbox with a new message open.</summary>

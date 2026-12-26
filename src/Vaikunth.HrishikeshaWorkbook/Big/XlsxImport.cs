@@ -27,6 +27,17 @@ public sealed class ImportedSheet
     public int FreezeCols { get; set; }
     public string? TabColor { get; set; }
     public bool Hidden { get; set; }
+    public bool Gridlines { get; set; } = true;
+    public string? Filter { get; set; }
+    /// <summary>Web links by cell address (only put into the cells of an ordinary-size workbook).</summary>
+    public Dictionary<string, string> Links { get; } = new();
+    /// <summary>Notes and comments by cell address, as the workbook's comment objects (JSON).</summary>
+    public Dictionary<string, string> Comments { get; } = new();
+    /// <summary>Highlight rules and allowed-value rules, each already as the workbook's JSON.</summary>
+    public List<string> Rules { get; } = new();
+    public List<string> Validations { get; } = new();
+    /// <summary>The workbook's defined names (kept on the first sheet only).</summary>
+    public Dictionary<string, string> BookNames { get; } = new();
 }
 
 /// <summary>
@@ -100,6 +111,8 @@ public static class XlsxImport
         var shared = ReadShared(wb, ct);
         var styles = new StyleMap(wb);
         var sheets = wb.Workbook.Sheets?.Elements<Sheet>().ToList() ?? new();
+        var dxfs = wb.WorkbookStylesPart?.Stylesheet?.DifferentialFormats?.Elements<DifferentialFormat>()
+            .Select(d => d.Fill?.PatternFill?.BackgroundColor?.Rgb?.Value ?? d.Fill?.PatternFill?.ForegroundColor?.Rgb?.Value ?? d.Font?.Color?.Rgb?.Value).ToList() ?? new();
         for (var si = 0; si < sheets.Count; si++)
         {
             ct.ThrowIfCancellationRequested();
@@ -107,9 +120,18 @@ public static class XlsxImport
             if (sheet.Id?.Value is not string rid || wb.GetPartById(rid) is not WorksheetPart part) continue;   // chart sheets etc.
             var info = new ImportedSheet { Id = "s" + result.Count, Name = sheet.Name?.Value ?? "Sheet" + (si + 1), Hidden = sheet.State?.Value is SheetStateValues v && v != SheetStateValues.Visible };
             ReadSheet(part, info, book, shared, styles, f => progress?.Invoke((si + f) / Math.Max(1, sheets.Count)), ct);
+            ReadExtras(part, info, dxfs);
             result.Add(info);
         }
         if (result.Count == 0) throw new InvalidDataException("This file has no sheets with cells.");
+        // defined names that belong to the whole workbook (print areas and other built-in _xlnm names are left out)
+        foreach (var dn in wb.Workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>())
+        {
+            var name = dn.Name?.Value; var text = dn.Text;
+            if (string.IsNullOrEmpty(name) || name.StartsWith("_xlnm.", StringComparison.Ordinal) || dn.LocalSheetId is not null || dn.Hidden?.Value == true) continue;
+            if (string.IsNullOrWhiteSpace(text) || text.Contains("#REF!")) continue;
+            result[0].BookNames[name] = text.TrimStart('=');
+        }
         return result;
     }
 
@@ -203,6 +225,15 @@ public static class XlsxImport
                 }
                 if ((r & 1023) == 0) { ct.ThrowIfCancellationRequested(); if (estRows > 0) progress(Math.Min(1, (double)r / estRows)); }
             }
+            else if (t == typeof(SheetView))
+            {
+                if (rd.Attributes.FirstOrDefault(a => a.LocalName == "showGridLines").Value is "0" or "false") info.Gridlines = false;
+            }
+            else if (t == typeof(AutoFilter))
+            {
+                var af = (AutoFilter)rd.LoadCurrentElement()!;
+                if (af.Reference?.Value is string fr) info.Filter = fr.Replace("$", "");
+            }
             else if (t == typeof(MergeCell))
             {
                 var m = (MergeCell)rd.LoadCurrentElement()!;
@@ -213,6 +244,108 @@ public static class XlsxImport
         info.Rows = Math.Max(100, maxR);
         info.Cols = Math.Max(26, maxC + 1);
         progress(1);
+    }
+
+    /// <summary>Links, notes, highlight rules and allowed values. They sit after the cells in the sheet's XML and are small,
+    /// so they are read in one go once the cells are done.</summary>
+    private static void ReadExtras(WorksheetPart part, ImportedSheet info, List<string?> dxfs)
+    {
+        try
+        {
+            var links = part.HyperlinkRelationships.ToDictionary(r => r.Id, r => r.Uri.ToString());
+            using (var rd = OpenXmlReader.Create(part))
+                while (rd.Read())
+                {
+                    if (!rd.IsStartElement) continue;
+                    var t = rd.ElementType;
+                    if (t == typeof(SheetData)) { rd.Skip(); continue; }
+                    if (t == typeof(Hyperlink))
+                    {
+                        var h = (Hyperlink)rd.LoadCurrentElement()!;
+                        var at = h.Reference?.Value?.Split(':')[0].Replace("$", "");
+                        if (at is null) continue;
+                        if (h.Id?.Value is string id && links.TryGetValue(id, out var url)) info.Links[at] = url;
+                        else if (h.Location?.Value is string loc && loc.Length > 0) info.Links[at] = "#" + loc;
+                    }
+                    else if (t == typeof(ConditionalFormatting))
+                    {
+                        var cf = (ConditionalFormatting)rd.LoadCurrentElement()!;
+                        var range = string.Join(" ", cf.SequenceOfReferences?.Items.Select(x => x.Value ?? "") ?? Array.Empty<string>()).Split(' ')[0].Replace("$", "");
+                        if (range.Length == 0) continue;
+                        foreach (var rule in cf.Elements<ConditionalFormattingRule>().OrderBy(r => r.Priority?.Value ?? 0)) if (RuleJson(rule, range, dxfs) is string j) info.Rules.Add(j);
+                    }
+                    else if (t == typeof(DataValidation))
+                    {
+                        var dv = (DataValidation)rd.LoadCurrentElement()!;
+                        if (ValidationJson(dv) is string j) info.Validations.Add(j);
+                    }
+                }
+            if (part.WorksheetCommentsPart?.Comments is { } cm)
+            {
+                var authors = cm.Authors?.Elements<Author>().Select(a => a.Text).ToList() ?? new();
+                foreach (var c in cm.CommentList?.Elements<Comment>() ?? Enumerable.Empty<Comment>())
+                {
+                    var at = c.Reference?.Value?.Replace("$", ""); if (string.IsNullOrEmpty(at)) continue;
+                    var text = c.CommentText?.InnerText?.Trim() ?? ""; if (text.Length == 0) continue;
+                    var by = c.AuthorId?.Value is uint ai && ai < authors.Count ? authors[(int)ai] : null;
+                    // Excel puts "Author:" in front of the note's text; that is the author, not the note
+                    if (by is not null && text.StartsWith(by + ":", StringComparison.Ordinal)) text = text[(by.Length + 1)..].TrimStart();
+                    info.Comments[at] = "{\"text\":" + Q(text) + (by is null ? "" : ",\"by\":" + Q(by)) + "}";
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { /* the cells matter most: extras that can't be read are left out */ }
+    }
+
+    /// <summary>The nearest of the workbook's four highlight colours to Excel's own fill.</summary>
+    private static string Tone(string? argb, string fallback)
+    {
+        if (string.IsNullOrEmpty(argb) || argb.Length < 6) return fallback;
+        var hex = argb[^6..];
+        if (!int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v)) return fallback;
+        int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
+        var tones = new (string n, int r, int g, int b)[] { ("red", 255, 199, 206), ("green", 198, 239, 206), ("gold", 255, 235, 156), ("blue", 189, 215, 238), ("red", 255, 0, 0), ("green", 0, 176, 80), ("gold", 255, 192, 0), ("blue", 0, 112, 192) };
+        return tones.OrderBy(x => (x.r - r) * (x.r - r) + (x.g - g) * (x.g - g) + (x.b - b) * (x.b - b)).First().n;
+    }
+
+    private static string? RuleJson(ConditionalFormattingRule rule, string range, List<string?> dxfs)
+    {
+        var dxf = rule.FormatId?.Value is uint fi && fi < dxfs.Count ? dxfs[(int)fi] : null;
+        var f = rule.Elements<Formula>().Select(x => x.Text ?? "").ToList();
+        string J(string kind, string? v1, string? v2, string style) =>
+            "{\"range\":" + Q(range) + ",\"kind\":" + Q(kind) + (v1 is null ? "" : ",\"value\":" + Q(v1.Trim('"'))) + (v2 is null ? "" : ",\"value2\":" + Q(v2.Trim('"'))) + ",\"style\":" + Q(style) + "}";
+        var type = rule.Type?.Value;
+        if (type == ConditionalFormatValues.CellIs)
+        {
+            var op = rule.Operator?.Value; var tone = Tone(dxf, "red");
+            if (op == ConditionalFormattingOperatorValues.GreaterThan || op == ConditionalFormattingOperatorValues.GreaterThanOrEqual) return J("gt", f.ElementAtOrDefault(0), null, tone);
+            if (op == ConditionalFormattingOperatorValues.LessThan || op == ConditionalFormattingOperatorValues.LessThanOrEqual) return J("lt", f.ElementAtOrDefault(0), null, tone);
+            if (op == ConditionalFormattingOperatorValues.Between) return J("between", f.ElementAtOrDefault(0), f.ElementAtOrDefault(1), tone);
+            if (op == ConditionalFormattingOperatorValues.Equal) return J("eq", f.ElementAtOrDefault(0), null, tone);
+            return null;
+        }
+        if (type == ConditionalFormatValues.ContainsText) return J("text", rule.Text?.Value, null, Tone(dxf, "red"));
+        if (type == ConditionalFormatValues.DuplicateValues) return J("dup", null, null, Tone(dxf, "red"));
+        if (type == ConditionalFormatValues.ContainsBlanks) return J("blank", null, null, Tone(dxf, "gold"));
+        if (type == ConditionalFormatValues.Top10)
+            return J(rule.Bottom?.Value == true ? "bottom" : "top", (rule.Rank?.Value ?? 10).ToString(CultureInfo.InvariantCulture), null, Tone(dxf, "green"));
+        if (type == ConditionalFormatValues.AboveAverage) return J(rule.AboveAverage?.Value == false ? "below" : "above", null, null, Tone(dxf, "green"));
+        if (type == ConditionalFormatValues.DataBar) return J("bars", null, null, Tone(rule.GetFirstChild<DataBar>()?.GetFirstChild<Color>()?.Rgb?.Value, "green"));
+        if (type == ConditionalFormatValues.ColorScale) return J("scale", null, null, "scale");
+        return null;
+    }
+
+    private static string? ValidationJson(DataValidation dv)
+    {
+        var range = (dv.SequenceOfReferences?.Items.FirstOrDefault()?.Value ?? "").Replace("$", "");
+        if (range.Length == 0) return null;
+        var t = dv.Type?.Value;
+        var kind = t == DataValidationValues.List ? "list" : t == DataValidationValues.Whole ? "whole" : t == DataValidationValues.Decimal ? "decimal" : t == DataValidationValues.Date ? "date" : t == DataValidationValues.TextLength ? "length" : null;
+        if (kind is null) return null;
+        var v1 = dv.Formula1?.Text; var v2 = dv.Formula2?.Text;
+        if (kind == "list" && v1 is not null && v1.StartsWith('"')) v1 = v1.Trim('"');
+        var msg = dv.Prompt?.Value ?? dv.Error?.Value;
+        return "{\"range\":" + Q(range) + ",\"kind\":" + Q(kind) + (v1 is null ? "" : ",\"value\":" + Q(v1)) + (v2 is null ? "" : ",\"value2\":" + Q(v2)) + (msg is null ? "" : ",\"message\":" + Q(msg)) + "}";
     }
 
     private static string? CellJson(Cell cell, int c, int r, List<string> shared, StyleMap styles, Dictionary<uint, (string f, int c, int r)> sharedF)

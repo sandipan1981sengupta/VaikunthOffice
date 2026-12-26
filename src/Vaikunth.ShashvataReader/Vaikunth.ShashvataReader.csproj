@@ -16,6 +16,13 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!-- PDFsharp (MIT): passwords and permissions (AES-256) and digital signatures with a .pfx certificate (Controllers/PdfToolsController.cs).
+       System.Security.Cryptography.Pkcs is named here so the signer uses the current, patched version. -->
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Vaikunth.DtoLibrary\Vaikunth.DtoLibrary.csproj" />
     <ProjectReference Include="..\Vaikunth.ServiceLibrary\Vaikunth.ServiceLibrary.csproj" />

@@ -27,7 +27,9 @@ public sealed record TenantDto(
     /// <summary>Sign-in is stopped because a payment is too late.</summary>
     bool BillingBlocked = false,
     /// <summary>The client's own payment rules; null = the default rules.</summary>
-    int? DueDay = null, int? GraceDays = null, bool? AutoBlock = null)
+    int? DueDay = null, int? GraceDays = null, bool? AutoBlock = null,
+    /// <summary>The client's own price per license, or null when it pays its plan's (PricePerUser already includes it).</summary>
+    decimal? PriceOverride = null)
 {
     /// <summary>True when the client has payment rules of its own.</summary>
     public bool HasOwnRules => DueDay is not null || GraceDays is not null || AutoBlock is not null;
@@ -71,6 +73,8 @@ public sealed class UpdatePlanRequest
     public long StorageQuotaMb { get; set; }
     public SuiteAppFlags Apps { get; set; } = SuiteAppFlags.All;
     public decimal PricePerUser { get; set; }
+    /// <summary>The plan's name. Null = keep it (saving a plan); required for a new plan.</summary>
+    public string? Name { get; set; }
 }
 
 /// <summary>Change a client's plan, limits, apps or status (Vaikunth_Tenant_Update).</summary>
@@ -83,6 +87,8 @@ public sealed class UpdateTenantRequest
     /// <summary>Licenses: how many people may use Vaikunth Desk. Null = use the plan's number.</summary>
     public int? MaxUsersOverride { get; set; }
     public long? StorageQuotaMbOverride { get; set; }
+    /// <summary>The client's own price per license a month. Null = the plan's price.</summary>
+    public decimal? PricePerUserOverride { get; set; }
     public bool IsActive { get; set; } = true;
     /// <summary>First month the client pays for. Null = leave it as it is.</summary>
     public DateOnly? BillingFrom { get; set; }

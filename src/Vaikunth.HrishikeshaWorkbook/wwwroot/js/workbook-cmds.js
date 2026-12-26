@@ -168,12 +168,15 @@
         var has = function (cc, rr) { return cc >= 0 && rr >= 1 && WB.val(E.addr(cc, rr)) !== ""; };
         var g = { c1: c, c2: c, r1: r, r2: r }, grew = true;
         if (!has(c, r)) return g;
+        // grow a whole side at a time: growing one row per pass rescanned every row each time, which took minutes on long lists
+        var rowHas = function (rr) { for (var x = g.c1; x <= g.c2; x++) if (has(x, rr)) return true; return false; };
+        var colHas = function (cc) { for (var y = g.r1; y <= g.r2; y++) if (has(cc, y)) return true; return false; };
         while (grew) {
             grew = false;
-            for (var x = g.c1; x <= g.c2; x++) { if (has(x, g.r1 - 1)) { g.r1--; grew = true; break; } }
-            for (x = g.c1; x <= g.c2; x++) { if (has(x, g.r2 + 1)) { g.r2++; grew = true; break; } }
-            for (var y = g.r1; y <= g.r2; y++) { if (has(g.c1 - 1, y)) { g.c1--; grew = true; break; } }
-            for (y = g.r1; y <= g.r2; y++) { if (has(g.c2 + 1, y)) { g.c2++; grew = true; break; } }
+            while (rowHas(g.r1 - 1)) { g.r1--; grew = true; }
+            while (g.r2 < 1048576 && rowHas(g.r2 + 1)) { g.r2++; grew = true; }
+            while (colHas(g.c1 - 1)) { g.c1--; grew = true; }
+            while (g.c2 < 16383 && colHas(g.c2 + 1)) { g.c2++; grew = true; }
         }
         // a merged title row on top is not part of the list
         while (g.r1 < g.r2) { var m = WB.mergeAt(g.c1, g.r1); if (m && m.r1 === g.r1 && m.r2 === g.r1 && m.c2 >= g.c2) g.r1++; else break; }

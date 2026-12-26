@@ -28,14 +28,14 @@ public sealed class DaysSaveRequest
 [Area("days")]
 public sealed class EditorController(CurrentApp current, ICalendarService calendar, IUserService users, IMailService mail) : SuiteAppControllerBase(current)
 {
-    public async Task<IActionResult> Index(bool @new = false)
+    public async Task<IActionResult> Index(string? @new = null)
     {
         var people = (await users.ListForTenantAsync(User.TenantId())).Where(p => p.IsActive && p.UserId != User.UserId()).OrderBy(p => p.DisplayName).ToList();
         var needsUpdate = false;
         try { await calendar.ListAsync(User.TenantId(), User.UserId(), DateTime.UtcNow, DateTime.UtcNow.AddMinutes(1)); }
         catch (SqlException ex) when (NeedsUpdate(ex)) { needsUpdate = true; }
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
-        return View(new DaysViewModel { People = people, Me = User.UserId(), NeedsUpdate = needsUpdate, OpenNew = @new });
+        return View(new DaysViewModel { People = people, Me = User.UserId(), NeedsUpdate = needsUpdate, OpenNew = @new is "1" or "true" or "True"  /* ?new=1 from the home page; "1" never binds to a bool */ });
     }
 
     /// <summary>The home page's "New event" opens the calendar with the new event window open.</summary>

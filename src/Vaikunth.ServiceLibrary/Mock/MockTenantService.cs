@@ -19,8 +19,8 @@ public sealed class MockTenantService : ITenantService
             t.ExtraFiles[0] + files.Pages, t.ExtraFiles[1] + files.Workbooks, t.ExtraFiles[2] + files.Decks, t.AdminEmail,
             admin?.UserId, admin is not null && admin.Password is null, admin?.DisplayName, t.StorageQuotaMbOverride,
             t.ExtraFiles.ElementAtOrDefault(3) + files.Pdfs, t.ExtraFiles.ElementAtOrDefault(4) + files.Projects,
-            MockData.Plans.First(p => p.PlanId == t.PlanId).PricePerUser, t.BillingFrom, t.BillingHoldUntil, t.BillingBlocked,
-            t.DueDay, t.GraceDays, t.AutoBlock);
+            t.PricePerUserOverride ?? MockData.Plans.First(p => p.PlanId == t.PlanId).PricePerUser, t.BillingFrom, t.BillingHoldUntil, t.BillingBlocked,
+            t.DueDay, t.GraceDays, t.AutoBlock, t.PricePerUserOverride);
     }
 
     public async Task<SuiteStatsDto> StatsAsync()
@@ -51,6 +51,7 @@ public sealed class MockTenantService : ITenantService
         if (string.IsNullOrWhiteSpace(r.Name)) return Task.FromResult(OperationResult.Fail("Enter the company name."));
         if (r.Apps == SuiteAppFlags.None) return Task.FromResult(OperationResult.Fail("Pick at least one app."));
         if (r.MaxUsersOverride is int n && (n < 1 || n > 100000)) return Task.FromResult(OperationResult.Fail("Licenses must be between 1 and 100,000."));
+        if (r.PricePerUserOverride is decimal pr && (pr < 0 || pr > 1_000_000)) return Task.FromResult(OperationResult.Fail("Check the price per user."));
         if (TenantRules.ValidateAdmin(r) is string adminProblem) return Task.FromResult(OperationResult.Fail(adminProblem));
         if (r.AdminEmail is not null && t.AdminEmail is not null && MockData.People.TryGetValue(t.AdminEmail, out var admin))
         {
@@ -65,7 +66,7 @@ public sealed class MockTenantService : ITenantService
             }
         }
         t.Name = r.Name.Trim(); t.PlanId = r.PlanId; t.Apps = r.Apps; t.IsActive = r.IsActive;
-        t.MaxUsersOverride = r.MaxUsersOverride; t.StorageQuotaMbOverride = r.StorageQuotaMbOverride;
+        t.MaxUsersOverride = r.MaxUsersOverride; t.StorageQuotaMbOverride = r.StorageQuotaMbOverride; t.PricePerUserOverride = r.PricePerUserOverride;
         if (r.BillingFrom is DateOnly b) t.BillingFrom = Money.FirstOfMonth(b);
         return Task.FromResult(OperationResult.Ok(t.TenantId));
     }
@@ -78,7 +79,7 @@ public sealed class MockTenantService : ITenantService
 
     public Task SetPlanAsync(Guid tenantId, int planId)
     {
-        if (MockData.Tenants.TryGetValue(tenantId, out var t) && MockData.Plans.Any(p => p.PlanId == planId)) { t.PlanId = planId; t.StorageQuotaMbOverride = null; }
+        if (MockData.Tenants.TryGetValue(tenantId, out var t) && MockData.Plans.Any(p => p.PlanId == planId)) { t.PlanId = planId; t.StorageQuotaMbOverride = null; t.PricePerUserOverride = null; }
         return Task.CompletedTask;
     }
 
@@ -87,7 +88,39 @@ public sealed class MockTenantService : ITenantService
         if (TenantRules.Validate(r) is string problem) return Task.FromResult(OperationResult.Fail(problem));
         var plan = MockData.Plans.FirstOrDefault(p => p.PlanId == r.PlanId);
         if (plan is null) return Task.FromResult(OperationResult.Fail("Plan not found."));
+        var name = string.IsNullOrWhiteSpace(r.Name) ? null : r.Name.Trim();
+        if (name is not null && MockData.Plans.Any(p => p.PlanId != r.PlanId && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+            return Task.FromResult(OperationResult.Fail($"There is already a plan called {name}."));
         plan.MaxUsers = r.MaxUsers; plan.StorageQuotaMb = r.StorageQuotaMb; plan.Apps = r.Apps; plan.PricePerUser = r.PricePerUser;
+        if (name is not null) plan.Name = name;
+        return Task.FromResult(OperationResult.Ok());
+    }
+
+    public Task<OperationResult> CreatePlanAsync(UpdatePlanRequest r)
+    {
+        if (string.IsNullOrWhiteSpace(r.Name)) return Task.FromResult(OperationResult.Fail("Enter the plan's name."));
+        if (r.Name.Trim().Length > 50) return Task.FromResult(OperationResult.Fail("Keep the plan's name to 50 letters."));
+        if (TenantRules.Validate(r) is string problem) return Task.FromResult(OperationResult.Fail(problem));
+        var name = r.Name.Trim();
+        lock (MockData.Plans)
+        {
+            if (MockData.Plans.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+                return Task.FromResult(OperationResult.Fail($"There is already a plan called {name}."));
+            MockData.Plans.Add(new PlanDto { PlanId = MockData.Plans.Max(p => p.PlanId) + 1, Name = name, MaxUsers = r.MaxUsers, StorageQuotaMb = r.StorageQuotaMb, Apps = r.Apps, PricePerUser = r.PricePerUser });
+        }
+        return Task.FromResult(OperationResult.Ok());
+    }
+
+    public Task<OperationResult> DeletePlanAsync(int planId)
+    {
+        lock (MockData.Plans)
+        {
+            var plan = MockData.Plans.FirstOrDefault(p => p.PlanId == planId);
+            if (plan is null) return Task.FromResult(OperationResult.Fail("Plan not found."));
+            if (MockData.Tenants.Values.Any(t => t.PlanId == planId)) return Task.FromResult(OperationResult.Fail("Clients are on this plan. Move them to another plan first."));
+            if (MockData.Plans.Count <= 1) return Task.FromResult(OperationResult.Fail("This is the only plan. Add another plan before deleting it."));
+            MockData.Plans.Remove(plan);
+        }
         return Task.FromResult(OperationResult.Ok());
     }
 

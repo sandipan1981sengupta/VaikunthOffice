@@ -128,7 +128,11 @@ public static class ImportJobs
                     foreach (var kv in tiles.ReadTile(s.Id, R, C))
                     {
                         if (any) sb.Append(','); any = true;
-                        sb.Append('"').Append(kv.Key).Append("\":").Append(kv.Value);
+                        var json = kv.Value;
+                        // a web link goes into its cell
+                        if (s.Links.TryGetValue(kv.Key, out var link) && json.StartsWith('{'))
+                            json = "{\"link\":" + XlsxImport.Q(link) + (json.Length > 2 ? "," : "") + json[1..];
+                        sb.Append('"').Append(kv.Key).Append("\":").Append(json);
                     }
             }
             sb.Append('}');
@@ -140,9 +144,15 @@ public static class ImportJobs
             sb.Append(",\"freezeRows\":").Append(s.FreezeRows).Append(",\"freezeCols\":").Append(s.FreezeCols);
             if (s.TabColor is not null) sb.Append(",\"tabColor\":").Append(XlsxImport.Q(s.TabColor));
             if (s.Hidden) sb.Append(",\"hiddenSheet\":true");
+            if (!s.Gridlines) sb.Append(",\"gridlines\":false");
+            if (s.Filter is not null) sb.Append(",\"filter\":").Append(XlsxImport.Q(s.Filter));
+            if (s.Comments.Count > 0) sb.Append(",\"comments\":{").Append(string.Join(",", s.Comments.Select(kv => XlsxImport.Q(kv.Key) + ":" + kv.Value))).Append('}');
+            if (s.Rules.Count > 0) sb.Append(",\"rules\":[").Append(string.Join(",", s.Rules)).Append(']');
+            if (s.Validations.Count > 0) sb.Append(",\"validations\":[").Append(string.Join(",", s.Validations)).Append(']');
             sb.Append('}');
         }
-        sb.Append("],\"names\":{},\"versions\":[],\"meta\":{}");
+        var names = sheets.Count > 0 ? sheets[0].BookNames : new();
+        sb.Append("],\"names\":{").Append(string.Join(",", names.Select(kv => XlsxImport.Q(kv.Key) + ":" + XlsxImport.Q(kv.Value)))).Append("},\"versions\":[],\"meta\":{}");
         if (!withCells)
             sb.Append(",\"big\":{\"v\":1,\"tileRows\":").Append(BigBook.TileRows).Append(",\"tileCols\":").Append(BigBook.TileCols)
               .Append(docId is Guid d ? ",\"doc\":\"" + d.ToString("D") + "\"" : "").Append('}');

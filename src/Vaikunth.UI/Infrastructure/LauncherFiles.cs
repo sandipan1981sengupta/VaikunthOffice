@@ -15,7 +15,7 @@ public static class LauncherFiles
         var a = SuiteApps.For(f.App);
         return new Dictionary<string, object?>
         {
-            ["Id"] = f.DocumentId.ToString(), ["Icon"] = a.IconUrl, ["Name"] = f.Title, ["App"] = a.Kind, ["AppName"] = a.Name,
+            ["Id"] = f.DocumentId.ToString(), ["Icon"] = a.IconUrl, ["Name"] = f.Title, ["App"] = a.KindOne, ["AppName"] = a.Name,
             ["Owner"] = f.OwnerName, ["Modified"] = UserExtensions.Ago(f.ModifiedUtc),
             ["When"] = f.ModifiedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["Star"] = f.IsStarred ? "★ Starred" : "",
             ["url"] = CurrentApp.EditorUrl(f.App, f.DocumentId), ["download"] = $"/{a.Key}/editor/download?id={f.DocumentId}",

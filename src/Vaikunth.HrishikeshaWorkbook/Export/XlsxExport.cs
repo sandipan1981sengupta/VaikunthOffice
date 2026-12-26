@@ -254,7 +254,7 @@ public static partial class XlsxExport
         if (cell.Rot == 255) st.Alignment.TextRotation = 255;
         else if (cell.Rot > 0) st.Alignment.TextRotation = Math.Min(90, cell.Rot);
         else if (cell.Rot < 0) st.Alignment.TextRotation = 90 + Math.Min(90, -cell.Rot);
-        var nf = NumberFormat(fmt, cell.Decimals);
+        var nf = fmt == "custom" && !string.IsNullOrWhiteSpace(cell.Code) ? cell.Code : NumberFormat(fmt, cell.Decimals);
         if (nf is not null) st.NumberFormat.Format = nf;
         if (!string.IsNullOrEmpty(cell.Border)) Borders(st, cell.Border);
         if (!string.IsNullOrWhiteSpace(cell.Link))

@@ -1,0 +1,89 @@
+/* Vaikunth Desk · form controls from the tag helpers: vk-file, vk-radio-group / vk-radio, vk-textarea, and
+   vk-input / vk-checkbox inside app dialogs. Colours follow the app (--app), with the suite navy as fallback. */
+.vk-textarea { height: auto; min-height: 64px; padding: 10px 14px; line-height: 1.45; resize: vertical; font: inherit; font-size: 14px; }
+.vk-input[readonly] { background: rgba(30, 32, 96, .035); }
+.vk-input[type=number] { padding-right: 8px; }
+
+/* file drop zone */
+.vk-file { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1.5px dashed rgba(30, 32, 96, .24); background: rgba(255, 255, 255, .75); cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+.vk-file:hover, .vk-file.is-over { border-color: var(--app, #3F45B5); background: color-mix(in srgb, var(--app, #3F45B5) 5%, #fff); }
+.vk-file:focus-within { border-color: var(--app, #3F45B5); box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #3F45B5) 14%, transparent); }
+.vk-file input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vk-file-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; color: var(--app, #3F45B5); background: color-mix(in srgb, var(--app, #3F45B5) 10%, #fff); }
+.vk-file-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vk-file-text b { font-size: 14px; font-weight: 600; color: var(--vk-ink, #1F2238); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk-file-text small { font-size: 12px; color: #7A7E99; }
+.vk-file-btn { flex: none; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--app, #3F45B5); background: #fff; border: 1px solid color-mix(in srgb, var(--app, #3F45B5) 30%, transparent); }
+.vk-file.has-file { border-style: solid; border-color: color-mix(in srgb, var(--app, #3F45B5) 45%, transparent); }
+.vk-file.has-file .vk-file-ic::before { content: "\f00c"; }
+.vk-file.has-file .vk-file-btn::before { content: "Change"; } .vk-file.has-file .vk-file-btn { font-size: 0; } .vk-file.has-file .vk-file-btn::before { font-size: 13px; }
+.vk-file-compact { padding: 8px 10px; gap: 10px; border-radius: 12px; }
+.vk-file-compact .vk-file-ic { width: 30px; height: 30px; font-size: 14px; border-radius: 9px; }
+.vk-file-compact .vk-file-text small { display: none; }
+.vk-file-compact .vk-file-btn { padding: 5px 10px; }
+
+/* radio groups */
+.vk-radios { display: flex; flex-direction: column; gap: 8px; }
+.vk-radio { position: relative; cursor: pointer; }
+.vk-radio > input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+.vk-radios-list .vk-radio, .vk-radios-cards .vk-radio { display: flex; gap: 11px; align-items: flex-start; padding: 11px 13px; border-radius: 14px; border: 1.5px solid rgba(30, 32, 96, .1); background: rgba(255, 255, 255, .65); transition: border-color .15s, background .15s; }
+.vk-radios-list .vk-radio:hover, .vk-radios-cards .vk-radio:hover { border-color: rgba(30, 32, 96, .22); }
+.vk-radio:has(> input:checked) { border-color: var(--app, #3F45B5) !important; background: color-mix(in srgb, var(--app, #3F45B5) 6%, #fff) !important; }
+.vk-radio > input:focus-visible ~ .vk-radio-mark, .vk-radio > input:focus-visible ~ .vk-radio-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #3F45B5) 20%, transparent); }
+.vk-radio-mark { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 1.5px solid rgba(30, 32, 96, .35); background: #fff; transition: .15s; }
+.vk-radio > input:checked ~ .vk-radio-mark { border: 5px solid var(--app, #3F45B5); }
+.vk-radio-ic { flex: none; font-size: 22px; width: 26px; text-align: center; margin-top: 1px; }
+.vk-radio-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vk-radio-body > b { font-size: 14px; font-weight: 600; color: var(--vk-ink, #1F2238); }
+.vk-radio-body > small { font-size: 12px; color: #7A7E99; }
+.vk-radio-more { display: block; margin-top: 5px; }
+.vk-radio-more .vk-input { height: 36px; font-size: 13.5px; }
+.vk-radio-more .vk-field { gap: 4px; }
+/* cards: a row of tiles with a big icon */
+.vk-radios-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.vk-radios-cards .vk-radio { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 13px 10px; }
+.vk-radios-cards .vk-radio-mark { display: none; }
+.vk-radios-cards .vk-radio-ic { width: auto; font-size: 26px; }
+.vk-radios-cards .vk-radio-body { align-items: center; }
+.vk-radios-cards .vk-radio-body > small { font-size: 11.5px; }
+.vk-radios-cards .vk-radio:has(> input:checked) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--app, #3F45B5) 16%, transparent); }
+/* list laid out in a row (short choices) */
+.vk-radios-row { flex-direction: row; flex-wrap: wrap; }
+.vk-radios-row .vk-radio { flex: 1 1 150px; padding: 9px 12px; }
+.vk-radios-row .vk-radio-more .vk-input { height: 34px; }
+/* segmented */
+.vk-radios-seg { flex-direction: row; flex-wrap: wrap; gap: 0; display: inline-flex; align-self: flex-start; padding: 3px; border-radius: 11px; background: rgba(30, 32, 96, .06); }
+.vk-radios-seg .vk-radio { padding: 6px 13px; border-radius: 8px; border: 0; }
+.vk-radios-seg .vk-radio-body > b { font-size: 13px; font-weight: 500; color: #4A4E6A; }
+.vk-radios-seg .vk-radio:has(> input:checked) { background: #fff !important; box-shadow: 0 1px 3px rgba(20, 22, 52, .14); }
+.vk-radios-seg .vk-radio:has(> input:checked) .vk-radio-body > b { color: var(--app, #3F45B5); font-weight: 600; }
+/* colour dots */
+.vk-radios-swatch { flex-direction: row; flex-wrap: wrap; gap: 9px; }
+.vk-radio-dot { display: block; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #DADCE7; transition: box-shadow .15s, transform .15s; }
+.vk-radio:hover .vk-radio-dot { transform: scale(1.08); }
+.vk-radio > input:checked ~ .vk-radio-dot { box-shadow: 0 0 0 2px var(--app, #1F2238); }
+.vk-radios-swatch.vk-radios-sm .vk-radio-dot { width: 22px; height: 22px; border-width: 2px; }
+
+/* checkboxes inside dialogs line up with the rest */
+.vk-dialog .vk-check { display: flex; color: #4A4E6A; }
+.vk-check input:checked + .vk-check-box { background: var(--app, var(--vk-navy)); border-color: var(--app, var(--vk-navy)); }
+.vk-check input:disabled ~ * { opacity: .55; cursor: default; }
+.vk-check input:focus-visible + .vk-check-box { box-shadow: 0 0 0 4px color-mix(in srgb, var(--app, #3F45B5) 18%, transparent); }
+.vk-check-text b { font-weight: 600; }
+
+/* dark */
+html[data-theme=dark] .vk-file, html[data-theme=dark] .vk-radios-list .vk-radio, html[data-theme=dark] .vk-radios-cards .vk-radio { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .14); }
+html[data-theme=dark] .vk-radio:has(> input:checked) { background: color-mix(in srgb, var(--app, #6B71E0) 16%, transparent) !important; }
+html[data-theme=dark] .vk-file-ic { background: rgba(255, 255, 255, .08); }
+html[data-theme=dark] .vk-file-btn { background: rgba(255, 255, 255, .06); }
+html[data-theme=dark] .vk-file-text b, html[data-theme=dark] .vk-radio-body > b { color: #E7E8F4; }
+html[data-theme=dark] .vk-radio-mark, html[data-theme=dark] .vk-check-box { background: transparent; border-color: rgba(255, 255, 255, .35); }
+html[data-theme=dark] .vk-radios-seg { background: rgba(255, 255, 255, .07); }
+html[data-theme=dark] .vk-radios-seg .vk-radio-body > b { color: #C9CBE0; }
+html[data-theme=dark] .vk-radios-seg .vk-radio:has(> input:checked) { background: rgba(255, 255, 255, .12) !important; }
+html[data-theme=dark] .vk-radio-dot { border-color: #24263A; }
+html[data-theme=dark] .vk-dialog .vk-check { color: #C9CBE0; }
+html[data-theme=dark] .vk-input[readonly] { background: rgba(255, 255, 255, .04); }
+.vk-radios-row { align-items: flex-start; }
+html[data-theme=dark] .vk-file-text small, html[data-theme=dark] .vk-radio-body > small { color: #C3C6DC; }
+html[data-theme=dark] .vk-file { border-color: rgba(255, 255, 255, .28); }

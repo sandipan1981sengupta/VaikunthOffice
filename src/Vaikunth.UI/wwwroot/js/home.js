@@ -165,6 +165,7 @@ window.VKHome = (function ($) {
         var d = el("newFileDialog");
         if (d) {   // the split window takes the colour, icon and name of the app the file is for
             d.style.setProperty("--app", link.getAttribute("data-app-color"));
+            d.setAttribute("data-app-window", "");   // Kesari: this window keeps the app's colour, not saffron
             var si = d.querySelector(".vk-dlg-side-ic img"); if (si) si.src = link.getAttribute("data-app-icon");
             var sn = d.querySelector(".vk-dlg-side-name"); if (sn) sn.textContent = link.getAttribute("data-app-name");
             var se = d.querySelector(".vk-dlg-side-eb"); if (se) se.textContent = "New file";
@@ -204,7 +205,7 @@ window.VKHome = (function ($) {
         var rows = a ? a.getAllRows() : [], mineRows = rows.filter(function (r) { return r.appKey === key; });
         if (mineRows.length) { window.open(mineRows[0].url, "_blank"); return; }
         // nothing of that app yet: make one, with a name
-        var nl = document.querySelector('[data-new-app="' + key + '"]'); if (nl) askNew(nl); else window.open(link.href, "_blank");
+        var nl = key && document.querySelector('[data-new-app="' + key + '"]'); if (nl) askNew(nl); else window.open(link.href, "_blank");
     }
 
     var listening = false;
@@ -217,9 +218,9 @@ window.VKHome = (function ($) {
             $(document).on("dblclick", "#recentGrid .mt-tbody tr", function () { var f = current(); if (f) window.open(f.url, "_blank"); });
             document.addEventListener("click", function (e) {
                 if (!document.getElementById("recentGrid")) return;
-                var nl = e.target.closest && e.target.closest("a[data-new-app]");
+                var nl = e.target.closest && e.target.closest('a[data-new-app]:not([data-new-app=""])');   // Calendar and Mail have no files: their links just go
                 if (nl && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); askNew(nl); return; }
-                var ol = e.target.closest && e.target.closest("a[data-open-app]");
+                var ol = e.target.closest && e.target.closest('a[data-open-app]:not([data-open-app=""])');
                 if (ol && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openApp(ol); }
             }, true);
             document.addEventListener("keydown", function (e) {

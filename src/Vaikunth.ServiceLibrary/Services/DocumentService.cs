@@ -15,6 +15,9 @@ public interface IDocumentService
     Task<OperationResult> SaveAsync(Guid tenantId, Guid userId, DocumentSave save);
     Task<bool> SetStarredAsync(Guid userId, Guid documentId, bool starred);
     Task<bool> DeleteAsync(Guid tenantId, Guid userId, Guid documentId);
+    /// <summary>Lets another person of the same client open (and with <paramref name="canEdit"/> change) a file the
+    /// sharer owns or may edit. Used by Send for signature in Shashwat Reader. False when not allowed.</summary>
+    Task<bool> ShareAsync(Guid tenantId, Guid sharerId, Guid documentId, Guid withUserId, bool canEdit);
 }
 
 /// <summary>
@@ -88,6 +91,14 @@ public sealed class DocumentService : IDocumentService
             _files.Discard(staged);
             throw;
         }
+    }
+
+    public async Task<bool> ShareAsync(Guid tenantId, Guid sharerId, Guid documentId, Guid withUserId, bool canEdit)
+    {
+        var rows = await _db.QueryAsync("dbo.Vaikunth_Document_Share",
+            p => p.With("@TenantId", tenantId).With("@SharerId", sharerId).With("@DocumentId", documentId).With("@UserId", withUserId).With("@CanEdit", canEdit),
+            r => r.I("Result"));
+        return rows.Count > 0 && rows[0] == 1;
     }
 
     public async Task<bool> SetStarredAsync(Guid userId, Guid documentId, bool starred) =>

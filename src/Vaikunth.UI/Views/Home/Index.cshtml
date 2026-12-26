@@ -102,7 +102,7 @@
                 <div class="vk-hub-app-foot">
                     @if (on)
                     {
-                        <a href="@Open(a.App)" target="@(a.InWorkspace ? null : "_blank")" data-open-app="@(a.HasFiles ? a.Key : null)" title="@(a.HasFiles ? $"Open the {a.Kind.ToLowerInvariant()} file picked in the list, or your latest one" : $"Open {a.Name}")"><i class="fa fa-@(a.InWorkspace ? "arrow-right" : "external-link")" aria-hidden="true"></i> Open</a>
+                        <a href="@Open(a.App)" target="@(a.InWorkspace ? null : "_blank")" data-open-app="@(a.HasFiles ? a.Key : null)" title="@(a.HasFiles ? $"Open the {a.KindOne.ToLowerInvariant()} picked in the list, or your latest one" : $"Open {a.Name}")"><i class="fa fa-@(a.InWorkspace ? "arrow-right" : "external-link")" aria-hidden="true"></i> Open</a>
                         <a href="@New(a.App)" target="@(a.InWorkspace ? null : "_blank")" class="vk-hub-app-new" data-new-app="@(a.HasFiles ? a.Key : null)" data-app-name="@a.Name" data-app-icon="@a.IconUrl" data-app-color="@a.Color"><i class="fa fa-plus" aria-hidden="true"></i> New</a>
                     }
                     else
@@ -149,7 +149,7 @@
         <span class="vk-fill"></span>
         <div class="vk-hub-filebar-btns">
             <vk-action-btn text="Open" icon="external-link" cmd="fileOpen" tone="blue" tooltip="Open the file in its app, in a new tab" />
-            <vk-action-btn text="Download" icon="download" cmd="fileDownload" tone="green" tooltip="Download it as a Word, Excel, PowerPoint or PDF file" />
+            <vk-action-btn text="Download" icon="download" cmd="fileDownload" tone="green" tooltip="Download it as a .docx, .xlsx, .pptx or PDF file" />
             <vk-action-btn text="Rename" icon="i-cursor" cmd="fileRename" tone="amber" tooltip="Give the file a new name" />
             <vk-action-btn text="Star" icon="star-o" cmd="fileStar" tone="violet" tooltip="Keep the file close: starred files are easy to find" />
             <vk-action-btn text="Delete" icon="trash" cmd="fileDelete" tone="red" tooltip="Delete the file" />
@@ -169,7 +169,7 @@
         <column field="Icon" header=" " type="image" image-size="30px" width="56px" filterable="false" sortable="false"></column>
         <column field="Name" header="Name" width="280px"></column>
         <column field="App" header="App" type="badge" width="130px">
-            @foreach (var a in SuiteApps.FileApps) { <badge value="@a.Kind" color="@a.Tint"></badge> }
+            @foreach (var a in SuiteApps.FileApps) { <badge value="@a.KindOne" color="@a.Tint"></badge> }
         </column>
         <column field="AppName" header="Opens in" width="190px" visible="false"></column>
         <column field="Owner" header="Owner" width="150px"></column>

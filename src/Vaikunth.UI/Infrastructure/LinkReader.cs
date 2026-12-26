@@ -23,6 +23,8 @@ public sealed class LinkedData
     public List<Dictionary<string, object>> Looks { get; set; } = [];
     public Dictionary<string, int> Styled { get; set; } = [];
     public string? Html { get; set; }
+    /// <summary>A Word file's header, footer and page set-up (files opened from the computer).</summary>
+    public LinkedDocInfo? Doc { get; set; }
     /// <summary>A presentation's slides (Kind "deck"), and its shape: 16:9 or 4:3.</summary>
     public List<LinkedSlide> Slides { get; set; } = [];
     /// <summary>Every sheet of a spreadsheet, when all of them were asked for.</summary>
@@ -135,6 +137,11 @@ public static partial class LinkReader
                 };
             }
         }
+        if (host == "drive.google.com" && DriveFile().Match(path + "?" + u.Query) is { Success: true } dm)
+        {
+            var id = dm.Groups[1].Success && dm.Groups[1].Value.Length > 0 ? dm.Groups[1].Value : dm.Groups[2].Value;
+            return ([new Uri("https://drive.google.com/uc?export=download&id=" + Uri.EscapeDataString(id))], "google-drive", "auto");
+        }
         if (host.EndsWith(".sharepoint.com"))
         {
             var list = new List<Uri>();
@@ -165,10 +172,25 @@ public static partial class LinkReader
 
     public static async Task<LinkedData> ReadAsync(string link, string? sheet, CancellationToken ct) => await ReadAsync(link, sheet, false, ct);
 
-    public static async Task<LinkedData> ReadAsync(string link, string? sheet, bool allSheets, CancellationToken ct)
+    public static Task<LinkedData> ReadAsync(string link, string? sheet, bool allSheets, CancellationToken ct) => ReadAsync(link, sheet, allSheets, null, ct);
+
+    /// <summary>Reads a link. With <paramref name="tokenFor"/> (the person's connected Google / Microsoft accounts) a file that
+    /// isn't shared publicly is read through the provider's API with their account first; the public address is the fallback.</summary>
+    public static async Task<LinkedData> ReadAsync(string link, string? sheet, bool allSheets, Func<string, Task<string?>>? tokenFor, CancellationToken ct)
     {
         var (urls, source, want) = Candidates(link);
         byte[]? bytes = null; string type = "", kind = ""; string? name = null; LinkException? first = null;
+        if (tokenFor is not null && SignedUrl(link, source) is (Uri api, string provider) && await tokenFor(provider) is string token)
+        {
+            try
+            {
+                (bytes, type, name) = await DownloadAsync(api, ct, token);
+                kind = Sniff(bytes, type, name);
+                if (kind == "html") bytes = null; else urls = [];
+            }
+            catch (LinkException x) { first = x; bytes = null; }
+            catch (HttpRequestException) { bytes = null; }
+        }
         foreach (var url in urls)
         {
             try
@@ -202,13 +224,44 @@ public static partial class LinkReader
         return data;
     }
 
-    private static async Task<(byte[] Bytes, string Type, string? Name)> DownloadAsync(Uri url, CancellationToken ct)
+    /// <summary>The provider API address that reads the file with the person's own account, and which account it needs.</summary>
+    private static (Uri, string)? SignedUrl(string link, string source)
     {
+        if (!Uri.TryCreate(link.Trim(), UriKind.Absolute, out var u)) return null;
+        if (source.StartsWith("google", StringComparison.Ordinal))
+        {
+            string? id = null;
+            if (GoogleFile().Match(u.AbsolutePath) is { Success: true } m && !m.Groups[2].Success) id = m.Groups[3].Value;
+            else if (DriveFile().Match(u.AbsolutePath + "?" + u.Query) is { Success: true } dm) id = dm.Groups[1].Success && dm.Groups[1].Value.Length > 0 ? dm.Groups[1].Value : dm.Groups[2].Value;
+            if (id is null) return null;
+            var mime = source switch
+            {
+                "google-sheet" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "google-doc" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "google-slides" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                _ => null
+            };
+            var api = "https://www.googleapis.com/drive/v3/files/" + Uri.EscapeDataString(id) + (mime is null ? "?alt=media&supportsAllDrives=true" : "/export?mimeType=" + Uri.EscapeDataString(mime));
+            return (new Uri(api), "google");
+        }
+        if (source is "onedrive" or "sharepoint")
+        {
+            var enc = Convert.ToBase64String(Encoding.UTF8.GetBytes(link.Trim())).TrimEnd('=').Replace('/', '_').Replace('+', '-');
+            return (new Uri("https://graph.microsoft.com/v1.0/shares/u!" + enc + "/driveItem/content"), "microsoft");
+        }
+        return null;
+    }
+
+    private static async Task<(byte[] Bytes, string Type, string? Name)> DownloadAsync(Uri url, CancellationToken ct, string? bearer = null)
+    {
+        var authHost = url.Host;
         for (var hop = 0; hop < 6; hop++)
         {
             if (!url.IsDefaultPort) throw new LinkException("Links must use the normal https port.");
             await CheckHostAsync(url, ct);
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            // the account's token only ever goes to the provider's own API host, never to where it redirects
+            if (bearer is not null && string.Equals(url.Host, authHost, StringComparison.OrdinalIgnoreCase)) req.Headers.Authorization = LinkAccounts.Bearer(bearer);
             using var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             if ((int)res.StatusCode is >= 300 and < 400 && res.Headers.Location is { } loc)
             {
@@ -393,87 +446,7 @@ public static partial class LinkReader
         return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var num) ? num.ToString(CultureInfo.InvariantCulture) : raw;
     }
 
-    /// <summary>A Word file as simple, safe HTML: headings, paragraphs, bold/italic/underline, lists and tables.</summary>
-    public static string DocxToHtml(byte[] bytes)
-    {
-        using var doc = WordprocessingDocument.Open(new MemoryStream(bytes), false);
-        var body = doc.MainDocumentPart?.Document?.Body ?? throw new LinkException("That document is empty.");
-        var styles = doc.MainDocumentPart!.StyleDefinitionsPart?.Styles;
-        var sb = new StringBuilder(); var inList = "";
-        foreach (var el in body.Elements())
-        {
-            if (el is W.Paragraph p)
-            {
-                var list = p.ParagraphProperties?.NumberingProperties is not null ? "ul" : "";
-                if (list != inList) { if (inList.Length > 0) sb.Append("</").Append(inList).Append('>'); if (list.Length > 0) sb.Append('<').Append(list).Append('>'); inList = list; }
-                var tag = Tag(p, styles); var inner = Runs(p);
-                if (list.Length > 0) sb.Append("<li>").Append(inner).Append("</li>");
-                else sb.Append('<').Append(tag).Append(Align(p)).Append('>').Append(inner.Length > 0 ? inner : "<br>").Append("</").Append(tag).Append('>');
-            }
-            else if (el is W.Table t)
-            {
-                if (inList.Length > 0) { sb.Append("</").Append(inList).Append('>'); inList = ""; }
-                sb.Append("<table><tbody>");
-                var first = true;
-                foreach (var tr in t.Elements<W.TableRow>())
-                {
-                    sb.Append("<tr>");
-                    foreach (var tc in tr.Elements<W.TableCell>())
-                    {
-                        var cellTag = first ? "th" : "td";
-                        sb.Append('<').Append(cellTag).Append('>').Append(string.Join("<br>", tc.Elements<W.Paragraph>().Select(Runs))).Append("</").Append(cellTag).Append('>');
-                    }
-                    sb.Append("</tr>"); first = false;
-                }
-                sb.Append("</tbody></table>");
-            }
-        }
-        if (inList.Length > 0) sb.Append("</").Append(inList).Append('>');
-        return sb.ToString();
-    }
-
-    private static string Tag(W.Paragraph p, W.Styles? styles)
-    {
-        var id = p.ParagraphProperties?.ParagraphStyleId?.Val?.Value ?? "";
-        var name = styles?.Elements<W.Style>().FirstOrDefault(s => s.StyleId?.Value == id)?.StyleName?.Val?.Value ?? id;
-        var m = Heading().Match(name.Replace(" ", ""));
-        if (m.Success && int.TryParse(m.Groups[1].Value, out var lv) && lv is >= 1 and <= 4) return "h" + lv;
-        if (name.Equals("Title", StringComparison.OrdinalIgnoreCase)) return "h1";
-        return "p";
-    }
-
-    private static string Align(W.Paragraph p)
-    {
-        var j = p.ParagraphProperties?.Justification?.Val?.Value;
-        if (j == W.JustificationValues.Center) return " style=\"text-align:center\"";
-        if (j == W.JustificationValues.Right || j == W.JustificationValues.End) return " style=\"text-align:right\"";
-        if (j == W.JustificationValues.Both) return " style=\"text-align:justify\"";
-        return "";
-    }
-
-    private static string Runs(W.Paragraph p)
-    {
-        var sb = new StringBuilder();
-        foreach (var r in p.Descendants<W.Run>())
-        {
-            var t = new StringBuilder();
-            foreach (var x in r.ChildElements)
-            {
-                if (x is W.Text tx) t.Append(SecurityElement.Escape(tx.Text));
-                else if (x is W.TabChar) t.Append("&emsp;");
-                else if (x is W.Break) t.Append("<br>");
-            }
-            if (t.Length == 0) continue;
-            var rp = r.RunProperties; var s = t.ToString();
-            if (rp?.Bold is { } b && (b.Val is null || b.Val.Value)) s = "<b>" + s + "</b>";
-            if (rp?.Italic is { } i && (i.Val is null || i.Val.Value)) s = "<i>" + s + "</i>";
-            if (rp?.Underline?.Val is { } u && u.Value != W.UnderlineValues.None) s = "<u>" + s + "</u>";
-            sb.Append(s);
-        }
-        return sb.ToString();
-    }
-
     [GeneratedRegex(@"^/(spreadsheets|document|presentation)/d/(e/)?([A-Za-z0-9_-]{10,})")] private static partial Regex GoogleFile();
-    [GeneratedRegex(@"(?i)^heading(\d)$")] private static partial Regex Heading();
+    [GeneratedRegex(@"^/file/d/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})")] private static partial Regex DriveFile();
     [GeneratedRegex(@"(?i)(^|[^a-z])(d{1,4}|m{1,4}|y{2,4})([^a-z]|$)")] private static partial Regex DateCode();
 }

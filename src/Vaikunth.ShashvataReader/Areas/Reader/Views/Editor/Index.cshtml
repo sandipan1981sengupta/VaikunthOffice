@@ -38,6 +38,31 @@
             <vk-ribbon-btn cmd="findPrev" icon="arrow-up" tooltip="Previous match" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
+    <vk-ribbon-tab title="Edit">
+        <vk-ribbon-group label="Change text">
+            <vk-ribbon-btn cmd="tool" arg="edittext" icon="i-cursor" text="Edit text" size="large" tooltip="Edit text: click a line of the PDF's own text and type over it, in a matching size and font" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="tool" arg="whiteout" icon="square" text="Whiteout" size="large" tooltip="Whiteout: drag a box to cover anything; double-click it to type new words in it" css-class="rd-tool rd-wo-btn" />
+            <vk-ribbon-btn cmd="tool" arg="text" icon="font" text="Add text" size="large" tooltip="Add text: click anywhere on the page and type" css-class="rd-tool" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Add">
+            <vk-ribbon-btn cmd="stamp" arg="stamp" icon="certificate" text="Stamp" size="large" tooltip="Stamp: Approved, Paid, Received, Rejected or your own words, with the date and your name" />
+            <vk-ribbon-btn cmd="stamp" arg="seal" icon="circle-o-notch" text="Seal" size="large" tooltip="Company seal: a round seal with your company's name" />
+            <vk-ribbon-btn cmd="stamp" arg="pic" icon="picture-o" text="Picture" size="large" tooltip="Picture: a logo, photo or scanned seal" />
+            <vk-ribbon-btn cmd="signature" icon="pencil-square-o" text="Signature" size="large" tooltip="Signature: draw, type or upload it" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="On every page">
+            <vk-ribbon-btn cmd="headerFooter" icon="header" text="Header &amp; footer" size="large" tooltip="Header and footer: words at the top and bottom of the pages, with page numbers, date and file name" />
+            <vk-ribbon-btn cmd="headerFooter" arg="numbers" icon="sort-numeric-asc" text="Page numbers" size="large" tooltip="Page numbers: Page 1 of 9 at the bottom of the pages" />
+            <vk-ribbon-btn cmd="watermark" icon="tint" text="Watermark" size="large" tooltip="Watermark: CONFIDENTIAL, DRAFT or your logo, faint across the pages" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Insert pages">
+            <vk-ribbon-btn cmd="insertBlank" icon="file-o" text="Blank page" size="large" tooltip="Blank page: add an empty page after this one" />
+            <vk-ribbon-btn cmd="mergePdf" icon="files-o" text="From a PDF" size="large" tooltip="From a PDF: add the pages of another PDF" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Undo">
+            <vk-ribbon-btn cmd="markUndo" icon="undo" text="Undo" tooltip="Undo the last change (Ctrl+Z)" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
     <vk-ribbon-tab title="Mark & Sign">
         <vk-ribbon-group label="Pointer">
             <vk-ribbon-btn cmd="tool" arg="select" icon="mouse-pointer" text="Select" size="large" tooltip="Select: pick words, or move a text box or signature (Esc)" css-class="rd-tool" />
@@ -76,6 +101,10 @@
             <vk-ribbon-btn cmd="signature" icon="pencil-square-o" text="Signature" size="large" tooltip="Signature: draw, type or upload your signature, then click where it goes" />
             <vk-ribbon-btn cmd="tool" arg="date" icon="calendar" text="Date" size="large" tooltip="Date: click on the page to put today's date" css-class="rd-tool" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Get it signed">
+            <vk-ribbon-btn cmd="sendSign" icon="paper-plane-o" text="Send for signature" size="large" tooltip="Send for signature: people in your company sign in order, with an audit trail" />
+            <vk-ribbon-btn cmd="dsc" icon="shield" text="Digital signature" size="large" tooltip="Digital signature with your DSC certificate (.pfx / .p12)" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Form">
             <vk-ribbon-btn cmd="formFields" icon="check-square-o" text="Show fields" size="large" tooltip="Show fields: outline the boxes you can type into, in a PDF form" id="formBtn" />
         </vk-ribbon-group>
@@ -94,6 +123,64 @@
             <vk-ribbon-btn cmd="pageTurn" arg="-90" icon="rotate-left" text="Turn left" tooltip="Turn this page left, for good" />
             <vk-ribbon-btn cmd="pageTurn" arg="90" icon="rotate-right" text="Turn right" tooltip="Turn this page right, for good" />
             <vk-ribbon-btn cmd="pageDelete" icon="trash-o" text="Delete page" tooltip="Delete this page from the PDF" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Convert">
+        <vk-ribbon-group label="From this PDF">
+            <vk-ribbon-btn cmd="convert" arg="pages" icon="file-word-o" text="To Pages" size="large" tooltip="To Akshara Pages: a document you can edit, with its headings, paragraphs and lists" />
+            <vk-ribbon-btn cmd="convert" arg="workbook" icon="file-excel-o" text="To Workbook" size="large" tooltip="To Hrishikesha Workbook: the text in rows and columns" />
+            <vk-ribbon-btn cmd="convert" arg="table" icon="table" text="Table to Workbook" size="large" tooltip="Table to Workbook: the table on this page as a sheet, numbers as numbers" />
+            <vk-ribbon-btn cmd="convert" arg="slides" icon="file-powerpoint-o" text="To Slides" size="large" tooltip="To Vishwaroopa Slides: each page a slide, its text in the speaker notes" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Make a PDF">
+            <vk-ribbon-btn cmd="imagesToPdf" icon="file-image-o" text="Pictures to PDF" size="large" tooltip="Pictures to PDF: photos, scans or text files into one PDF" />
+            <vk-ribbon-btn cmd="officeToPdf" icon="file-text-o" text="Office files" size="large" tooltip="Word, Excel or PowerPoint files to PDF" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Size and scans">
+            <vk-ribbon-btn cmd="compress" icon="compress" text="Make smaller" size="large" tooltip="Make smaller: compress the PDF for email and WhatsApp" />
+            <vk-ribbon-btn cmd="ocr" icon="eye" text="Make searchable" size="large" tooltip="Make searchable (OCR): read scanned pages in English and Hindi so you can find, select and copy their words" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Protect">
+        <vk-ribbon-group label="Password">
+            <vk-ribbon-btn cmd="protect" icon="lock" text="Lock with password" size="large" tooltip="Lock with password: a copy that needs a password to open, with printing, copying and changes allowed or not (AES-256)" />
+            <vk-ribbon-btn cmd="unlock" icon="unlock" text="Remove password" size="large" tooltip="Remove password: this file opens without it from now on" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Sign">
+            <vk-ribbon-btn cmd="dsc" icon="shield" text="Digital signature" size="large" tooltip="Digital signature (DSC): sign with your .pfx / .p12 certificate; readers show it as signed and tamper-proof" />
+            <vk-ribbon-btn cmd="sendSign" icon="paper-plane-o" text="Send for signature" size="large" tooltip="Send for signature: people in your company sign in order, with reminders and an audit trail" />
+            <vk-ribbon-btn cmd="signStatus" icon="list-alt" text="Signing status" tooltip="Signing status: who has signed, and the audit trail" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Redact">
+            <vk-ribbon-btn cmd="tool" arg="redact" icon="square" text="Redact" size="large" tooltip="Redact: drag a box over what must be blacked out" css-class="rd-tool rd-redact-btn" />
+            <vk-ribbon-btn cmd="redactFind" icon="search" text="Find and redact" size="large" tooltip="Find and redact: Aadhaar, PAN, mobile numbers, emails, bank accounts, IFSC, card numbers or your own words" />
+            <vk-ribbon-btn cmd="redactApply" icon="check-square" text="Apply redactions" size="large" tooltip="Apply redactions: black them out for good, so they can't be found or copied" id="redactApplyBtn" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Clean">
+            <vk-ribbon-btn cmd="cleanPdf" icon="eraser" text="Remove hidden data" size="large" tooltip="Remove hidden data: author, software, hidden details, scripts, attached files, old comments" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+    <vk-ribbon-tab title="Smart">
+        <vk-ribbon-group label="Read">
+            <vk-ribbon-btn cmd="ai" arg="sum" icon="magic" text="Summary" size="large" tooltip="Summary: the PDF in a few lines, or its key points" />
+            <vk-ribbon-btn cmd="ai" arg="ask" icon="question-circle-o" text="Ask the PDF" size="large" tooltip="Ask the PDF: a question, answered from the PDF with its page" />
+            <vk-ribbon-btn cmd="translate" icon="language" text="Translate" size="large" tooltip="Translate: this page, all pages or the words you selected, into Hindi, Bengali, Tamil and more" />
+            <vk-ribbon-btn cmd="ocr" icon="eye" text="Make searchable" size="large" tooltip="Make searchable (OCR): English and Hindi" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Compare">
+            <vk-ribbon-btn cmd="compare" icon="columns" text="Compare versions" size="large" tooltip="Compare versions: what changed between this PDF and another version of it" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Make a form">
+            <vk-ribbon-btn cmd="formField" arg="text" icon="i-cursor" text="Text field" size="large" tooltip="Text field: drag a box where people type" css-class="rd-ftool" />
+            <span class="rd-rbcol">
+                <vk-ribbon-btn cmd="formField" arg="check" icon="check-square-o" text="Tick box" tooltip="Tick box" css-class="rd-ftool" />
+                <vk-ribbon-btn cmd="formField" arg="date" icon="calendar-o" text="Date" tooltip="Date field" css-class="rd-ftool" />
+            </span>
+            <span class="rd-rbcol">
+                <vk-ribbon-btn cmd="formField" arg="list" icon="caret-square-o-down" text="Choice list" tooltip="Choice list: people pick one of your choices" css-class="rd-ftool" />
+                <vk-ribbon-btn cmd="formField" arg="sign" icon="pencil" text="Signature box" tooltip="Signature box: where someone signs" css-class="rd-ftool" />
+            </span>
+            <vk-ribbon-btn cmd="formSave" icon="floppy-o" text="Save fields into the PDF" size="large" tooltip="Save fields into the PDF: they become real form fields that any PDF reader can fill" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
     <vk-ribbon-tab title="View">
@@ -122,6 +209,13 @@
             <vk-ribbon-btn cmd="addNote" icon="sticky-note-o" text="Add note" size="large" tooltip="Add note: on this page" />
             <vk-ribbon-btn cmd="side" arg="notes" icon="comments-o" text="All notes" size="large" tooltip="All notes: with replies, newest talk first" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Comments">
+            <vk-ribbon-btn cmd="downloadAnnotated" icon="commenting-o" text="Download with comments" size="large" tooltip="Download with comments: highlights, drawings and text boxes as real PDF comments that other readers can move, change and reply to" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Signatures">
+            <vk-ribbon-btn cmd="sendSign" icon="paper-plane-o" text="Send for signature" size="large" tooltip="Send for signature" />
+            <vk-ribbon-btn cmd="signStatus" icon="list-alt" text="Signing status" size="large" tooltip="Signing status and audit trail" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Share">
             <vk-ribbon-btn cmd="share" icon="share-alt" text="Share" size="large" tooltip="Share: send this PDF, with its notes, to a colleague" />
             <vk-ribbon-btn cmd="copyLink" icon="link" text="Copy link" size="large" tooltip="Copy link: anyone in your team with the link can open it" />
@@ -129,6 +223,9 @@
     </vk-ribbon-tab>
 </vk-ribbon>
 
+<div class="rd-signbar" id="signBar" hidden></div>
+<div class="rd-signbar rd-livebar" id="liveBar" hidden></div>
+<div class="rd-people" id="rdPeople" hidden></div>
 <div class="vk-work rd-work" id="work">
     <aside class="rd-side" id="side">
         <nav class="rd-side-tabs" role="tablist">
@@ -191,25 +288,19 @@
 @* Add or edit a note: saved with the file, so everyone who opens it sees it *@
 <vk-dialog id="noteDialog" title="Note" icon="sticky-note-o" ok-text="Save note" ok-cmd="saveNote" cancel-text="Cancel" width="480px">
     <div class="rd-note-page">On page <b id="notePage">1</b></div>
-    <div class="vk-field">
-        <label class="vk-label" for="noteText">Note</label>
-        <textarea id="noteText" class="vk-input rd-note-text" rows="5" maxlength="2000" placeholder="What do you want to remember about this page?"></textarea>
-    </div>
-    <div class="rd-colors" role="radiogroup" aria-label="Colour">
-        <label><input type="radio" name="noteColor" value="gold" checked /><span class="c-gold"></span></label>
-        <label><input type="radio" name="noteColor" value="green" /><span class="c-green"></span></label>
-        <label><input type="radio" name="noteColor" value="blue" /><span class="c-blue"></span></label>
-        <label><input type="radio" name="noteColor" value="pink" /><span class="c-pink"></span></label>
-    </div>
+    <vk-textarea id="noteText" label="Note" rows="5" max-length="2000" input-class="rd-note-text" placeholder="What do you want to remember about this page?" />
+    <vk-radio-group name="noteColor" label="Colour" look="swatch">
+        <vk-radio value="gold" title="Gold" swatch-class="c-gold" checked="true" />
+        <vk-radio value="green" title="Green" swatch-class="c-green" />
+        <vk-radio value="blue" title="Blue" swatch-class="c-blue" />
+        <vk-radio value="pink" title="Pink" swatch-class="c-pink" />
+    </vk-radio-group>
 </vk-dialog>
 
 @* Password: a locked PDF asks for it each time it opens. It is never saved. *@
 <vk-dialog id="pwDialog" title="This PDF is locked" icon="lock" ok-text="Open" ok-cmd="pwOk" cancel-text="Cancel" width="440px" tip="The password isn't saved anywhere. You'll type it each time this PDF opens.">
     <p class="rd-dlg-text" id="pwText">Type the password the sender gave you.</p>
-    <div class="vk-field">
-        <label class="vk-label" for="pwBox">Password</label>
-        <input id="pwBox" type="password" class="vk-input" autocomplete="off" />
-    </div>
+    <vk-input id="pwBox" label="Password" is-password="true" autocomplete="off" />
 </vk-dialog>
 
 @* Signature: draw, type or upload. Remembered in this browser when you tick the box. *@
@@ -225,27 +316,27 @@
         <div class="rd-sign-row"><span class="vk-muted">Sign with your mouse, finger or pen.</span><button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="signClear"><i class="fa fa-eraser"></i> Clear</button></div>
     </div>
     <div class="rd-sign-pane" data-sign-pane="type" hidden>
-        <div class="vk-field"><label class="vk-label" for="signName">Your name</label><input id="signName" class="vk-input" maxlength="60" /></div>
+        <vk-input id="signName" label="Your name" icon="user" max-length="60" />
         <div class="rd-sign-fonts" id="signFonts"></div>
     </div>
     <div class="rd-sign-pane" data-sign-pane="upload" hidden>
-        <label class="rd-sign-drop" id="signDrop"><i class="fa fa-picture-o"></i><b>Pick a picture of your signature</b><small>PNG or JPG. A white background is turned see-through.</small><input type="file" id="signFile" accept="image/png,image/jpeg" hidden /></label>
+        <vk-file id="signFile" zone-id="signDrop" accept="image/png,image/jpeg" icon="picture-o" title="Pick a picture of your signature" hint="PNG or JPG, or drop it here. A white background is turned see-through." />
         <img id="signUpPrev" alt="" hidden />
     </div>
     <div class="rd-sign-pane" data-sign-pane="saved" hidden>
         <div id="signSaved" class="rd-sign-saved"></div>
     </div>
-    <label class="rd-sign-keep"><input type="checkbox" id="signKeep" checked /> Remember this signature on this computer</label>
+    <vk-checkbox id="signKeep" label="Remember this signature on this computer" checked="true" posts="false" />
 </vk-dialog>
 
 @* Print: which pages, with or without marks *@
 <vk-dialog id="printDialog" title="Print" icon="print" ok-text="Print" ok-cmd="printGo" cancel-text="Cancel" width="460px" tip="Pages are prepared at print quality first, so a long PDF takes a few seconds.">
-    <div class="rd-radio-list">
-        <label><input type="radio" name="printWhich" value="all" checked /> <span><b>All pages</b><small id="printAllHint"></small></span></label>
-        <label><input type="radio" name="printWhich" value="cur" /> <span><b>This page</b><small id="printCurHint"></small></span></label>
-        <label><input type="radio" name="printWhich" value="range" /> <span><b>Some pages</b><input id="printRange" class="vk-input" placeholder="For example 1-3, 7" /></span></label>
-    </div>
-    <label class="rd-check"><input type="checkbox" id="printMarks" checked /> Print my highlights, drawings and signatures</label>
+    <vk-radio-group name="printWhich" label="Pages">
+        <vk-radio value="all" title="All pages" hint-id="printAllHint" checked="true" />
+        <vk-radio value="cur" title="This page" hint-id="printCurHint" />
+        <vk-radio value="range" title="Some pages"><vk-input id="printRange" placeholder="For example 1-3, 7" /></vk-radio>
+    </vk-radio-group>
+    <vk-checkbox id="printMarks" label="Print my highlights, drawings and signatures" checked="true" posts="false" />
 </vk-dialog>
 
 @* Organise pages: reorder, turn, delete, merge, split *@
@@ -253,6 +344,7 @@
     <div class="rd-org-bar">
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="merge"><i class="fa fa-plus-square-o"></i> Add a PDF</button>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="all"><i class="fa fa-check-square-o"></i> Select all</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="blank" title="Add a blank page after the ticked page, or at the end"><i class="fa fa-file-o"></i> Blank page</button>
         <span class="rd-org-sep"></span>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="left" title="Turn the ticked pages left"><i class="fa fa-rotate-left"></i></button>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-org="right" title="Turn the ticked pages right"><i class="fa fa-rotate-right"></i></button>
@@ -263,8 +355,302 @@
     <div class="rd-org-grid" id="orgGrid"></div>
 </vk-dialog>
 
+@* ================= pro tools (reader-pro.js) ================= *@
+<vk-dialog id="stampDialog" title="Stamp, seal or picture" icon="certificate" ok-text="Place it" ok-cmd="stampUse" cancel-text="Cancel" width="640px" tip="After Place it, click on the page where it goes. Drag it to move, pull the round corner to size it.">
+    <nav class="rd-sign-tabs" role="tablist">
+        <button type="button" class="on" data-stamp-tab="stamp"><i class="fa fa-certificate"></i> Stamp</button>
+        <button type="button" data-stamp-tab="seal"><i class="fa fa-circle-o-notch"></i> Company seal</button>
+        <button type="button" data-stamp-tab="pic"><i class="fa fa-picture-o"></i> Picture</button>
+    </nav>
+    <div data-stamp-pane="stamp">
+        <div class="rd-stamp-grid" id="stGrid"></div>
+        <div class="rd-stamp-opts">
+            <vk-checkbox id="stDate" label="Add today's date" checked="true" posts="false" />
+            <vk-checkbox id="stName" label="Add my name" posts="false" />
+        </div>
+        <div class="rd-stamp-own">
+            <vk-input id="stText" css-class="rd-grow" icon="pencil" max-length="30" placeholder="Your own stamp, e.g. ENTERED IN TALLY" />
+            <vk-radio-group name="stColor" label="Stamp colour" look="swatch" css-class="vk-radios-sm">
+                <vk-radio value="#C0392B" title="Red" color="#C0392B" checked="true" />
+                <vk-radio value="#1E8E4E" title="Green" color="#1E8E4E" />
+                <vk-radio value="#2B6CD9" title="Blue" color="#2B6CD9" />
+                <vk-radio value="#6B6F8F" title="Grey" color="#6B6F8F" />
+            </vk-radio-group>
+            <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="stAdd"><i class="fa fa-plus"></i> Make it</button>
+        </div>
+    </div>
+    <div data-stamp-pane="seal" hidden>
+        <div class="rd-seal-row">
+            <img id="sealPrev" alt="Seal preview" width="160" height="160" />
+            <div class="rd-seal-fields">
+                <vk-input id="sealName" label="Company name (round the edge)" icon="building-o" max-length="48" />
+                <vk-input id="sealMid" label="In the middle (use | for a new line)" icon="pencil" max-length="40" placeholder="Authorised Signatory" />
+                <vk-radio-group name="sealColor" label="Ink" look="swatch" css-class="vk-radios-sm">
+                    <vk-radio value="#1D3C9E" title="Blue" color="#1D3C9E" checked="true" />
+                    <vk-radio value="#6A2C91" title="Violet" color="#6A2C91" />
+                    <vk-radio value="#B3261E" title="Red" color="#B3261E" />
+                    <vk-radio value="#1E6E3E" title="Green" color="#1E6E3E" />
+                </vk-radio-group>
+            </div>
+        </div>
+    </div>
+    <div data-stamp-pane="pic" hidden>
+        <vk-file id="picFile" accept="image/*" icon="picture-o" title="Pick a picture" hint="PNG, JPG or WebP: a logo, a photo, a scanned seal. Or drop it here." />
+        <vk-checkbox id="picClear" label="Make a white background see-through (good for scanned seals and signatures)" posts="false" />
+        <img id="picPrev" class="rd-pic-prev" alt="" hidden />
+    </div>
+</vk-dialog>
+
+<vk-dialog id="hfDialog" title="Header, footer and page numbers" icon="header" ok-text="Add to the pages" ok-cmd="hfApply" cancel-text="Cancel" width="620px" tip="Use {page}, {pages}, {date} and {file} in any box. They are written into the PDF; Undo takes them off.">
+    <div class="rd-hf-presets">
+        <span class="vk-muted">Quick:</span>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-hf-preset="n">1, 2, 3 in the middle</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-hf-preset="nofn">Page 1 of 9</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-hf-preset="right">Number on the right</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-hf-preset="file">File name and date on top</button>
+    </div>
+    <div class="rd-hf-grid">
+        <b>Header</b><vk-input id="hfTL" placeholder="Left" /><vk-input id="hfTC" placeholder="Middle" /><vk-input id="hfTR" placeholder="Right" />
+        <b>Footer</b><vk-input id="hfBL" placeholder="Left" /><vk-input id="hfBC" placeholder="Middle" /><vk-input id="hfBR" placeholder="Right" />
+    </div>
+    <div class="rd-row4">
+        <vk-select id="hfSize" label="Size" options="8,9,10,11,12,14" selected="10" />
+        <vk-select id="hfColor" label="Colour" options="#333333|Dark grey,#000000|Black,#16205E|Navy,#8E1B3A|Maroon,#777777|Light grey" selected="#333333" />
+        <vk-select id="hfFont" label="Font" options="sans|Clean (sans),serif|Classic (serif)" selected="sans" />
+        <vk-select id="hfMargin" label="From the edge" options="18|Close,28|Normal,42|Far" selected="28" />
+    </div>
+    <vk-radio-group name="hfWhich" label="Pages" css-class="vk-radios-row">
+        <vk-radio value="all" title="All pages" checked="true" />
+        <vk-radio value="range" title="Some pages"><vk-input id="hfRange" placeholder="e.g. 2-10" /></vk-radio>
+    </vk-radio-group>
+    <div class="rd-row4">
+        <vk-checkbox id="hfSkip" label="Not on the first page (cover)" posts="false" />
+        <vk-input id="hfStart" label="First number" input-type="number" min="1" value="1" css-class="rd-inline-field" />
+    </div>
+</vk-dialog>
+
+<vk-dialog id="wmDialog" title="Watermark" icon="tint" ok-text="Add watermark" ok-cmd="wmApply" cancel-text="Cancel" width="560px" tip="The watermark is written into the pages. Undo (Ctrl+Z) takes it off.">
+    <vk-radio-group name="wmKind" label="What">
+        <vk-radio value="text" title="Words" checked="true"><vk-input id="wmText" value="CONFIDENTIAL" max-length="40" /></vk-radio>
+        <vk-radio value="pic" title="Picture or logo"><vk-file id="wmFile" accept="image/*" icon="picture-o" title="Pick a picture" compact="true" /></vk-radio>
+    </vk-radio-group>
+    <div class="rd-row4">
+        <vk-select id="wmColor" label="Colour" options="#9AA0B4|Grey,#C0392B|Red,#2B6CD9|Blue,#1E8E4E|Green,#000000|Black" selected="#9AA0B4" />
+        <vk-select id="wmOpacity" label="How faint" options="10|Very faint,20|Faint,35|Clear,55|Strong" selected="20" />
+        <vk-select id="wmSize" label="Size" options="0.4|Small,0.65|Medium,0.85|Large" selected="0.65" />
+        <vk-radio-group name="wmAngle" label="Angle" look="seg">
+            <vk-radio value="diag" title="Slanted" checked="true" />
+            <vk-radio value="flat" title="Straight" />
+        </vk-radio-group>
+    </div>
+    <vk-checkbox id="wmTile" label="Repeat it across the page" posts="false" />
+    <vk-radio-group name="wmWhich" label="Pages" css-class="vk-radios-row">
+        <vk-radio value="all" title="All pages" checked="true" />
+        <vk-radio value="cur" title="This page" />
+        <vk-radio value="range" title="Some pages"><vk-input id="wmRange" placeholder="e.g. 1-5" /></vk-radio>
+    </vk-radio-group>
+</vk-dialog>
+
+<vk-dialog id="convDialog" title="Convert this PDF" icon="exchange" ok-text="Convert" ok-cmd="convGo" cancel-text="Cancel" width="560px" tip="The new file opens in a new tab and is in Recent files. This PDF stays as it is.">
+    <vk-radio-group name="cvTo" label="Turn it into" look="cards">
+        <vk-radio value="pages" title="Akshara Pages" hint="Document: headings, paragraphs, lists" icon="file-word-o" color="#2B5797" checked="true" />
+        <vk-radio value="workbook" title="Hrishikesha Workbook" hint="Tables in rows and columns" icon="file-excel-o" color="#1E7145" />
+        <vk-radio value="slides" title="Vishwaroopa Slides" hint="Each page a slide" icon="file-powerpoint-o" color="#C2410C" />
+    </vk-radio-group>
+    <vk-input id="cvName" label="New file's name" icon="file-o" max-length="200" />
+    <vk-radio-group name="cvWhich" label="Pages" css-class="vk-radios-row">
+        <vk-radio value="all" title="All pages" checked="true" />
+        <vk-radio value="cur" title="This page" />
+        <vk-radio value="range" title="Some pages"><vk-input id="cvRange" placeholder="e.g. 1-3" /></vk-radio>
+    </vk-radio-group>
+    <vk-checkbox id="cvSheets" label="One sheet for each page" checked="true" posts="false" data-cv-only="workbook" hidden />
+    <vk-checkbox id="cvNotes" label="Put each page's text in the speaker notes" checked="true" posts="false" data-cv-only="slides" hidden />
+    <p class="rd-dlg-text vk-muted" data-cv-only="pages">Scanned pages have no text: run Make searchable first. Pictures and exact layout stay in the PDF.</p>
+</vk-dialog>
+
+<vk-dialog id="officeDialog" title="Word, Excel or PowerPoint to PDF" icon="file-text-o" cancel-text="Close" width="520px">
+    <p class="rd-dlg-text">Open the file in its app, then save it as a PDF from there:</p>
+    <ul class="rd-office-list">
+        <li><i class="fa fa-file-word-o" style="color:#2B5797"></i> <b>Word (.docx)</b>: open it in <a href="/pages/editor" target="_blank">Akshara Pages</a> (File, Open), then File, Download, <b>PDF</b>.</li>
+        <li><i class="fa fa-file-excel-o" style="color:#1E7145"></i> <b>Excel (.xlsx)</b>: open it in <a href="/workbook/editor" target="_blank">Hrishikesha Workbook</a>, then File, Download, <b>PDF</b>.</li>
+        <li><i class="fa fa-file-powerpoint-o" style="color:#C2410C"></i> <b>PowerPoint (.pptx)</b>: open it in <a href="/slides/editor" target="_blank">Vishwaroopa Slides</a>, then File, Download, <b>PDF</b>.</li>
+    </ul>
+    <p class="rd-dlg-text vk-muted">PDF opens the print window: choose <b>Save as PDF</b> as the printer. Then open that PDF here to sign, stamp or protect it. Pictures and text files can be turned into a PDF right here with <b>Pictures to PDF</b>.</p>
+</vk-dialog>
+
+<vk-dialog id="compressDialog" title="Make the PDF smaller" icon="compress" ok-text="Make smaller" ok-cmd="compressGo" cancel-text="Close" width="520px">
+    <p class="rd-dlg-text">Now <b id="cmpNow"></b>.</p>
+    <vk-radio-group name="cmpHow" label="How small">
+        <vk-radio value="light" title="Light" hint="Tidies the file. Nothing looks different and text stays selectable." checked="true" />
+        <vk-radio value="strong" title="Strong" hint="Pages become good-quality pictures. Best for scans and photos." />
+        <vk-radio value="max" title="Smallest" hint="For WhatsApp and email limits. Fine print may get soft." />
+    </vk-radio-group>
+    <div class="rd-prog" id="cmpProg" hidden><i></i><span></span></div>
+    <div class="rd-result" id="cmpResult" hidden>
+        <p id="cmpText"></p>
+        <button type="button" class="vk-btn vk-btn-primary vk-btn-sm" id="cmpUse"><i class="fa fa-check"></i> Use it in this file</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="cmpDown"><i class="fa fa-download"></i> Download it</button>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="protectDialog" title="Lock with a password" icon="lock" ok-text="Download locked copy" ok-cmd="protectGo" cancel-text="Cancel" width="520px" tip="AES-256, the strongest PDF lock. The password isn't kept anywhere: if it is lost, the copy can't be opened.">
+    <vk-input id="prUser" label="Password to open it" is-password="true" autocomplete="new-password" />
+    <vk-input id="prUser2" label="Type it again" is-password="true" autocomplete="new-password" />
+    <p class="rd-dlg-text"><b>People who open it may:</b></p>
+    <div class="rd-checks">
+        <vk-checkbox id="prPrint" label="Print" checked="true" posts="false" />
+        <vk-checkbox id="prCopy" label="Copy text" posts="false" />
+        <vk-checkbox id="prComment" label="Add comments and fill forms" checked="true" posts="false" />
+        <vk-checkbox id="prEdit" label="Change pages" posts="false" />
+    </div>
+    <vk-input id="prOwner" label="Permissions password (optional)" is-password="true" autocomplete="new-password" placeholder="Leave empty and nobody can lift the limits" />
+</vk-dialog>
+
+<vk-dialog id="unlockDialog" title="Remove the password" icon="unlock" ok-text="Remove it" ok-cmd="unlockGo" cancel-text="Cancel" width="460px">
+    <p class="rd-dlg-text">Type the password once more. From now on this file opens without it.</p>
+    <vk-input id="ulPw" label="Password" is-password="true" autocomplete="off" />
+</vk-dialog>
+
+<vk-dialog id="dscDialog" title="Digital signature (DSC)" icon="shield" ok-text="Sign" ok-cmd="dscGo" cancel-text="Cancel" width="560px" tip="USB tokens (ePass, ProxKey and the like) can't be reached from a web page. Use a .pfx / .p12 file from your certificate provider. The certificate and its password are used once and not kept.">
+    <div id="dscCompanyRow" hidden><vk-checkbox id="dscCompany" posts="false">Sign with <b id="dscCompanyName"></b> (set up by your admin)</vk-checkbox></div>
+    <div id="dscOwn">
+        <vk-file id="dscFile" label="Certificate file (.pfx or .p12)" accept=".pfx,.p12,application/x-pkcs12" icon="certificate" title="Pick your certificate file" hint="The .pfx or .p12 file from your certificate provider. Or drop it here." />
+        <div class="rd-with-btn">
+            <vk-input id="dscPw" label="Certificate password" is-password="true" autocomplete="off" />
+            <button type="button" class="vk-btn vk-btn-light" id="dscCheck"><i class="fa fa-check-circle-o"></i> Check</button>
+        </div>
+    </div>
+    <div class="rd-dsc-info" id="dscInfo" hidden></div>
+    <div class="rd-row4">
+        <vk-input id="dscReason" label="Reason" icon="comment-o" list="dscReasons" value="I approve this document" max-length="120" />
+        <vk-input id="dscPlace" label="Place" icon="map-marker" max-length="80" placeholder="e.g. Kolkata" />
+        <datalist id="dscReasons"><option>I approve this document</option><option>I am the author of this document</option><option>I have reviewed this document</option><option>Agreed and accepted</option></datalist>
+    </div>
+    <vk-checkbox id="dscShow" label="Show a signature box on the page (you click where)" checked="true" posts="false" />
+</vk-dialog>
+
+<vk-dialog id="redactDialog" title="Find and redact" icon="search" ok-text="Find" ok-cmd="rfSearch" cancel-text="Close" width="560px" tip="What is found is only marked. Check the marks, then press Apply redactions to black them out for good.">
+    <div class="rd-checks rd-checks-2">
+        <vk-checkbox id="rf_aadhaar" label="Aadhaar numbers" checked="true" posts="false" />
+        <vk-checkbox id="rf_pan" label="PAN numbers" checked="true" posts="false" />
+        <vk-checkbox id="rf_phone" label="Mobile numbers" checked="true" posts="false" />
+        <vk-checkbox id="rf_email" label="Email addresses" posts="false" />
+        <vk-checkbox id="rf_account" label="Bank account numbers" posts="false" />
+        <vk-checkbox id="rf_ifsc" label="IFSC codes" posts="false" />
+        <vk-checkbox id="rf_card" label="Card numbers" posts="false" />
+    </div>
+    <vk-input id="rfWords" label="Your own words (commas between them)" icon="search" placeholder="e.g. salary, Ramesh Kumar" />
+    <p class="rd-dlg-text" id="rfResult"></p>
+    <button type="button" class="vk-btn vk-btn-primary vk-btn-sm" data-cmd="rfMarkAll" id="rfMark" disabled><i class="fa fa-square"></i> Mark them all for redaction</button>
+</vk-dialog>
+
+<vk-dialog id="cleanDialog" title="Remove hidden data" icon="eraser" ok-text="Remove what's ticked" ok-cmd="cleanGo" cancel-text="Cancel" width="580px" tip="Do this before you send a PDF outside the company. Undo (Ctrl+Z) puts it back.">
+    <div id="clList"></div>
+</vk-dialog>
+
+<vk-dialog id="ocrDialog" title="Make searchable (OCR)" icon="eye" ok-text="Read the pages" ok-cmd="ocrGo" cancel-text="Close" width="600px" tip="Reading happens on this computer: the pages never leave it. About 5 to 15 seconds a page.">
+    <vk-radio-group name="ocrLang" label="Language" look="seg">
+        <vk-radio value="eng" title="English" checked="true" />
+        <vk-radio value="hin" title="Hindi" />
+        <vk-radio value="eng+hin" title="Both" />
+    </vk-radio-group>
+    <vk-radio-group name="ocrWhich" label="Pages" css-class="vk-radios-row">
+        <vk-radio value="empty" title="Pages without text" checked="true" />
+        <vk-radio value="all" title="All pages" />
+        <vk-radio value="range" title="Some pages"><vk-input id="ocrRange" placeholder="e.g. 1-3" /></vk-radio>
+    </vk-radio-group>
+    <vk-checkbox id="ocrLayer" label="Write the words into the PDF, so Find, select and copy work" checked="true" posts="false" />
+    <div class="rd-prog" id="ocrProg" hidden><i></i><span></span></div>
+    <div id="ocrOut" hidden>
+        <vk-textarea id="ocrTextBox" rows="8" read-only="true" input-class="rd-out-text" />
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="ocrCopy"><i class="fa fa-clone"></i> Copy</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="ocrToPages"><i class="fa fa-file-word-o"></i> Open in Akshara Pages</button>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="compareDialog" title="Compare versions" icon="columns" ok-text="Compare" ok-cmd="compareGo" cancel-text="Close" width="680px">
+    <vk-file id="cmpFile" label="The other version" accept="application/pdf,.pdf" icon="file-pdf-o" title="Pick the other PDF" hint="The older or newer version of this file. Or drop it here." />
+    <vk-radio-group name="cmpThis" label="Which is which" css-class="vk-radios-row">
+        <vk-radio value="new" title="This PDF is the newer one" checked="true" />
+        <vk-radio value="old" title="This PDF is the older one" />
+    </vk-radio-group>
+    <vk-checkbox id="cmpMark" label="Highlight the differences on this PDF" checked="true" posts="false" />
+    <div id="cmpOut" hidden>
+        <p class="rd-dlg-text" id="cmpSum"></p>
+        <ol class="rd-cmp-list" id="cmpList"></ol>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="trDialog" title="Translate" icon="language" ok-text="Translate" ok-cmd="trGo" cancel-text="Close" width="640px">
+    <p class="rd-setup" id="trSetup" hidden><i class="fa fa-info-circle"></i> Translate isn't switched on yet. Your admin sets <b>Pdf:Translate:Url</b> in appsettings to a translation server (for example a LibreTranslate server on your own machine, so text never leaves it).</p>
+    <vk-radio-group name="trWhich" label="What" css-class="vk-radios-row">
+        <vk-radio value="cur" title="This page" checked="true" />
+        <vk-radio value="all" title="All pages" hint="up to 30" />
+        <vk-radio value="sel" title="These words" />
+    </vk-radio-group>
+    <vk-textarea id="trSel" rows="2" placeholder="Select words on the page first, or paste them here" />
+    <div class="rd-row4">
+        <vk-select id="trFrom" label="From" options="auto|Find out by itself,en|English,hi|Hindi,bn|Bengali" selected="auto" />
+        <vk-select id="trTo" label="Into" />
+    </div>
+    <div id="trOut" hidden>
+        <vk-textarea id="trText" rows="9" input-class="rd-out-text" />
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trCopy"><i class="fa fa-clone"></i> Copy</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trToPages"><i class="fa fa-file-word-o"></i> Open in Akshara Pages</button>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="aiDialog" title="Summary and questions" icon="magic" ok-text="Go" ok-cmd="aiGo" cancel-text="Close" width="660px">
+    <nav class="rd-sign-tabs" role="tablist">
+        <button type="button" class="on" data-ai-tab="sum"><i class="fa fa-magic"></i> Summary</button>
+        <button type="button" data-ai-tab="ask"><i class="fa fa-question-circle-o"></i> Ask the PDF</button>
+    </nav>
+    <p class="rd-setup" id="aiSetup" hidden><i class="fa fa-info-circle"></i> No AI service is switched on, so this works on this computer by picking the PDF's own sentences. Your admin can switch on written answers in appsettings (<b>Pdf:Ai</b>), for example with Ollama on your own server.</p>
+    <div data-ai-pane="sum">
+        <vk-radio-group name="aiLen" label="How long" look="seg">
+            <vk-radio value="short" title="Short" checked="true" />
+            <vk-radio value="points" title="Key points" />
+            <vk-radio value="long" title="Detailed" />
+        </vk-radio-group>
+    </div>
+    <div data-ai-pane="ask" hidden><vk-input id="aiQ" label="Your question" icon="question-circle-o" max-length="500" placeholder="e.g. What is the notice period? When is the payment due?" /></div>
+    <div class="rd-result" id="aiOut" hidden><div id="aiText" class="rd-ai-text"></div><small id="aiNote" class="vk-muted"></small></div>
+</vk-dialog>
+
+<vk-dialog id="fieldDialog" title="Form field" icon="i-cursor" ok-text="Add field" ok-cmd="fieldOk" cancel-text="Cancel" width="440px">
+    <vk-input id="fdName" label="Name" icon="tag" max-length="60" />
+    <div id="fdOptsRow" hidden><vk-input id="fdOpts" label="Choices (commas between them)" icon="list-ul" placeholder="e.g. Kolkata, Delhi, Mumbai" /></div>
+    <vk-checkbox id="fdReq" label="Must be filled" posts="false" />
+</vk-dialog>
+
+<vk-dialog id="sendSignDialog" title="Send for signature" icon="paper-plane-o" ok-text="Send" ok-cmd="sendSignGo" cancel-text="Cancel" width="600px" tip="Each signer gets a message in Sudarshana Inbox (and an email when email is set up) with a link to this PDF. Signers must be people in your company.">
+    <vk-select id="ssPick" label="Who signs" options="|Loading…" icon="user-plus" />
+    <ol class="rd-ss-list" id="ssList"></ol>
+    <vk-radio-group name="ssOrder" label="Order" look="seg">
+        <vk-radio value="order" title="One after another, in this order" checked="true" />
+        <vk-radio value="any" title="All at once" />
+    </vk-radio-group>
+    <vk-textarea id="ssMsg" label="Message" rows="2" max-length="1000" placeholder="e.g. Please sign the agreement on page 4." />
+    <vk-input id="ssDue" label="Sign by (optional)" input-type="date" css-class="rd-inline-field rd-date-field" />
+</vk-dialog>
+
+<vk-dialog id="signStatusDialog" title="Signing status" icon="list-alt" cancel-text="Close" width="680px">
+    <p class="rd-dlg-text" id="sgHead"></p>
+    <ol class="rd-ss-list rd-sg-list" id="sgList"></ol>
+    <div class="rd-sg-actions">
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="sgRemind"><i class="fa fa-bell-o"></i> Remind</button>
+        <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="sgCancel"><i class="fa fa-ban"></i> Cancel the round</button>
+    </div>
+    <b class="rd-sg-h">Audit trail</b>
+    <div class="rd-sg-audit"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>IP</th></tr></thead><tbody id="sgAudit"></tbody></table></div>
+</vk-dialog>
+
+<vk-dialog id="declineDialog" title="Decline to sign" icon="times-circle" ok-text="Decline" ok-cmd="signDeclineGo" cancel-text="Cancel" width="460px">
+    <vk-textarea id="sdWhy" label="Why (the sender sees this)" rows="3" max-length="500" />
+</vk-dialog>
+
 @section Scripts {
     <script id="docData" type="application/json">@Html.Raw(Model.Content.Replace("</", "<\\/"))</script>
-    <script>VK.docId = "@Model.DocumentId"; VK.me = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.DisplayName()));</script>
+    <script>VK.docId = "@Model.DocumentId"; VK.me = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.DisplayName())); VK.meId = "@User.UserId()"; VK.company = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.TenantName()));</script>
     <vk-bundle name="reader.js" />
 }

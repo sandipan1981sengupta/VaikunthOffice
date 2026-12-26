@@ -26,6 +26,7 @@ internal static class MockData
         public bool IsActive { get; set; } = true;
         public int? MaxUsersOverride { get; set; }
         public long? StorageQuotaMbOverride { get; set; }
+        public decimal? PricePerUserOverride { get; set; }
         public long ExtraStorageBytes { get; set; }
         public int ExtraUsers { get; set; }
         public int[] ExtraFiles { get; set; } = [0, 0, 0];

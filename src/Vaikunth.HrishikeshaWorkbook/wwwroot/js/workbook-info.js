@@ -156,15 +156,15 @@
     function snapCells() { var o = {}; var s = sh(); if (Object.keys(s.cells).length > 60000) return null; Object.keys(s.cells).forEach(function (a) { o[a] = s.cells[a].input; }); return { si: WB.si, cells: o }; }
     var ch0 = WB.onChange; WB.onChange = function () {
         if (ch0) ch0();
-        var now = snapCells(); if (!now) { lastCells = null; return; }
+        var now = snapCells(); if (!now) { lastCells = null; send(); return; }
         if (lastCells && lastCells.si === now.si) {
             var diff = [], seen = {};
             Object.keys(now.cells).forEach(function (a) { seen[a] = 1; if (now.cells[a] !== lastCells.cells[a]) diff.push([a, lastCells.cells[a] == null ? "" : lastCells.cells[a], now.cells[a]]); });
             Object.keys(lastCells.cells).forEach(function (a) { if (!seen[a] && lastCells.cells[a]) diff.push([a, lastCells.cells[a], ""]); });
             if (diff.length && diff.length < 2000) { var m = meta(); m.changes = m.changes || []; m.changes.unshift({ at: new Date().toISOString(), by: VK.me || "", sheet: sh().name, n: diff.length, list: diff.slice(0, 20) }); m.changes = m.changes.slice(0, 500); }
-            if (diff.length) send(diff);
         }
         lastCells = now;
+        send();
     };
     setTimeout(function () { lastCells = snapCells(); }, 500);
     var sheet0 = WB.goSheet; WB.goSheet = function (i) { sheet0(i); lastCells = snapCells(); };
@@ -211,23 +211,111 @@
     });
 
     // ------------------------------------------------------------ co-authoring: cells travel as small changes to everyone in the same workbook
-    var conn = null, people = {}, applying = false;
-    function send(diff) {
-        if (!conn || applying || key) return; var s = sh(), cells = {};
-        diff.forEach(function (d) { cells[d[0]] = s.cells[d[0]] || null; });
-        conn.invoke("Op", JSON.stringify({ t: "cells", sheet: s.name, cells: cells })).catch(function () { });
+    // Everything travels: cells (value and look), each sheet's settings (sizes, merges, hidden rows and columns,
+    // freeze, charts, tables, pivots, filters...), the sheet list (add, delete, rename, move) and the book's names.
+    // After every change the browser compares the book with what it last sent and sends only what differs, so row
+    // and column inserts, sorts and fills reach everyone too. Someone who opens the workbook later gets the whole
+    // current book from a person already in it, so nobody starts from an older save.
+    var conn = null, people = {}, applying = false, base = null, diffT = 0, LIVE_MAX = 150000, FULL_MAX = 12 * 1024 * 1024;
+    function liveOn() { return conn && !key && !WB.big; }
+    function uidOf(s, i) { if (!s.uid) s.uid = i != null ? "s" + i : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); return s.uid; }
+    WB.book.sheets.forEach(function (s, i) { uidOf(s, i); });
+    function propsOf(s) { var o = {}; Object.keys(s).forEach(function (k) { if (k !== "cells") o[k] = JSON.stringify(s[k]); }); return o; }
+    function cellsOf(s) { var o = {}; Object.keys(s.cells).forEach(function (a) { o[a] = JSON.stringify(s.cells[a]); }); return o; }
+    function countCells() { var n = 0; WB.book.sheets.forEach(function (s) { n += Object.keys(s.cells).length; }); return n; }
+    /** What the book looks like now, as strings that are cheap to compare. Cells of other sheets only when the book is small enough. */
+    function capture() {
+        var all = countCells() <= LIVE_MAX, o = { order: [], names: {}, props: {}, cells: {}, meta: JSON.stringify(WB.book.meta || {}), bnames: JSON.stringify(WB.book.names || {}) };
+        WB.book.sheets.forEach(function (s, i) { var u = uidOf(s); o.order.push(u); o.props[u] = propsOf(s); if (all || i === WB.si) o.cells[u] = cellsOf(s); });
+        return o;
+    }
+    function rebase() { base = liveOn() ? capture() : null; }
+    function post(op) { conn.invoke("Op", JSON.stringify(op)).catch(function () { }); }
+    /** Sends what changed since the last call. */
+    function flush() {
+        clearTimeout(diffT); diffT = 0;
+        if (!liveOn() || applying) return;
+        if (!base) { rebase(); return; }
+        var now = capture(), B = WB.book;
+        var added = {}, struct = now.order.join("|") !== base.order.join("|");
+        now.order.forEach(function (u, i) { if (!base.props[u]) { added[u] = B.sheets[i]; struct = true; } });
+        if (struct || now.bnames !== base.bnames || now.meta !== base.meta) post({ t: "book", order: now.order, added: added, names: B.names || {}, meta: B.meta || {} });
+        now.order.forEach(function (u, i) {
+            if (added[u]) return;
+            var s = B.sheets[i], was = base.props[u], is = now.props[u], ch = {}, gone = [], any = false;
+            Object.keys(is).forEach(function (k) { if (is[k] !== was[k]) { ch[k] = s[k]; any = true; } });
+            Object.keys(was).forEach(function (k) { if (!(k in is)) { gone.push(k); any = true; } });
+            if (any) post({ t: "props", uid: u, props: ch, gone: gone });
+            var ci = now.cells[u], cw = base.cells[u]; if (!ci || !cw) return;
+            var cells = {}, n = 0;
+            Object.keys(ci).forEach(function (a) { if (ci[a] !== cw[a]) { cells[a] = s.cells[a]; n++; } });
+            Object.keys(cw).forEach(function (a) { if (!(a in ci)) { cells[a] = null; n++; } });
+            if (n) post({ t: "cells", uid: u, cells: cells });
+        });
+        base = now;
+    }
+    function send() { if (!liveOn() || applying) return; clearTimeout(diffT); diffT = setTimeout(flush, 120); }
+    function byUid(u) { for (var i = 0; i < WB.book.sheets.length; i++) if (WB.book.sheets[i].uid === u) return i; return -1; }
+    function redraw(full) {
+        if (full) { E.clear(); WB.build(); if (WB.refreshTabs) WB.refreshTabs(); }
+        lastCells = snapCells(); VK.changed(WB.content);
     }
     function receive(id, raw) {
         var op; try { op = JSON.parse(raw); } catch (e) { return; }
-        if (op.t === "cells") {
-            var si = E.host.sheetIndex(op.sheet); if (si < 0) return; var s = WB.book.sheets[si], list = [];
-            applying = true; Object.keys(op.cells).forEach(function (a) { if (op.cells[a]) s.cells[a] = op.cells[a]; else delete s.cells[a]; list.push({ si: si, a: a }); });
-            E.dirty(list); if (si === WB.si) { lastCells = snapCells(); WB.paint(true); } applying = false; VK.changed(WB.content);
-            var p = people[id]; if (p) { flash(p, Object.keys(op.cells)[0], si); if (p.typing) { p.typing = null; paintLive(); } }
-        }
-        if (op.t === "where" && people[id]) { people[id].where = op.where; paintPeople(); }
+        if (op.t === "where" && people[id]) { people[id].where = op.where; paintPeople(); return; }
         // letter by letter: what they are typing into a cell shows in that cell before they press Enter
-        if (op.t === "typing" && people[id]) { people[id].typing = op.text == null ? null : { sheet: op.sheet, a: op.a, text: String(op.text).slice(0, 500), at: Date.now() }; paintLive(); }
+        if (op.t === "typing" && people[id]) { people[id].typing = op.text == null ? null : { sheet: op.sheet, a: op.a, text: String(op.text).slice(0, 500), at: Date.now() }; paintLive(); return; }
+        if (op.t === "hello") { if (op.to === conn.connectionId && op.book && !WB.big && !key) applyFull(op.book, people[id]); return; }
+        if (["book", "props", "cells"].indexOf(op.t) < 0 || WB.big || key) return;
+        if (WB.editing && WB.editing() && op.t !== "cells") WB.commitEdit(0, 0);
+        flush();   // our own unsent change goes first, so it is not mistaken for theirs
+        applying = true;
+        try {
+            var B = WB.book, cur = B.sheets[WB.si] && B.sheets[WB.si].uid, p = people[id];
+            if (op.t === "book") {
+                var list = [];
+                op.order.forEach(function (u) { var i = byUid(u); if (i >= 0) list.push(B.sheets[i]); else if (op.added && op.added[u]) list.push(WB.norm(op.added[u])); });
+                if (list.length) { B.sheets = list; var k = byUid(cur); WB.si = k >= 0 ? k : Math.min(WB.si, list.length - 1); }
+                B.names = op.names || {}; B.meta = op.meta || {};
+                redraw(true);
+            } else {
+                var si = byUid(op.uid); if (si < 0) return;
+                var s = B.sheets[si];
+                if (op.t === "props") {
+                    Object.keys(op.props).forEach(function (k) { s[k] = op.props[k]; });
+                    (op.gone || []).forEach(function (k) { delete s[k]; });
+                    if (si === WB.si) redraw(true); else { E.clear(); redraw(false); }
+                } else {
+                    var dirty = [];
+                    Object.keys(op.cells).forEach(function (a) { if (op.cells[a]) s.cells[a] = op.cells[a]; else delete s.cells[a]; dirty.push({ si: si, a: a }); });
+                    E.dirty(dirty); if (si === WB.si) WB.paint(true); redraw(false);
+                    if (p) { flash(p, Object.keys(op.cells)[0], si); if (p.typing) { p.typing = null; paintLive(); } }
+                }
+            }
+        } catch (x) { if (window.console) console.error("Live change could not be applied", x); }
+        finally { applying = false; rebase(); }
+    }
+    /** A newcomer takes the book as the people already in it have it (their unsaved changes included). */
+    function applyFull(book, from) {
+        if (WB.editing && WB.editing()) WB.commitEdit(0, 0);
+        var cur = WB.book.sheets[WB.si] && WB.book.sheets[WB.si].uid;
+        applying = true;
+        try {
+            WB.book.sheets = (book.sheets || []).map(WB.norm); WB.book.names = book.names || {}; if (book.meta) WB.book.meta = book.meta;
+            var k = byUid(cur); WB.si = k >= 0 ? k : 0;
+            redraw(true);
+        } finally { applying = false; rebase(); }
+        if (from) VK.toast("You have " + from.name + "'s latest version of this workbook.", "info");
+    }
+    /** When someone opens the workbook, one person already in it (the first by connection) sends them the whole book. */
+    function greet(newId) {
+        if (!liveOn()) return;
+        var ids = Object.keys(people).filter(function (x) { return x !== newId; }).concat([conn.connectionId]).sort();
+        if (ids[0] !== conn.connectionId) return;
+        flush();
+        var book = { sheets: WB.book.sheets, names: WB.book.names, meta: WB.book.meta }, json = JSON.stringify(book);
+        if (json.length > FULL_MAX) return;
+        post({ t: "hello", to: newId, book: book });
     }
     // their selected cell (a coloured frame with their name) and their unfinished typing
     function paintLive() {
@@ -265,12 +353,12 @@
         if (locked || key || !VK.docId || !VK.loadScript) { setTimeout(start, 5000); return; }
         VK.loadScript("/_content/Vaikunth.UI/lib/signalr/signalr.min.js").then(function () {
             var c = new signalR.HubConnectionBuilder().withUrl("/hubs/coedit").withAutomaticReconnect([0, 2000, 5000, 10000, 30000]).configureLogging(signalR.LogLevel.None).build();
-            c.on("joined", function (p) { people[p.id] = p; paintPeople(); VK.toast(p.name + " opened this workbook. You can edit together.", "info"); });
+            c.on("joined", function (p) { people[p.id] = p; paintPeople(); greet(p.id); VK.toast(p.name + " opened this workbook. You can edit together.", "info"); });
             c.on("left", function (id) { var p = people[id]; delete people[id]; paintPeople(); paintLive(); if (p) VK.toast(p.name + " closed the workbook."); });
             c.on("where", function (id, w) { if (people[id]) { people[id].where = w; paintPeople(); paintLive(); } });
             c.on("op", receive);
             c.onreconnected(function () { join(c); });
-            return c.start().then(function () { conn = c; return join(c); });
+            return c.start().then(function () { conn = c; rebase(); return join(c); });
         }).catch(function () { conn = null; });
     }
     function join(c) { return c.invoke("Join", VK.docId).then(function (list) { people = {}; (list || []).forEach(function (p) { people[p.id] = p; }); paintPeople(); paintLive(); }).catch(function () { }); }
