@@ -87,8 +87,25 @@ public static class BundleConfig
             .. ReaderControls.Select(n => UI + "js/web-control/" + n + ".js"),
             UI + "js/vk-fields.js", UI + "js/vk-forms.js", "_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js", "_content/Vaikunth.ShashvataReader/js/reader-tools.js", "_content/Vaikunth.ShashvataReader/js/reader-pro.js"
         ],
-        ["planner.css"] = [UI + "css/vk-fields.css", UI + "css/editor.css", "_content/Vaikunth.DhruvaPlanner/css/planner.css"],
-        ["planner.js"] = [UI + "js/vk-fields.js", "_content/Vaikunth.DhruvaPlanner/js/planner.js"],
+        // Dhruva Planner uses the same modern controls as the reader (input, dropdown, date picker, checkbox) in its windows
+        ["planner.css"] =
+        [
+            UI + "css/vk-fields.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css",
+            UI + "lib/modern-controls/CSS/flatpickr.min.css", UI + "lib/modern-controls/bootstrap-icon/bootstrap-icons.min.css",
+            UI + "css/Theme/controls-theme.css", UI + "css/Theme/flatpickr-theme.css",
+            .. ReaderControls.Select(n => UI + "css/web-control/" + n + ".css"),
+            UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css", UI + "css/vk-forms.css", "_content/Vaikunth.DhruvaPlanner/css/planner.css"
+        ],
+        // planner-core.js first (the plan and the scheduler), planner.js (views and the task window), then the views that hook into it
+        ["planner.js"] =
+        [
+            UI + "lib/modern-controls/JS/jquery-3.7.1.min.js", UI + "lib/modern-controls/JS/flatpickr-v4.6.13.js",
+            .. ReaderControls.Select(n => UI + "js/web-control/" + n + ".js"),
+            UI + "js/vk-fields.js", UI + "js/vk-forms.js",
+            "_content/Vaikunth.DhruvaPlanner/js/planner-core.js", "_content/Vaikunth.DhruvaPlanner/js/planner.js", "_content/Vaikunth.DhruvaPlanner/js/planner-gantt.js",
+            "_content/Vaikunth.DhruvaPlanner/js/planner-agile.js", "_content/Vaikunth.DhruvaPlanner/js/planner-views.js", "_content/Vaikunth.DhruvaPlanner/js/planner-io.js",
+            "_content/Vaikunth.DhruvaPlanner/js/planner-pro.js", "_content/Vaikunth.DhruvaPlanner/js/planner-smart.js", "_content/Vaikunth.DhruvaPlanner/js/planner-suite.js", "_content/Vaikunth.DhruvaPlanner/js/planner-hi.js"
+        ],
         // calendar and mail live in the workspace, so they only add their own file to workspace.css / workspace.js
         ["days.css"] = ["_content/Vaikunth.VaijayantiDays/css/days.css"],
         ["days.js"] = ["_content/Vaikunth.VaijayantiDays/js/days.js"],

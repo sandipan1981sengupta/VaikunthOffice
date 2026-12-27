@@ -1,0 +1,69 @@
+/* Dhruva Planner · the client's read-only project page */
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #1F2238; background: #F4F2F8; }
+.pp-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 34px max(20px, calc(50% - 480px)) 30px; background: linear-gradient(135deg, #4A2170, #7A45AE); color: #fff; }
+.pp-top small { opacity: .8; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+.pp-top h1 { margin: 4px 0; font-size: 30px; }
+.pp-top p { margin: 0; opacity: .85; }
+.pp-ring { --p: 0; width: 104px; height: 104px; border-radius: 50%; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(closest-side, #5B2A86 78%, transparent 80% 100%), conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.25) 0); }
+.pp-ring b { font-size: 26px; line-height: 1; } .pp-ring span { font-size: 12px; opacity: .8; }
+.pp-msg { max-width: 960px; margin: 18px auto 0; padding: 14px 18px; background: #fff; border-radius: 14px; border: 1px solid #E5DEF0; }
+main { max-width: 960px; margin: 0 auto; padding: 18px 20px; display: grid; gap: 16px; }
+.pp-card { background: #fff; border-radius: 16px; border: 1px solid #ECE8F3; padding: 18px 20px; box-shadow: 0 10px 30px -26px rgba(40,20,70,.5); }
+.pp-card h2 { margin: 0 0 12px; font-size: 17px; }
+.pp-muted { color: #8A85A0; }
+.pp-miles { list-style: none; margin: 0; padding: 0; }
+.pp-miles li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #F3F0F7; }
+.pp-dia { width: 14px; height: 14px; transform: rotate(45deg); background: #E0A42E; border-radius: 2px; flex: none; }
+.pp-miles li.done .pp-dia { background: #1E8A5E; } .pp-miles li.late .pp-dia { background: #C0392B; }
+.pp-mt { flex: 1; min-width: 0; } .pp-mt b { display: block; } .pp-mt small { display: block; color: #6F6A86; }
+.pp-so { margin-top: 3px; font-weight: 600; color: #1E8A5E !important; } .pp-so.changes { color: #B4501A !important; }
+.pp-act { display: flex; gap: 8px; }
+.pp-btn { border: 1px solid #D3CBE2; background: #fff; border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; color: #3E2D5C; }
+.pp-btn.ok { background: #5B2A86; border-color: #5B2A86; color: #fff; }
+.pp-tl { --nw: 34%; position: relative; }
+.pp-row { display: flex; align-items: center; height: 34px; }
+.pp-name { width: var(--nw); flex: none; padding-right: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.pp-lane { position: relative; flex: 1; height: 100%; border-left: 1px solid #ECE8F3; }
+.pp-bar { position: absolute; top: 10px; height: 14px; border-radius: 7px; background: #D9CCEB; overflow: hidden; }
+.pp-bar > i { display: block; height: 100%; background: #5B2A86; }
+.pp-bar.done { background: #9FD9BF; } .pp-bar.done > i { background: #1E8A5E; }
+.pp-today { position: absolute; top: 0; bottom: 0; width: 2px; background: #C2477F; }
+.pp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pp-table th { text-align: left; color: #8A85A0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 8px; border-bottom: 1px solid #ECE8F3; }
+.pp-table td { padding: 9px 8px; border-bottom: 1px solid #F5F3F8; } .pp-table .num { text-align: right; }
+.pp-foot { text-align: center; color: #8A85A0; font-size: 12.5px; padding: 10px 0 30px; }
+.pp-dlg { border: 0; border-radius: 16px; padding: 22px; width: min(420px, 92vw); box-shadow: 0 30px 80px -20px rgba(40,20,70,.5); }
+.pp-dlg::backdrop { background: rgba(30,20,50,.45); }
+.pp-dlg h3 { margin: 0 0 14px; }
+.pp-dlg label { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 12px; }
+.pp-dlg input, .pp-dlg textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid #D3CBE2; border-radius: 10px; font: inherit; }
+.pp-dlg .pp-act { justify-content: flex-end; }
+.pp-err { color: #B42318; font-size: 13.5px; }
+.pp-gone { max-width: 520px; margin: 15vh auto; text-align: center; }
+@media (max-width: 640px) { .pp-top { flex-direction: column; align-items: flex-start; } .pp-tl { --nw: 45%; } .pp-miles li { flex-wrap: wrap; } }
+
+/* sign-off: email code step and the certificate */
+.pp-dlg .pp-step[hidden] { display: none; }
+.pp-dlg .pp-code { font: 700 24px/1 ui-monospace, Consolas, monospace; letter-spacing: 8px; text-align: center; }
+.pp-dlg .pp-hint { font-size: 13px; color: #6F6A86; margin: 0; }
+.pp-cert-link { font-size: 12px; margin-left: 6px; }
+.pp-cert-body { background: #F4F1F8; }
+.pp-cert { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 20px; padding: 32px 36px; box-shadow: 0 20px 60px -30px rgba(40,20,70,.4); border-top: 6px solid #5B2A86; }
+.pp-cert header small { text-transform: uppercase; letter-spacing: .08em; color: #8A85A0; font-size: 12px; font-weight: 700; }
+.pp-cert header h1 { margin: 6px 0 4px; font-size: 26px; color: #1F2238; }
+.pp-cert header p { margin: 0; color: #6F6A86; }
+.pp-cert-state { margin: 20px 0; padding: 14px 16px; border-radius: 14px; display: grid; gap: 4px; }
+.pp-cert-state.ok { background: #E3F4EC; color: #11744F; }
+.pp-cert-state.warn { background: #FFF6DB; color: #6B4E00; }
+.pp-cert-state.bad { background: #FCE8E6; color: #8E2A1E; }
+.pp-cert-state span { color: inherit; opacity: .85; font-size: 14px; }
+.pp-cert dl { display: grid; grid-template-columns: 130px 1fr; gap: 10px 16px; margin: 0; font-size: 14px; }
+.pp-cert dt { color: #8A85A0; font-weight: 600; }
+.pp-cert dd { margin: 0; color: #1F2238; word-break: break-word; }
+.pp-cert .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+.pp-cert .small { font-size: 11px; color: #6F6A86; }
+.pp-cert-fine { font-size: 12px; color: #8A85A0; line-height: 1.55; margin-top: 22px; }
+@media print { .no-print { display: none; } .pp-cert-body { background: #fff; } .pp-cert { box-shadow: none; margin: 0; } }
+@media (max-width: 600px) { .pp-cert { margin: 0; border-radius: 0; padding: 22px; } .pp-cert dl { grid-template-columns: 1fr; gap: 2px; } .pp-cert dt { margin-top: 8px; } }
+.pp-link { border: 0; background: none; color: #5B2A86; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; justify-self: start; }

@@ -1,0 +1,168 @@
+@model PlannerContent
+@{
+    Layout = null;
+    var title = ViewData["Title"] as string ?? "Project";
+    var token = ViewData["Token"] as string ?? "";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var tasks = Model.Tasks;
+    bool IsSum(int i) => i + 1 < tasks.Count && tasks[i + 1].Level > tasks[i].Level;
+    bool Done(PlannerTaskDto t) => t.Status == "done" || t.Progress >= 100;
+    var leaves = tasks.Where((t, i) => !IsSum(i)).ToList();
+    double W(PlannerTaskDto t) => t.Milestone ? 0 : Math.Max(1, t.Dur);
+    var total = leaves.Sum(W);
+    var pct = total > 0 ? (int)Math.Round(leaves.Sum(t => W(t) * (Done(t) ? 100 : t.Progress)) / total) : 0;
+    var start = tasks.Where(t => t.Start != null).Select(t => t.Start!.Value).DefaultIfEmpty(today).Min();
+    var end = tasks.Where(t => t.Due != null).Select(t => t.Due!.Value).DefaultIfEmpty(today).Max();
+    var span = Math.Max(1, end.DayNumber - start.DayNumber + 1);
+    string Pos(DateOnly? a, DateOnly? b) { var s = a ?? b ?? start; var e = b ?? s; return $"left:{(s.DayNumber - start.DayNumber) * 100.0 / span:0.##}%;width:{Math.Max(0.8, (e.DayNumber - s.DayNumber + 1) * 100.0 / span):0.##}%"; }
+    var phases = tasks.Where((t, i) => IsSum(i) && t.Level == 0).ToList();
+    var milestones = leaves.Where(t => t.Milestone).OrderBy(t => t.Due).ToList();
+    var people = Model.People.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+    decimal Cost(PlannerTaskDto t) => people.TryGetValue(t.Owner ?? "", out var p) ? (p.Kind == "work" ? p.Rate * (decimal)(t.Work ?? W(t) * Model.Calendar.Hours) : p.Rate) : 0;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@title · project page</title>
+    <link rel="stylesheet" href="/_content/Vaikunth.DhruvaPlanner/css/planner-portal.css" asp-append-version="true" />
+</head>
+<body>
+    @Html.AntiForgeryToken()
+    <header class="pp-top">
+        <div>
+            <small>Project page@(string.IsNullOrWhiteSpace(Model.Portal.ClientName) ? "" : " for " + Model.Portal.ClientName)</small>
+            <h1>@title</h1>
+            <p>@start.ToString("d MMM yyyy") → @end.ToString("d MMM yyyy")</p>
+        </div>
+        <div class="pp-ring" style="--p:@pct"><b>@pct%</b><span>done</span></div>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Model.Portal.Message))
+    {
+        <p class="pp-msg">@Model.Portal.Message</p>
+    }
+    <main>
+        <section class="pp-card">
+            <h2>Milestones</h2>
+            @if (milestones.Count == 0) { <p class="pp-muted">No milestones yet.</p> }
+            <ul class="pp-miles">
+                @foreach (var m in milestones)
+                {
+                    var late = !Done(m) && m.Due is DateOnly d && d < today;
+                    <li class="@(Done(m) ? "done" : late ? "late" : "")" data-id="@m.Id">
+                        <span class="pp-dia" aria-hidden="true"></span>
+                        <div class="pp-mt">
+                            <b>@m.Title</b>
+                            <small>@(m.Due?.ToString("ddd, d MMM yyyy")) · @(Done(m) ? "reached" : late ? "running late" : "planned")</small>
+                            @if (m.Signoff is { } so)
+                            {
+                                <small class="pp-so @so.State">@(so.State == "changes" ? "Changes asked" : "Signed off") by @so.By on @so.At.ToLocalTime().ToString("d MMM yyyy")@(string.IsNullOrWhiteSpace(so.Note) ? "" : ": “" + so.Note + "”")@if (so.CertId.Length > 0) {<a class="pp-cert-link" href="/planner/certificate/@so.CertId" target="_blank" rel="noopener">Certificate</a>}</small>
+                            }
+                        </div>
+                        @if (Done(m) && m.Signoff is null)
+                        {
+                            <div class="pp-act">
+                                <button type="button" class="pp-btn ok" data-sign="approved">Sign off</button>
+                                <button type="button" class="pp-btn" data-sign="changes">Ask for changes</button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="pp-card">
+            <h2>Timeline</h2>
+            <div class="pp-tl">
+                @foreach (var ph in (phases.Count > 0 ? phases : leaves.Take(20).ToList()))
+                {
+                    var d = Done(ph);
+                    <div class="pp-row"><span class="pp-name">@ph.Title</span><span class="pp-lane"><i class="pp-bar @(d ? "done" : "")" style="@Pos(ph.Start, ph.Due)"><i style="width:@(d ? 100 : ph.Progress)%"></i></i></span></div>
+                }
+                @if (today >= start && today <= end)
+                {
+                    <i class="pp-today" style="left:calc(var(--nw) + (100% - var(--nw)) * @(((today.DayNumber - start.DayNumber) * 1.0 / span).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)))" title="Today"></i>
+                }
+            </div>
+        </section>
+
+        @if (Model.Portal.ShowTasks)
+        {
+            <section class="pp-card">
+                <h2>Work</h2>
+                <table class="pp-table">
+                    <thead><tr><th>Task</th><th>Finish</th><th>State</th>@if (Model.Portal.ShowCost) { <th class="num">Cost</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var t in leaves.Where(t => !t.Milestone).Take(300))
+                        {
+                            <tr><td>@t.Title</td><td>@(t.Due?.ToString("d MMM"))</td><td>@(Done(t) ? "Done" : t.Progress > 0 ? t.Progress + "%" : "Not started")</td>@if (Model.Portal.ShowCost) { <td class="num">₹@Cost(t).ToString("N0", new System.Globalization.CultureInfo("en-IN"))</td> }</tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    </main>
+    <footer class="pp-foot">Shared with you by the project team · read-only · made with Dhruva Planner</footer>
+
+    <dialog id="signDlg" class="pp-dlg">
+        <form method="dialog" id="signForm">
+            <h3 id="signTitle">Sign off</h3>
+            <div class="pp-step" id="step1">
+                <label>Your name <input id="signBy" required maxlength="80" autocomplete="name" /></label>
+                <label>Your email <input id="signEmail" type="email" required maxlength="200" autocomplete="email" /></label>
+                <label>Note (optional) <textarea id="signNote" rows="3" maxlength="1000"></textarea></label>
+                <p class="pp-hint">We email you a 6-digit code to confirm it's you.</p>
+            </div>
+            <div class="pp-step" id="step2" hidden>
+                <p class="pp-hint" id="codeTo"></p>
+                <label>Code <input id="signCode" class="pp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" /></label>
+                <button type="button" class="pp-link" id="codeAgain">Send a new code</button>
+            </div>
+            <p class="pp-err" id="signErr" hidden></p>
+            <div class="pp-act"><button type="button" class="pp-btn" id="signCancel">Cancel</button><button type="submit" class="pp-btn ok" id="signGo">Email me a code</button></div>
+        </form>
+    </dialog>
+    <script>
+    (function () {
+        var dlg = document.getElementById("signDlg"), cur = null, state = "approved", step = 1;
+        function $(id) { return document.getElementById(id); }
+        function err(t) { var x = $("signErr"); x.textContent = t || ""; x.hidden = !t; }
+        function show(n) { step = n; $("step1").hidden = n !== 1; $("step2").hidden = n !== 2; $("signGo").textContent = n === 1 ? "Email me a code" : (state === "changes" ? "Send my request" : "Sign off"); }
+        function post(url, body) {
+            var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "RequestVerificationToken": tok }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+        }
+        function body() { return { taskId: cur, state: state, by: $("signBy").value, email: $("signEmail").value, note: $("signNote").value, code: $("signCode").value }; }
+        function sendCode() {
+            $("signGo").disabled = true;
+            return post("/planner/portal/@token/code", body()).then(function (r) {
+                $("signGo").disabled = false;
+                if (!r.ok) { err(r.error); return; }
+                err(""); $("codeTo").textContent = "We sent a 6-digit code to " + r.to + ". It works for 10 minutes."; show(2); $("signCode").value = ""; $("signCode").focus();
+            }).catch(function () { $("signGo").disabled = false; err("That didn't go through. Please try again."); });
+        }
+        document.querySelectorAll("[data-sign]").forEach(function (b) {
+            b.addEventListener("click", function () {
+                cur = b.closest("li").getAttribute("data-id"); state = b.getAttribute("data-sign");
+                $("signTitle").textContent = state === "changes" ? "Ask for changes" : "Sign off this milestone";
+                err(""); show(1); dlg.showModal(); $("signBy").focus();
+            });
+        });
+        $("signCancel").addEventListener("click", function () { dlg.close(); });
+        $("codeAgain").addEventListener("click", function () { sendCode(); });
+        $("signForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (step === 1) { sendCode(); return; }
+            if (!/^[0-9]{6}$/.test($("signCode").value.trim())) { err("Type the 6-digit code from the email."); return; }
+            $("signGo").disabled = true;
+            post("/planner/portal/@token/signoff", body()).then(function (r) {
+                $("signGo").disabled = false;
+                if (r.ok) location.reload(); else err(r.error);
+            }).catch(function () { $("signGo").disabled = false; err("That didn't go through. Please try again."); });
+        });
+    })();
+    </script>
+</body>
+</html>

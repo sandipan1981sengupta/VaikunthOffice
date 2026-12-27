@@ -23,6 +23,9 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- MPXJ (LGPL, free): reads Microsoft Project .mpp files (Project 98 to 2021+). It runs Java code on .NET through IKVM;
+         the first build downloads its parts from Maven Central, so that build needs internet. -->
+    <PackageReference Include="MPXJ.Net" Version="16.12.2" />
   </ItemGroup>
 
 </Project>

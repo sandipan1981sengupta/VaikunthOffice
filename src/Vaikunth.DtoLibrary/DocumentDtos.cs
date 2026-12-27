@@ -407,15 +407,113 @@ public sealed class PlannerContent
     public string Description { get; set; } = "";
     public DateOnly? Start { get; set; }
     public DateOnly? End { get; set; }
+    /// <summary>"As of" date for progress and reports (null = today).</summary>
+    public DateOnly? StatusDate { get; set; }
+    /// <summary>Short code for issue keys, e.g. "VK" gives VK-1, VK-2...</summary>
+    public string Key { get; set; } = "PRJ";
+    public int NextNum { get; set; } = 1;
+    /// <summary>When the baseline (the original plan) was last set.</summary>
+    public DateTime? BaselineAt { get; set; }
     /// <summary>The board's columns, in order. Each task's Status is one of their keys.</summary>
     public List<PlannerColumnDto> Columns { get; set; } = PlannerColumnDto.Defaults();
     public List<PlannerTaskDto> Tasks { get; set; } = new();
+    public List<PlannerSprintDto> Sprints { get; set; } = new();
+    public List<PlannerPersonDto> People { get; set; } = new();
+    public PlannerCalendarDto Calendar { get; set; } = new();
+    /// <summary>Releases (versions) that issues are planned into.</summary>
+    public List<PlannerReleaseDto> Releases { get; set; } = new();
+    /// <summary>Parts of the product an issue belongs to, e.g. "Billing", "Mobile app".</summary>
+    public List<string> Components { get; set; } = new();
+    /// <summary>The project's own extra fields, shown in the task window.</summary>
+    public List<PlannerFieldDto> Fields { get; set; } = new();
+    /// <summary>Automation: when something happens, do something.</summary>
+    public List<PlannerRuleDto> Rules { get; set; } = new();
+    /// <summary>Saved plain-English searches everyone in the project can use.</summary>
+    public List<PlannerFilterDto> Filters { get; set; } = new();
+    /// <summary>The client's read-only page.</summary>
+    public PlannerPortalDto Portal { get; set; } = new();
+    /// <summary>Who to bill and how, for the GST invoice.</summary>
+    public PlannerBillingDto Billing { get; set; } = new();
+    /// <summary>Send Inbox messages for assignments, mentions and changes to watched issues.</summary>
+    public bool Alerts { get; set; } = true;
+}
+
+public sealed class PlannerReleaseDto
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public DateOnly? Date { get; set; }
+    public string Notes { get; set; } = "";
+    /// <summary>planned | released</summary>
+    public string State { get; set; } = "planned";
+}
+
+public sealed class PlannerFieldDto
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>text | number | choice</summary>
+    public string Type { get; set; } = "text";
+    public List<string> Options { get; set; } = new();
+}
+
+public sealed class PlannerRuleDto
+{
+    public string Id { get; set; } = "";
+    /// <summary>created | status | assigned | overdue</summary>
+    public string When { get; set; } = "status";
+    /// <summary>For "status": the column moved into; empty = any.</summary>
+    public string WhenValue { get; set; } = "";
+    /// <summary>Only for this issue type; empty = any.</summary>
+    public string Type { get; set; } = "";
+    /// <summary>notifyOwner | notifyWatchers | assign | setStatus | addLabel | setPriority | toSprint</summary>
+    public string Then { get; set; } = "notifyOwner";
+    public string ThenValue { get; set; } = "";
+    public bool On { get; set; } = true;
+}
+
+public sealed class PlannerFilterDto
+{
+    public string Name { get; set; } = "";
+    public string Query { get; set; } = "";
+    public string By { get; set; } = "";
+}
+
+public sealed class PlannerPortalDto
+{
+    public bool On { get; set; }
+    /// <summary>The secret part of the client's link.</summary>
+    public string Token { get; set; } = "";
+    public string ClientName { get; set; } = "";
+    public bool ShowTasks { get; set; } = true;
+    public bool ShowCost { get; set; }
+    public string Message { get; set; } = "";
+}
+
+public sealed class PlannerBillingDto
+{
+    public string SellerName { get; set; } = "";
+    public string SellerGstin { get; set; } = "";
+    public string SellerAddress { get; set; } = "";
+    public string ClientName { get; set; } = "";
+    public string ClientGstin { get; set; } = "";
+    public string ClientAddress { get; set; } = "";
+    /// <summary>Two-digit GST state code of the place of supply; same as the seller's = CGST+SGST, else IGST.</summary>
+    public string PlaceOfSupply { get; set; } = "";
+    public decimal GstRate { get; set; } = 18;
+    /// <summary>SAC code for the service (998314 = IT design and development).</summary>
+    public string Sac { get; set; } = "998314";
+    public int NextInvoice { get; set; } = 1;
 }
 
 public sealed class PlannerColumnDto
 {
     public string Key { get; set; } = "";
     public string Name { get; set; } = "";
+    /// <summary>Most cards allowed in the column at once (work-in-progress limit); null = no limit.</summary>
+    public int? Wip { get; set; }
+    /// <summary>Columns a card may move to from here; null = any.</summary>
+    public List<string>? Next { get; set; }
     public static List<PlannerColumnDto> Defaults() =>
     [
         new() { Key = "todo", Name = "To do" }, new() { Key = "doing", Name = "In progress" },
@@ -426,17 +524,158 @@ public sealed class PlannerColumnDto
 public sealed class PlannerTaskDto
 {
     public string Id { get; set; } = "";
+    /// <summary>Issue key, e.g. VK-12.</summary>
+    public string Key { get; set; } = "";
     public string Title { get; set; } = "";
+    /// <summary>task | story | bug | epic | subtask</summary>
+    public string Type { get; set; } = "task";
     public string Status { get; set; } = "todo";
     /// <summary>low | medium | high</summary>
     public string Priority { get; set; } = "medium";
     public string Owner { get; set; } = "";
     public DateOnly? Start { get; set; }
     public DateOnly? Due { get; set; }
+    /// <summary>Length in working days (0 for a milestone).</summary>
+    public int Dur { get; set; } = 1;
     /// <summary>0 to 100.</summary>
     public int Progress { get; set; }
     public bool Milestone { get; set; }
     public string Notes { get; set; } = "";
+    /// <summary>Outline level in the task tree: 0 = top. A task followed by deeper tasks is a summary (phase).</summary>
+    public int Level { get; set; }
+    /// <summary>auto (dates follow the links) | manual (dates stay where you put them)</summary>
+    public string Sched { get; set; } = "auto";
+    public List<PlannerDepDto> Deps { get; set; } = new();
+    public int? Points { get; set; }
+    public string? Sprint { get; set; }
+    public DateOnly? BStart { get; set; }
+    public DateOnly? BDue { get; set; }
+    /// <summary>Planned work in hours (null = length × hours per day).</summary>
+    public double? Work { get; set; }
+    public string Labels { get; set; } = "";
+    public List<PlannerCommentDto> Comments { get; set; } = new();
+    public List<PlannerCommentDto> Log { get; set; } = new();
+    public string? Release { get; set; }
+    public string Component { get; set; } = "";
+    /// <summary>Values of the project's own fields, by field id.</summary>
+    public Dictionary<string, string> Custom { get; set; } = new();
+    /// <summary>Links that don't move dates: relates, duplicates, blocks, clones.</summary>
+    public List<PlannerIssueLinkDto> Links { get; set; } = new();
+    /// <summary>Original estimate in hours.</summary>
+    public double? Estimate { get; set; }
+    public List<PlannerWorklogDto> Worklog { get; set; } = new();
+    public List<string> Watchers { get; set; } = new();
+    public List<PlannerFileDto> Files { get; set; } = new();
+    /// <summary>A milestone's client sign-off.</summary>
+    public PlannerSignoffDto? Signoff { get; set; }
+    /// <summary>Counts towards the GST invoice (milestones: their fee; tasks: hours × rate).</summary>
+    public bool Billable { get; set; }
+    /// <summary>A milestone's fee in rupees, for billing by milestone.</summary>
+    public decimal? Fee { get; set; }
+}
+
+public sealed class PlannerIssueLinkDto
+{
+    public string Type { get; set; } = "relates";
+    public string Id { get; set; } = "";
+}
+
+public sealed class PlannerWorklogDto
+{
+    public string By { get; set; } = "";
+    public DateOnly D { get; set; }
+    public double Hours { get; set; }
+    public string Note { get; set; } = "";
+    public DateTime At { get; set; }
+}
+
+public sealed class PlannerFileDto
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public long Size { get; set; }
+    public string By { get; set; } = "";
+    public DateTime At { get; set; }
+}
+
+public sealed class PlannerSignoffDto
+{
+    /// <summary>approved | changes</summary>
+    public string State { get; set; } = "approved";
+    public string By { get; set; } = "";
+    public string Note { get; set; } = "";
+    public DateTime At { get; set; }
+    /// <summary>The address the one-time code went to; set only when the code was entered correctly.</summary>
+    public string Email { get; set; } = "";
+    public bool EmailVerified { get; set; }
+    /// <summary>SHA-256 of what was signed off: the milestone and every task it waits for (names and dates).</summary>
+    public string Fingerprint { get; set; } = "";
+    /// <summary>The certificate's id and the server's ECDSA seal over the sign-off, so the record can't be changed unnoticed.</summary>
+    public string CertId { get; set; } = "";
+    public string Seal { get; set; } = "";
+    public string Ip { get; set; } = "";
+    /// <summary>Filled in when read back: the plan has changed since the sign-off (not stored).</summary>
+    public bool? Changed { get; set; }
+}
+
+/// <summary>A link: this task waits for task Id. Type FS (finish→start), SS, FF or SF; Lag in working days (may be negative).</summary>
+public sealed class PlannerDepDto
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "FS";
+    public int Lag { get; set; }
+}
+
+public sealed class PlannerSprintDto
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public DateOnly? Start { get; set; }
+    public DateOnly? End { get; set; }
+    public string Goal { get; set; } = "";
+    /// <summary>planned | active | done</summary>
+    public string State { get; set; } = "planned";
+    /// <summary>Points finished when the sprint was completed.</summary>
+    public int? DonePoints { get; set; }
+    public int? PlannedPoints { get; set; }
+    /// <summary>Points left at the end of each day: "yyyy-mm-dd" → points.</summary>
+    public Dictionary<string, int> Burn { get; set; } = new();
+}
+
+public sealed class PlannerPersonDto
+{
+    public string Name { get; set; } = "";
+    public string Email { get; set; } = "";
+    /// <summary>work | cost | material</summary>
+    public string Kind { get; set; } = "work";
+    public string Group { get; set; } = "";
+    /// <summary>Rupees per hour (work) or per use (cost).</summary>
+    public decimal Rate { get; set; }
+    /// <summary>100 = full time.</summary>
+    public int MaxUnits { get; set; } = 100;
+}
+
+public sealed class PlannerCalendarDto
+{
+    /// <summary>Working days, Sunday first: Mon–Sat working by default.</summary>
+    public List<bool> Week { get; set; } = [false, true, true, true, true, true, true];
+    /// <summary>When Saturday is working: the 2nd and 4th Saturdays are off.</summary>
+    public bool AltSat { get; set; } = true;
+    public int Hours { get; set; } = 8;
+    public List<PlannerHolidayDto> Holidays { get; set; } = new();
+}
+
+public sealed class PlannerHolidayDto
+{
+    public DateOnly D { get; set; }
+    public string Name { get; set; } = "";
+}
+
+public sealed class PlannerCommentDto
+{
+    public string By { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Text { get; set; } = "";
 }
 
 

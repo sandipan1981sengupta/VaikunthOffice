@@ -1,0 +1,44 @@
+@model PlannerSignoffDto
+@{
+    Layout = null;
+    var ok = ViewData["SealOk"] as bool? ?? false;
+    var changed = ViewData["Changed"] as bool?;
+    var ist = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+    var at = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model.At, DateTimeKind.Utc), ist);
+    var due = ViewData["Due"] as DateOnly?;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+    <title>Sign-off certificate @Model.CertId</title>
+    <link rel="stylesheet" href="/_content/Vaikunth.DhruvaPlanner/css/planner-portal.css" asp-append-version="true" />
+</head>
+<body class="pp-cert-body">
+    <main class="pp-cert">
+        <header>
+            <small>Milestone @(Model.State == "changes" ? "change request" : "sign-off") certificate</small>
+            <h1>@ViewData["Milestone"]</h1>
+            <p>@ViewData["Doc"]@(due is null ? "" : " · due " + due.Value.ToString("d MMM yyyy"))</p>
+        </header>
+        <div class="pp-cert-state @(ok ? (changed == true ? "warn" : "ok") : "bad")">
+            @if (!ok) { <b>✗ This certificate doesn't check out.</b><span>Its record was changed after it was sealed, or it wasn't made by this server.</span> }
+            else if (changed == true) { <b>✓ Genuine, but the plan has changed since.</b><span>The milestone or the work it waits for has new names or dates. Ask the client to look again if it matters.</span> }
+            else { <b>✓ Genuine and unchanged.</b><span>The seal checks out@(changed == false ? ", and the plan still matches what was signed" : "").</span> }
+        </div>
+        <dl>
+            <dt>Decision</dt><dd>@(Model.State == "changes" ? "Asked for changes" : "Signed off (approved)")</dd>
+            <dt>By</dt><dd>@Model.By</dd>
+            <dt>Email</dt><dd>@Model.Email @(Model.EmailVerified ? "· checked with a one-time code" : "· not checked")</dd>
+            <dt>When</dt><dd>@at.ToString("dddd, d MMMM yyyy, h:mm:ss tt") IST</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.Note)) { <dt>Note</dt><dd>“@Model.Note”</dd> }
+            <dt>From</dt><dd>IP address @Model.Ip</dd>
+            <dt>Fingerprint</dt><dd class="mono">@Model.Fingerprint</dd>
+            <dt>Certificate</dt><dd class="mono">@Model.CertId</dd>
+            <dt>Seal</dt><dd class="mono small">ECDSA P-256 / SHA-256 · key @ViewData["KeyId"]<br />@Model.Seal</dd>
+        </dl>
+        <p class="pp-cert-fine">The fingerprint is a SHA-256 of the milestone and every task it waits for (names and dates) at the moment of sign-off. The seal is made by this Vaikunth Desk server's own key over every line above, so any change to the record shows. This is an electronic record of agreement; it is not an Aadhaar eSign or DSC signature.</p>
+        <div class="pp-act no-print"><button type="button" class="pp-btn ok" onclick="window.print()">Print or save as PDF</button></div>
+    </main>
+</body>
+</html>

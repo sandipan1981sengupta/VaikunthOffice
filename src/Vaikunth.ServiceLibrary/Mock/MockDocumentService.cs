@@ -246,23 +246,60 @@ public sealed class MockDocumentService : IDocumentService
             }
         }
 
-        // Dhruva Planner: the launch project, with tasks across the board and the timeline
-        var d0 = DateOnly.FromDateTime(DateTime.Today).AddDays(-10);
+        // Dhruva Planner: the launch project, as phases with links (Gantt chart) and as issues in sprints (backlog and board)
+        var d0 = DateOnly.FromDateTime(DateTime.Today).AddDays(-17);
+        while (d0.DayOfWeek != DayOfWeek.Monday) d0 = d0.AddDays(-1);
+        PlannerDepDto After(string id, int lag = 0) => new() { Id = id, Lag = lag };
+        var spDone = new PlannerSprintDto { Id = "s1", Name = "Sprint 1", Start = d0, End = d0.AddDays(11), Goal = "Admin screens ready", State = "done", PlannedPoints = 21, DonePoints = 18 };
+        var spNow = new PlannerSprintDto { Id = "s2", Name = "Sprint 2", Start = d0.AddDays(14), End = d0.AddDays(25), Goal = "Reader and planner ready to show", State = "active", PlannedPoints = 26 };
+        spNow.Burn[d0.AddDays(14).ToString("yyyy-MM-dd")] = 26;
+        spNow.Burn[d0.AddDays(17).ToString("yyyy-MM-dd")] = 21;
+        spNow.Burn[d0.AddDays(21).ToString("yyyy-MM-dd")] = 14;
+        var spNext = new PlannerSprintDto { Id = "s3", Name = "Sprint 3", Start = d0.AddDays(28), End = d0.AddDays(39), Goal = "Ready for the first clients", State = "planned" };
         Add(SamplePlanner, SuiteApp.Planner, "Vaikunth Desk launch", new PlannerContent
         {
             Description = "Take Vaikunth Desk to the first three client companies.",
-            Start = d0, End = d0.AddDays(41),
+            Start = d0, Key = "VKD", NextNum = 18,
+            Sprints = [spDone, spNow, spNext],
+            Releases =
+            [
+                new PlannerReleaseDto { Id = "r1", Name = "Version 1.0", Date = d0.AddDays(32), Notes = "Reader, planner and admin for the first clients", State = "planned" },
+                new PlannerReleaseDto { Id = "r2", Name = "Version 1.1", Date = d0.AddDays(60), Notes = "Dark themes and help pages", State = "planned" }
+            ],
+            Components = ["Admin", "Reader", "Planner", "Inbox"],
+            Fields = [new PlannerFieldDto { Id = "f1", Name = "Client", Type = "choice", Options = ["All clients", "Acme", "Bharat Steel", "Kaveri Foods"] }],
+            Rules = [new PlannerRuleDto { Id = "u1", When = "status", WhenValue = "review", Type = "", Then = "notifyOwner", On = true }],
+            Billing = new PlannerBillingDto { SellerName = "Acme Software Pvt Ltd", SellerGstin = "29ABCDE1234F1Z5", SellerAddress = "Indiranagar, Bengaluru, Karnataka", ClientName = "Bharat Steel Ltd", ClientGstin = "27AAACB1234C1Z2", ClientAddress = "Andheri East, Mumbai, Maharashtra" },
+            People =
+            [
+                new PlannerPersonDto { Name = "Priya Sharma", Group = "Product", Rate = 1800 },
+                new PlannerPersonDto { Name = "Arjun Nair", Group = "Engineering", Rate = 1500 },
+                new PlannerPersonDto { Name = "Rohan Das", Group = "Engineering", Rate = 1400 },
+                new PlannerPersonDto { Name = "Fatima Khan", Group = "Engineering", Rate = 1400, MaxUnits = 80 },
+                new PlannerPersonDto { Name = "Meera Iyer", Group = "Customer success", Rate = 1100 },
+                new PlannerPersonDto { Name = "Cloud servers", Kind = "cost", Rate = 45000 }
+            ],
             Tasks =
             [
-                new PlannerTaskDto { Id = "t1", Title = "Agree launch goals", Status = "done", Priority = "high", Owner = "Priya Sharma", Start = d0, Due = d0.AddDays(3), Progress = 100 },
-                new PlannerTaskDto { Id = "t2", Title = "Finish the five app icons", Status = "done", Owner = "Arjun Nair", Start = d0.AddDays(2), Due = d0.AddDays(7), Progress = 100 },
-                new PlannerTaskDto { Id = "t3", Title = "Super admin screen", Status = "review", Priority = "high", Owner = "Rohan Das", Start = d0.AddDays(5), Due = d0.AddDays(12), Progress = 90 },
-                new PlannerTaskDto { Id = "t4", Title = "Shashwat Reader: notes and bookmarks", Status = "doing", Owner = "Rohan Das", Start = d0.AddDays(8), Due = d0.AddDays(16), Progress = 60 },
-                new PlannerTaskDto { Id = "t5", Title = "Dhruva Planner: board and timeline", Status = "doing", Priority = "high", Owner = "Fatima Khan", Start = d0.AddDays(8), Due = d0.AddDays(18), Progress = 45 },
-                new PlannerTaskDto { Id = "t6", Title = "Price list for the three plans", Status = "todo", Owner = "Fatima Khan", Start = d0.AddDays(6), Due = d0.AddDays(9), Notes = "Starter free, Business ₹149, Enterprise ₹299 per user a month." },
-                new PlannerTaskDto { Id = "t7", Title = "Test on SQL Server", Status = "todo", Priority = "medium", Owner = "Arjun Nair", Start = d0.AddDays(16), Due = d0.AddDays(24) },
-                new PlannerTaskDto { Id = "t8", Title = "Train the client admins", Status = "todo", Priority = "low", Owner = "Meera Iyer", Start = d0.AddDays(25), Due = d0.AddDays(32) },
-                new PlannerTaskDto { Id = "t9", Title = "Go live", Status = "todo", Priority = "high", Owner = "Priya Sharma", Start = d0.AddDays(35), Due = d0.AddDays(35), Milestone = true }
+                new PlannerTaskDto { Id = "t1", Key = "VKD-1", Title = "Plan the launch", Type = "epic", Level = 0 },
+                new PlannerTaskDto { Id = "t2", Key = "VKD-2", Title = "Agree launch goals", Type = "story", Level = 1, Status = "done", Priority = "high", Owner = "Priya Sharma", Start = d0, Dur = 3, Progress = 100, Points = 3, Sprint = "s1" },
+                new PlannerTaskDto { Id = "t3", Key = "VKD-3", Title = "Price list for the three plans", Type = "story", Level = 1, Status = "done", Owner = "Fatima Khan", Dur = 2, Progress = 100, Points = 2, Sprint = "s1", Deps = [After("t2")], Notes = "Starter free, Business ₹149, Enterprise ₹299 per user a month." },
+                new PlannerTaskDto { Id = "t4", Key = "VKD-4", Title = "Plan agreed", Level = 1, Milestone = true, Dur = 0, Status = "done", Deps = [After("t3")], Billable = true, Fee = 150000 },
+                new PlannerTaskDto { Id = "t5", Key = "VKD-5", Title = "Build the suite", Type = "epic", Level = 0 },
+                new PlannerTaskDto { Id = "t6", Key = "VKD-6", Title = "Finish the app icons", Type = "story", Level = 1, Status = "done", Owner = "Arjun Nair", Start = d0, Dur = 5, Progress = 100, Points = 5, Sprint = "s1" },
+                new PlannerTaskDto { Id = "t7", Key = "VKD-7", Title = "Super admin screen", Type = "story", Level = 1, Status = "done", Priority = "high", Owner = "Rohan Das", Dur = 6, Progress = 100, Points = 8, Sprint = "s1", Deps = [After("t4")] },
+                new PlannerTaskDto { Id = "t8", Key = "VKD-8", Title = "Shashwat Reader: notes and bookmarks", Type = "story", Level = 1, Status = "review", Owner = "Rohan Das", Dur = 6, Progress = 90, Points = 8, Sprint = "s2", Deps = [After("t7")], Release = "r1", Component = "Reader", Estimate = 40, Billable = true, Watchers = ["Priya Sharma"],
+                    Worklog = [ new PlannerWorklogDto { By = "Rohan Das", D = d0.AddDays(14), Hours = 7, Note = "Notes panel", At = DateTime.UtcNow.AddDays(-3) }, new PlannerWorklogDto { By = "Rohan Das", D = d0.AddDays(15), Hours = 6.5, Note = "Bookmarks", At = DateTime.UtcNow.AddDays(-2) } ] },
+                new PlannerTaskDto { Id = "t9", Key = "VKD-9", Title = "Dhruva Planner: Gantt chart and sprints", Type = "story", Level = 1, Status = "doing", Priority = "high", Owner = "Fatima Khan", Dur = 10, Progress = 45, Points = 13, Sprint = "s2", Deps = [After("t7", -2)], Labels = "planner", Release = "r1", Component = "Planner", Estimate = 80, Billable = true,
+                    Worklog = [ new PlannerWorklogDto { By = "Fatima Khan", D = d0.AddDays(14), Hours = 6, Note = "Gantt bars", At = DateTime.UtcNow.AddDays(-3) }, new PlannerWorklogDto { By = "Fatima Khan", D = d0.AddDays(15), Hours = 6, Note = "Links", At = DateTime.UtcNow.AddDays(-2) } ] },
+                new PlannerTaskDto { Id = "t10", Key = "VKD-10", Title = "Login fails after password reset", Type = "bug", Level = 1, Status = "todo", Priority = "high", Owner = "Arjun Nair", Dur = 1, Points = 2, Sprint = "s2", Deps = [After("t6")], Release = "r1", Component = "Admin", Links = [ new PlannerIssueLinkDto { Type = "relates", Id = "t7" } ] },
+                new PlannerTaskDto { Id = "t11", Key = "VKD-11", Title = "Dark theme for the Inbox", Type = "story", Level = 1, Owner = "Arjun Nair", Dur = 3, Points = 3, Sprint = "s2", Deps = [After("t10")], Release = "r2", Component = "Inbox" },
+                new PlannerTaskDto { Id = "t12", Key = "VKD-12", Title = "Get ready for clients", Type = "epic", Level = 0 },
+                new PlannerTaskDto { Id = "t13", Key = "VKD-13", Title = "Test on SQL Server", Type = "task", Level = 1, Owner = "Arjun Nair", Dur = 6, Points = 5, Sprint = "s3", Deps = [After("t8"), After("t9")] },
+                new PlannerTaskDto { Id = "t14", Key = "VKD-14", Title = "Set up the cloud servers", Type = "task", Level = 1, Owner = "Cloud servers", Dur = 2, Deps = [After("t13")] },
+                new PlannerTaskDto { Id = "t15", Key = "VKD-15", Title = "Train the client admins", Type = "story", Level = 1, Priority = "low", Owner = "Meera Iyer", Dur = 5, Points = 3, Deps = [After("t13")] },
+                new PlannerTaskDto { Id = "t16", Key = "VKD-16", Title = "Help pages for every app", Type = "story", Level = 1, Owner = "Meera Iyer", Dur = 4, Points = 5 },
+                new PlannerTaskDto { Id = "t17", Key = "VKD-17", Title = "Go live", Level = 1, Milestone = true, Dur = 0, Priority = "high", Owner = "Priya Sharma", Deps = [After("t14"), After("t15")], Billable = true, Fee = 350000 }
             ]
         }, 1, starred: true);
 

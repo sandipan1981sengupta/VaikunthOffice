@@ -46,6 +46,7 @@ public sealed class MockCalendarService : ICalendarService
           (priya, EventResponse.Yes), (arjun, EventResponse.No));
         E(priya, "Diwali office celebration", DateTime.SpecifyKind(monday.AddDays(11), DateTimeKind.Utc), DateTime.SpecifyKind(monday.AddDays(12), DateTimeKind.Utc),
           "rose", "Office terrace", "Sweets, rangoli and the team photo.", true, (arjun, EventResponse.Yes), (fatima, EventResponse.Yes), (rohan, EventResponse.Yes), (meera, EventResponse.Pending));
+        E(arjun, "Leave: family wedding", DateTime.SpecifyKind(monday.AddDays(8), DateTimeKind.Utc), DateTime.SpecifyKind(monday.AddDays(10), DateTimeKind.Utc), "slate", null, null, true);
         E(priya, "Payroll closes", Ist(monday.AddDays(9), 9), Ist(monday.AddDays(9), 9, 30), "slate", null, null, false, (fatima, EventResponse.Yes));
         E(priya, "Team offsite", DateTime.SpecifyKind(monday.AddDays(17), DateTimeKind.Utc), DateTime.SpecifyKind(monday.AddDays(19), DateTimeKind.Utc),
           "teal", "Lonavala", "Two days: planning for next year and some fun.", true, (arjun, EventResponse.Maybe), (fatima, EventResponse.Yes), (rohan, EventResponse.Yes));
@@ -133,6 +134,11 @@ public sealed class MockMailService : IMailService
             _boxes[(m.MessageId, from.UserId)] = new Box { Folder = MailFolder.Sent, IsRead = true };
             foreach (var t in to) _boxes[(m.MessageId, t.UserId)] = new Box { Folder = MailFolder.Inbox, IsRead = read, IsStarred = star };
         }
+        // two that a project manager would turn into issues (Dhruva Planner › Connect › Mail to issue)
+        M(meera, [priya], "Urgent: client admins can't reset their password",
+          "<p>Hi Priya,</p><p>Kaveri Foods called: after a password reset their admins get an error page and can't sign in. It's blocking their training tomorrow.</p><p>Steps: Forgot password → open the mail → set a new password → error.</p><p>Meera</p>", 0.6);
+        M(arjun, [priya], "Bharat Steel would like a Marathi letterhead in Pages",
+          "<p>Priya,</p><p>Bharat Steel asked whether Akshara Pages can have a Marathi letterhead template for their purchase orders. Not urgent, but it would help close the deal.</p><p>Arjun</p>", 2.1);
         M(fatima, [priya], "Q3 numbers are ready",
           "<p>Hi Priya,</p><p>The Q3 numbers are in the <b>Finance Q3</b> workbook. Revenue is up <b>12%</b> on last quarter; travel is a little over budget.</p><p>Can we go through it on Tuesday?</p><p>Thanks,<br>Fatima</p>", 1.2, star: true);
         M(arjun, [priya, fatima], "Shree Textiles wants a demo",
