@@ -553,6 +553,136 @@ public sealed class PlannerSuiteController(IDocumentService documents, IUserServ
         return Json(list);
     }
 
+    // ================= other projects: their tasks, the shared team pool and everyone's load =================
+    /// <summary>One project's tasks in short, for links between projects and for a project shown inside another.</summary>
+    [HttpGet("plan/{id:guid}/tasks")]
+    public async Task<IActionResult> PlanTasks(Guid id)
+    {
+        var d = await PlanDocAsync(id);
+        if (d is null) return NotFound();
+        PlannerContent? p;
+        try { p = JsonSerializer.Deserialize<PlannerContent>(d.Content, JsonSerializerOptions.Web); } catch (JsonException) { return BadRequest(); }
+        if (p is null) return BadRequest();
+        var leaves = p.Tasks.Where((t, i) => !(i + 1 < p.Tasks.Count && p.Tasks[i + 1].Level > t.Level)).ToList();
+        double W(PlannerTaskDto t) => t.Milestone ? 0 : Math.Max(1, t.Dur);
+        var total = leaves.Sum(W);
+        var pct = total > 0 ? (int)Math.Round(leaves.Sum(t => W(t) * (t.Status == "done" ? 100 : t.Progress)) / total) : 0;
+        return Json(new
+        {
+            id = d.DocumentId, title = d.Title, start = p.Start, end = leaves.Where(t => t.Due != null).Select(t => t.Due).Max() ?? p.End, pct,
+            people = p.People.Where(x => x.Kind == "work").Select(x => x.Name),
+            tasks = p.Tasks.Select((t, i) => new { id = t.Id, key = t.Key, title = t.Title, start = t.Start, due = t.Due, progress = t.Status == "done" ? 100 : t.Progress, level = t.Level, milestone = t.Milestone, owner = t.Owner, summary = i + 1 < p.Tasks.Count && p.Tasks[i + 1].Level > t.Level })
+        }, JsonSerializerOptions.Web);
+    }
+
+    public sealed record SubTaskEdit(string? Title, DateOnly? Start, DateOnly? Due, int? Progress, string? Owner);
+
+    /// <summary>Changes a few things on a task of another project (opened from a project shown inside this one).
+    /// Only the fields sent change; everything else in that plan is kept exactly as it was. Its dates are worked out
+    /// again the next time that plan opens.</summary>
+    [HttpPost("plan/{id:guid}/tasks/{taskId}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditPlanTask(Guid id, string taskId, [FromBody] SubTaskEdit body)
+    {
+        var d = await PlanDocAsync(id);
+        if (d is null) return NotFound();
+        System.Text.Json.Nodes.JsonNode? root;
+        try { root = System.Text.Json.Nodes.JsonNode.Parse(d.Content); } catch (JsonException) { return BadRequest(); }
+        if (root?["tasks"] is not System.Text.Json.Nodes.JsonArray tasks) return BadRequest();
+        var t = tasks.OfType<System.Text.Json.Nodes.JsonObject>().FirstOrDefault(x => (string?)x["id"] == taskId);
+        if (t is null) return NotFound();
+        var changes = new List<string>();
+        if (body.Title is { } ti && ti.Trim().Length > 0) { t["title"] = Trim(ti.Trim(), 200); changes.Add("the name"); }
+        if (body.Start is DateOnly st) { t["start"] = st.ToString("yyyy-MM-dd"); changes.Add("the start"); }
+        if (body.Due is DateOnly du) { t["due"] = du.ToString("yyyy-MM-dd"); changes.Add("the finish"); }
+        if (body.Start is DateOnly s2 && body.Due is DateOnly d2 && d2 >= s2)
+        {
+            var n = 0; for (var x = s2; x <= d2; x = x.AddDays(1)) if (x.DayOfWeek != DayOfWeek.Sunday) n++;
+            t["dur"] = Math.Max(1, n);
+        }
+        if (body.Progress is int pr) { pr = Math.Clamp(pr, 0, 100); t["progress"] = pr; if (pr >= 100) t["status"] = "done"; else if ((string?)t["status"] == "done") t["status"] = "doing"; changes.Add("% complete"); }
+        if (body.Owner is { } ow) { t["owner"] = Trim(ow.Trim(), 80); changes.Add("the owner"); }
+        if (changes.Count == 0) return Json(new { ok = true, changed = 0 });
+        if (t["log"] is not System.Text.Json.Nodes.JsonArray log) t["log"] = log = new System.Text.Json.Nodes.JsonArray();
+        log.Add(new System.Text.Json.Nodes.JsonObject { ["by"] = User.Identity?.Name ?? "Someone", ["text"] = "changed " + string.Join(", ", changes) + " from another project", ["at"] = DateTime.UtcNow });
+        var saved = await documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { DocumentId = d.DocumentId, App = SuiteApp.Planner, Title = d.Title, Content = root.ToJsonString() });
+        if (!saved.Succeeded) return StatusCode(403, new { ok = false, error = saved.Error ?? "You can't change that project." });
+        return Json(new { ok = true, changed = changes.Count });
+    }
+
+    private string PoolPath() => store.FullPathOf($"{User.TenantId():N}/PlannerPool/pool.json");
+    public sealed record PoolBody(List<PlannerPersonDto>? People);
+
+    /// <summary>The company's shared team pool: people and costs with their rates, used by every project.</summary>
+    [HttpGet("pool")]
+    public async Task<IActionResult> Pool()
+    {
+        var path = PoolPath();
+        var list = System.IO.File.Exists(path) ? JsonSerializer.Deserialize<List<PlannerPersonDto>>(await System.IO.File.ReadAllTextAsync(path), JsonSerializerOptions.Web) ?? new() : new();
+        return Json(list, JsonSerializerOptions.Web);
+    }
+
+    [HttpPost("pool"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePool([FromBody] PoolBody body)
+    {
+        var list = (body.People ?? new()).Where(p => !string.IsNullOrWhiteSpace(p.Name)).Take(500)
+            .Select(p => new PlannerPersonDto { Name = Trim(p.Name.Trim(), 80), Email = Trim(p.Email ?? "", 200), Kind = p.Kind is "cost" or "material" ? p.Kind : "work", Group = Trim(p.Group ?? "", 60), Rate = Math.Max(0, p.Rate), MaxUnits = Math.Clamp(p.MaxUnits, 1, 300) })
+            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.Last()).OrderBy(p => p.Name).ToList();
+        var path = PoolPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await System.IO.File.WriteAllTextAsync(path, JsonSerializer.Serialize(list, JsonSerializerOptions.Web));
+        return Json(new { ok = true, count = list.Count });
+    }
+
+    /// <summary>Hours each person has in every project I can open, per week for the next 8 weeks (Monday to Friday spread).</summary>
+    [HttpGet("pool/load")]
+    public async Task<IActionResult> PoolLoad()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        const int weeks = 8;
+        var load = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);
+        var where = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var units = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in await documents.RecentAsync(User.TenantId(), User.UserId(), SuiteApp.Planner, 60))
+        {
+            var d = await documents.GetAsync(User.TenantId(), User.UserId(), s.DocumentId);
+            if (d is null) continue;
+            PlannerContent? p;
+            try { p = JsonSerializer.Deserialize<PlannerContent>(d.Content, JsonSerializerOptions.Web); } catch (JsonException) { continue; }
+            if (p is null) continue;
+            foreach (var r in p.People) if (r.Kind == "work") units[r.Name] = Math.Min(units.GetValueOrDefault(r.Name, 300), r.MaxUnits);
+            for (var i = 0; i < p.Tasks.Count; i++)
+            {
+                var t = p.Tasks[i];
+                if (i + 1 < p.Tasks.Count && p.Tasks[i + 1].Level > t.Level) continue;
+                if (t.Inactive || t.Milestone || t.Owner.Length == 0 || t.Status == "done" || t.Progress >= 100 || t.Start is not DateOnly a || t.Due is not DateOnly b || b < a) continue;
+                var days = new List<DateOnly>();
+                for (var x = a; x <= b; x = x.AddDays(1)) if (x.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) days.Add(x);
+                if (days.Count == 0) continue;
+                var team = t.Assign is { Count: > 0 } ? t.Assign : [new PlannerAssignDto { Name = t.Owner, Units = t.Units ?? 100 }];
+                var unitSum = Math.Max(1, team.Sum(m => Math.Max(1, m.Units)));
+                foreach (var m in team)
+                {
+                    if (string.IsNullOrWhiteSpace(m.Name)) continue;
+                    var hours = (t.Work is double tw ? tw * Math.Max(1, m.Units) / unitSum : Math.Max(1, t.Dur) * 8.0 * Math.Max(1, m.Units) / 100.0) * (100 - t.Progress) / 100.0;
+                    var per = hours / days.Count;
+                    if (!load.TryGetValue(m.Name, out var arr)) load[m.Name] = arr = new double[weeks];
+                    foreach (var x in days)
+                    {
+                        var w = (x.DayNumber - monday.DayNumber) / 7;
+                        if (w >= 0 && w < weeks) arr[w] += per;
+                    }
+                    (where.TryGetValue(m.Name, out var hs) ? hs : where[m.Name] = new()).Add(d.Title);
+                }
+            }
+        }
+        return Json(new
+        {
+            weeks = Enumerable.Range(0, weeks).Select(w => monday.AddDays(7 * w)).ToList(),
+            people = load.OrderBy(k => k.Key).Select(k => new { name = k.Key, hours = k.Value.Select(h => Math.Round(h, 1)).ToArray(), capacity = 40.0 * units.GetValueOrDefault(k.Key, 100) / 100, projects = where[k.Key].OrderBy(x => x).ToList() })
+        }, JsonSerializerOptions.Web);
+    }
+
     // ---- helpers ----
     private static string Trim(string s, int n) => s.Length > n ? s[..n] : s;
     private static string HtmlToText(string html)

@@ -17,11 +17,15 @@
         { k: "points", label: "Points", w: 58 },
         { k: "cost", label: "Cost", w: 80 }
     ];
-    var NAME_W = 280, IND_W = 26;
+    var NAME_W = 280, IND_W = 48;
+    PL.ganttCols = COLS;            // other files add columns: { k, label, w, fn: function (t) { return html; } }
+    PL.barExtra = [];               // other files add bits to a bar: function (t, x, W, html) { return html; }
+    PL.rowClass = [];               // function (t) { return "class names"; }
     var geo = null;   // the last drawing's numbers: lo, W, rows, gridW
 
     function scaleW() { return { day: 30, week: 13, month: 4 }[PL.prefs.scale] || 13; }
     function range(rows) {
+        if (PL.printRange) return { lo: PL.printRange.lo, hi: PL.printRange.hi };
         var lo = null, hi = null;
         function take(n) { if (n === null || isNaN(n)) return; lo = lo === null ? n : Math.min(lo, n); hi = hi === null ? n : Math.max(hi, n); }
         rows.forEach(function (t) { take(t._s); take(t._f); if (t.bStart) { take(dn(t.bStart)); take(dn(t.bDue)); } });
@@ -33,41 +37,49 @@
         return { lo: lo, hi: hi };
     }
     function costOf(t) {
-        if (t._sum) { var c = 0; PL.descendants(t).forEach(function (d) { if (!PL.isSummary(d)) c += costOf(d); }); return c; }
+        if (t._sum) { var c = 0; PL.descendants(t).forEach(function (d) { if (!PL.isSummary(d)) c += PL.costOf(d); }); return c; }
         var p = PL.person(t.owner);
         if (!p) return 0;
         if (p.kind === "cost" || p.kind === "material") return +p.rate || 0;
         return (t._w || 0) * (+p.rate || 0);
     }
     PL.costOf = costOf;
-    PL.cost = function () { var c = 0; plan.tasks.forEach(function (t) { if (!t._sum) c += costOf(t); }); return c; };
+    PL.cost = function () { var c = 0; plan.tasks.forEach(function (t) { if (!t._sum) c += PL.costOf(t); }); return c; };
+    PL.predText = predText;
     function predText(t) {
         return t.deps.map(function (d) {
             var p = PL.byId(d.id); if (!p) return "";
             var n = p.key.split("-")[1] || p.key;
-            return n + (d.type && d.type !== "FS" ? d.type : "") + (d.lag ? (d.lag > 0 ? "+" : "") + d.lag + "d" : "");
+            return n + (d.type && d.type !== "FS" ? d.type : "") + (d.lag ? (d.lag > 0 ? "+" : "") + d.lag + (d.lagUnit === "%" ? "%" : d.lagUnit === "ed" ? "ed" : "d") : "");
         }).filter(Boolean).join(", ");
     }
     function cell(c, t) {
         var v = "";
-        if (c.k === "key") v = "<span class='pl-key'>" + esc(t.key) + "</span>";
-        else if (c.k === "dur") v = t.milestone ? "0 d" : (t.dur || 1) + " d";
+        if (c.fn) v = c.fn(t) || "";
+        else if (c.k === "key") v = "<span class='pl-key'>" + esc(t.key) + "</span>";
+        else if (c.k === "dur") v = t.milestone ? "0 d" : (t.dur || 1) + (t.elapsed ? " ed" : " d") + (t.est ? "?" : "");
         else if (c.k === "start") v = nice(t.start);
         else if (c.k === "due") v = "<span class='" + (PL.isLate(t) ? "pl-late" : "") + "'>" + nice(t.due) + "</span>";
         else if (c.k === "pred") v = esc(predText(t));
-        else if (c.k === "owner") v = t.owner ? PL.avatar(t.owner, "sm") + "<span>" + esc(t.owner) + "</span>" : "";
+        else if (c.k === "owner") v = t.owner ? PL.avatar(t.owner, "sm") + "<span>" + esc(PL.teamText && t.assign && t.assign.length ? PL.teamText(t) : t.owner) + "</span>" : "";
         else if (c.k === "pct") v = (PL.isDone(t) ? 100 : t.progress || 0) + "%";
         else if (c.k === "points") v = t._sum ? (t._pts ? t._pts : "") : (t.points || "");
-        else if (c.k === "cost") { var cc = costOf(t); v = cc ? PL.rupees(cc) : ""; }
+        else if (c.k === "cost") { var cc = PL.costOf(t); v = cc ? PL.rupees(cc) : ""; }
         return "<div class='pl-gc c-" + c.k + "' style='width:" + c.w + "px' title='" + esc(String(v).replace(/<[^>]+>/g, "")) + "'>" + v + "</div>";
     }
 
     function draw() {
         if (PL.view !== "gantt") return;
-        var f = PL.prefs.fmt, cols = COLS.filter(function (c) { return PL.prefs.cols[c.k]; });
+        var cw = PL.prefs.colW || {};
+        NAME_W = cw.name || 280;
+        var f = PL.prefs.fmt, cols = COLS.filter(function (c) { return PL.prefs.cols[c.k]; }).map(function (c) { return cw[c.k] ? { k: c.k, label: c.label, w: cw[c.k], fn: c.fn } : c; });
         var rows = PL.visible({ tree: true });
-        var W = scaleW(), r = range(rows), days = r.hi - r.lo + 1, chartW = days * W;
         var gridW = IND_W + NAME_W + cols.reduce(function (s, c) { return s + c.w; }, 0);
+        var W = scaleW(), r = range(rows);
+        // fill the page: the time scale reaches the right edge, like a sheet
+        var room = host.clientWidth - gridW;
+        if (!PL.printRange && room > 0) r.hi = Math.max(r.hi, r.lo + Math.ceil(room / W) + 1);
+        var days = r.hi - r.lo + 1, chartW = days * W;
         var proj = f.projSum && plan.tasks.length ? { _proj: true, id: "__proj", title: $("docTitle").value || "Project", _s: dn(plan.start), _f: dn(plan.end), level: -1, _sum: true, progress: 0 } : null;
         if (proj) {
             var ws = 0, wd = 0;
@@ -106,7 +118,7 @@
         rows.forEach(function (t, i) { pos[t.id] = i; });
         rows.forEach(function (t, i) {
             var sel = PL.sel.indexOf(t.id) >= 0, isSum = t._sum, crit = f.critical && t._crit;
-            var ind = t._proj ? "" : (crit ? "<i class='fa fa-exclamation-triangle c-crit' title='On the critical path'></i>" : PL.isLate(t) ? "<i class='fa fa-clock-o c-late' title='Late'></i>" : PL.isDone(t) ? "<i class='fa fa-check c-done' title='Done'></i>" : t.sched === "manual" ? "<i class='fa fa-thumb-tack' title='Manual: stays where you put it'></i>" : "") +
+            var ind = (t._proj ? "" : "<b class='pl-rn'>" + (proj ? i : i + 1) + "</b>") + (t._proj ? "" : crit ? "<i class='fa fa-exclamation-triangle c-crit' title='On the critical path'></i>" : PL.isLate(t) ? "<i class='fa fa-clock-o c-late' title='Late'></i>" : PL.isDone(t) ? "<i class='fa fa-check c-done' title='Done'></i>" : t.sched === "manual" ? "<i class='fa fa-thumb-tack' title='Manual: stays where you put it'></i>" : "") +
                 (t.comments && t.comments.length ? "<i class='fa fa-comment-o' title='" + t.comments.length + " comment(s)'></i>" : "");
             var name = "<div class='pl-gc c-name' style='width:" + NAME_W + "px;padding-left:" + (8 + Math.max(0, t.level) * 18) + "px'>" +
                 (isSum && !t._proj ? "<button type='button' class='pl-fold' data-fold='" + esc(t.id) + "' aria-label='" + (t.collapsed ? "Open" : "Fold") + " this phase' aria-expanded='" + (!t.collapsed) + "'><i class='fa fa-caret-" + (t.collapsed ? "right" : "down") + "'></i></button>" : "<span class='pl-fold-sp'></span>") +
@@ -119,9 +131,10 @@
             var bar = "";
             if (t._s != null && !isNaN(t._s)) {
                 var left = x(t._s), wpx = Math.max(W * 0.6, (t._f - t._s + 1) * W), p = PL.isDone(t) ? 100 : t.progress || 0;
-                if (f.baseline && t.bStart && !t._proj) {
-                    var bs = dn(t.bStart), be = dn(t.bDue);
-                    bar += "<i class='pl-gb-base' style='left:" + x(bs) + "px;width:" + Math.max(4, (be - bs + 1) * W) + "px' title='Baseline: " + esc(nice(t.bStart) + " → " + nice(t.bDue)) + "'></i>";
+                var bl = PL.baselineOf ? PL.baselineOf(t) : (t.bStart ? { s: t.bStart, f: t.bDue } : null);
+                if (f.baseline && bl && bl.s && !t._proj) {
+                    var bs = dn(bl.s), be = dn(bl.f);
+                    bar += "<i class='pl-gb-base' style='left:" + x(bs) + "px;width:" + Math.max(4, (be - bs + 1) * W) + "px' title='Baseline: " + esc(nice(bl.s) + " → " + nice(bl.f)) + "'></i>";
                 }
                 if (t.milestone) {
                     bar += "<span class='pl-gm" + (crit ? " crit" : "") + (PL.isDone(t) ? " done" : "") + "' data-bar='" + esc(t.id) + "' style='left:" + (left + W / 2 - 8) + "px' title='" + esc(t.title + " · " + nice(t.start, true)) + "'></span>" +
@@ -136,7 +149,9 @@
                 }
                 if (f.labels && !t.milestone && !t._proj && t.owner) bar += "<em class='pl-glabel' style='left:" + (left + wpx + 8 + (f.slack && t._slack > 0 ? Math.max(0, x(PL.addWork(t._f, t._slack)) + W - left - wpx) : 0)) + "px'>" + esc(t.owner) + "</em>";
             }
-            html.push("<div class='pl-g-row" + (sel ? " sel" : "") + (isSum ? " sum" : "") + (t._proj ? " proj" : "") + "' data-id='" + esc(t.id) + "' style='top:" + (i * ROW) + "px'>" +
+            if (!t._proj && t._s != null) PL.barExtra.forEach(function (fn) { try { bar = fn(t, x, W, bar, f) || bar; } catch (e) { if (window.console) console.error(e); } });
+            var rc = t._proj ? "" : PL.rowClass.map(function (fn) { try { return fn(t) || ""; } catch (e) { return ""; } }).join(" ");
+            html.push("<div class='pl-g-row " + rc + (sel ? " sel" : "") + (isSum ? " sum" : "") + (t._proj ? " proj" : "") + "' data-id='" + esc(t.id) + "' style='top:" + (i * ROW) + "px'>" +
                 "<div class='pl-g-cells' style='width:" + gridW + "px'><div class='pl-gc c-ind' style='width:" + IND_W + "px'>" + ind + "</div>" + name + cells + "</div>" +
                 "<div class='pl-g-lane' style='width:" + chartW + "px'>" + bar + "</div></div>");
             // link lines into this task
@@ -146,8 +161,16 @@
             });
         });
         // the add-a-task row
-        var addRow = "<div class='pl-g-row pl-g-addrow' style='top:" + (rows.length * ROW) + "px'><div class='pl-g-cells' style='width:" + gridW + "px'><div class='pl-gc c-ind' style='width:" + IND_W + "px'><i class='fa fa-plus'></i></div>" +
-            "<div class='pl-gc c-name' style='width:" + (gridW - IND_W) + "px'><input class='pl-g-new' id='ganttNew' placeholder='Type a new task name and press Enter' aria-label='New task name' maxlength='200' /></div></div><div class='pl-g-lane' style='width:" + chartW + "px'></div></div>";
+        // the next row to type in, then empty numbered rows down to the bottom of the page, like a spreadsheet
+        var nRow = rows.length - (proj ? 1 : 0);
+        function blankCells(first) {
+            return "<div class='pl-g-cells' style='width:" + gridW + "px'><div class='pl-gc c-ind' style='width:" + IND_W + "px'><b class='pl-rn'>" + (nRow + 1 + first) + "</b></div>" +
+                "<div class='pl-gc c-name' style='width:" + NAME_W + "px'>" + (first === 0 ? "<input class='pl-g-new' id='ganttNew' placeholder='Type a new task name' aria-label='New task name' maxlength='200' />" : "") + "</div>" +
+                cols.map(function (c) { return "<div class='pl-gc c-" + c.k + "' style='width:" + c.w + "px'></div>"; }).join("") + "</div><div class='pl-g-lane' style='width:" + chartW + "px'></div>";
+        }
+        var blanks = PL.printRange || document.body.classList.contains("pl-printing") ? 0 : Math.max(4, Math.ceil((host.clientHeight - HEAD) / ROW) - rows.length);
+        var addRow = "<div class='pl-g-row pl-g-addrow pl-g-blank' data-blank='0' style='top:" + (rows.length * ROW) + "px'>" + blankCells(0) + "</div>";
+        for (var bi = 1; bi < blanks; bi++) addRow += "<div class='pl-g-row pl-g-blank' data-blank='" + bi + "' style='top:" + ((rows.length + bi) * ROW) + "px'>" + blankCells(bi) + "</div>";
 
         // ---- link lines ----
         var svg = "";
@@ -163,15 +186,17 @@
             else path = "M" + sx + " " + ya + " H" + (Math.max(sx, ex) + 10) + " V" + yb + " H" + (ex + 2);
             svg += "<path d='" + path + "' class='" + (L.crit ? "crit" : "") + "' marker-end='url(#plArrow" + (L.crit ? "C" : "") + ")' " + (toLeft ? "data-left='1'" : "") + "/>";
         });
-        var H = (rows.length + 1) * ROW;
+        var H = (rows.length + Math.max(1, blanks)) * ROW;
         var today = t0 >= r.lo && t0 <= r.hi ? "<i class='pl-g-today' style='left:" + (x(t0) + W / 2) + "px' title='Today'><b>Today</b></i>" : "";
         var status = plan.statusDate && dn(plan.statusDate) !== t0 ? "<i class='pl-g-status' style='left:" + (x(dn(plan.statusDate)) + W) + "px' title='Status date'><b>Status date</b></i>" : "";
 
         var keep = { l: host.scrollLeft, t: host.scrollTop, first: !host.firstChild };
+        var typing = $("ganttNew"), typed = typing ? typing.value : "", inBox = typing && document.activeElement === typing;
+        if (typing) typing.value = "";   // a redraw while typing carries the text over to the new row
         host.innerHTML = "<div class='pl-g' style='width:" + (gridW + chartW) + "px;--gw:" + gridW + "px'>" +
             "<div class='pl-g-head' style='height:" + HEAD + "px'>" +
-            "<div class='pl-g-hcells' style='width:" + gridW + "px'><div class='pl-gc c-ind' style='width:" + IND_W + "px'><i class='fa fa-info' title='Signs: critical, late, done, manual, comments'></i></div><div class='pl-gc c-name' style='width:" + NAME_W + "px'>Task name</div>" +
-            cols.map(function (c) { return "<div class='pl-gc' style='width:" + c.w + "px'>" + c.label + "</div>"; }).join("") + "</div>" +
+            "<div class='pl-g-hcells' style='width:" + gridW + "px'><div class='pl-gc c-ind' style='width:" + IND_W + "px'><i class='fa fa-info' title='Signs: critical, late, done, manual, comments'></i></div><div class='pl-gc c-name' data-col='name' style='width:" + NAME_W + "px'>Task name<i class='pl-colsz' aria-hidden='true'></i></div>" +
+            cols.map(function (c) { return "<div class='pl-gc' data-col='" + c.k + "' style='width:" + c.w + "px'>" + c.label + "<i class='pl-colsz' aria-hidden='true'></i></div>"; }).join("") + "</div>" +
             "<div class='pl-g-scale' style='width:" + chartW + "px'><div class='pl-g-top'>" + top + "</div><div class='pl-g-bot'>" + bot + "</div></div></div>" +
             "<div class='pl-g-body' style='height:" + H + "px'>" +
             "<div class='pl-g-bg' style='left:" + gridW + "px;width:" + chartW + "px'>" + shade + today + status + "</div>" +
@@ -179,10 +204,13 @@
             "<svg class='pl-g-links' style='left:" + gridW + "px' width='" + chartW + "' height='" + H + "' aria-hidden='true'><defs>" +
             "<marker id='plArrow' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 L8 4 L0 8 z' fill='#6F6A86'/></marker>" +
             "<marker id='plArrowC' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 L8 4 L0 8 z' fill='#C0392B'/></marker></defs>" + svg + "</svg>" +
-            (rows.length ? "" : "<p class='pl-g-empty'>No tasks to show. Type a task name in the row below, or use Task in the ribbon.</p>") +
+            (rows.length ? "" : "<p class='pl-g-empty'>No tasks yet. Click row 1 and type a task name, or use Task in the ribbon.</p>") +
             "</div></div>";
         if (keep.first) { scrollToDay(PL.onWork(Math.min(PL.todayN(), dn(plan.start) || PL.todayN())) - 3); host.scrollTop = 0; }
         else { host.scrollLeft = keep.l; host.scrollTop = keep.t; }
+        var fresh = $("ganttNew");
+        if (fresh && typed) fresh.value = typed;
+        if (fresh && inBox) fresh.focus({ preventScroll: true });
     }
     PL.onDraw(draw);
 
@@ -209,11 +237,26 @@
     });
 
     // ---------- clicks: select, fold, open ----------
+    // A click redraws the rows (to show the selection), and the browser then drops the double-click because the
+    // row under the pointer is a new element. So a second click on the same row soon after counts as a double-click.
+    var lastC = { id: null, t: 0, x: 0, y: 0 }, synthAt = 0;
+    host.addEventListener("click", function (e) {
+        var row = e.target.closest(".pl-g-row[data-id]"), now = Date.now();
+        var inCell = e.target.classList.contains("pl-cell-ed");   // the first click opened this box; the second lands in it
+        if (!row || (!inCell && e.target.closest("input, [data-fold], .pl-colsz"))) { lastC.id = null; return; }
+        var id = row.getAttribute("data-id");
+        if (lastC.id === id && now - lastC.t < 450 && Math.abs(e.clientX - lastC.x) < 6 && Math.abs(e.clientY - lastC.y) < 6) {
+            lastC.id = null; synthAt = now;
+            e.target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+        } else lastC = { id: inCell || e.ctrlKey || e.metaKey || e.shiftKey ? null : id, t: now, x: e.clientX, y: e.clientY };
+    }, true);
+    host.addEventListener("dblclick", function (e) { if (e.isTrusted && (now() - synthAt < 600 || e.target.classList.contains("pl-cell-ed"))) e.stopImmediatePropagation(); }, true);
+    function now() { return Date.now(); }
     var lastClick = null;
     host.addEventListener("click", function (e) {
         var fold = e.target.closest("[data-fold]");
         if (fold) { var ft = PL.byId(fold.getAttribute("data-fold")); if (ft) { ft.collapsed = !ft.collapsed; PL.draw(); if (!PL.sandbox) VK.changed(PL.content); } return; }
-        if (e.target.closest(".pl-g-addrow")) return;
+        if (e.target.closest(".pl-g-addrow, .pl-g-blank, .pl-cell-ed")) return;
         var row = e.target.closest(".pl-g-row"); if (!row || dragging) return;
         var id = row.getAttribute("data-id");
         if (id === "__proj") { VK.handlers.projectInfo(); return; }
@@ -228,7 +271,7 @@
         lastClick = id;
     });
     host.addEventListener("dblclick", function (e) {
-        if (e.target.closest(".pl-g-addrow, [data-fold]")) return;
+        if (e.target.closest(".pl-g-addrow, .pl-g-blank, [data-fold]")) return;
         var row = e.target.closest(".pl-g-row"); if (!row) return;
         var id = row.getAttribute("data-id");
         if (id === "__proj") VK.handlers.projectInfo(); else PL.openTask(id);
@@ -237,6 +280,12 @@
         if (!e.target.matches("#ganttNew") || e.key !== "Enter") return;
         var name = e.target.value.trim(); if (!name) return;
         e.preventDefault();
+        e.target.value = "";   // taken: leaving the box must not add it twice
+        var t = PL.addTaskAtEnd(name);
+        var box = $("ganttNew"); if (box) box.focus();
+        VK.toast(t.key + " added. Double-click it to set dates, owner and links.");
+    });
+    PL.addTaskAtEnd = function (name) {
         PL.remember();
         // the add row sits at the bottom, so the task goes at the end, in the same phase as the last task
         var last = plan.tasks[plan.tasks.length - 1];
@@ -245,9 +294,10 @@
         PL.logOn(t, "created it");
         PL.sel = [t.id];
         PL.changed();
-        var box = $("ganttNew"); if (box) box.focus();
-        VK.toast(t.key + " added. Double-click it to set dates, owner and links.");
-    });
+        return t;
+    };
+    var resizeT = null;
+    window.addEventListener("resize", function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (PL.view === "gantt") draw(); }, 150); });
 
     // ---------- drag: move a bar, change its length, or link two tasks ----------
     var drag = null, dragging = false;

@@ -33,6 +33,7 @@
                 <vk-ribbon-btn cmd="unlink" icon="chain-broken" text="Unlink" tooltip="Remove the links of the selected tasks" />
             </div>
             <vk-ribbon-btn cmd="onTrack" icon="check-circle-o" text="Bring up to date" size="large" tooltip="Set % complete to what the plan expects by the status date" />
+            <vk-ribbon-btn cmd="updateTasks" icon="pencil-square-o" text="Update tasks" size="large" tooltip="Type the actual start, actual finish and the days still to go" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Tasks">
             <vk-ribbon-btn cmd="sched" arg="auto" icon="magic" text="Auto schedule" size="large" css-class="pl-sched-btn" tooltip="Dates follow the links and the calendar" />
@@ -49,8 +50,12 @@
         <vk-ribbon-group label="Insert">
             <vk-ribbon-btn cmd="newTask" icon="plus-square" text="Task" size="large" tooltip="Add a task below the selected one (Insert)" />
             <div class="vk-stack">
+                <vk-ribbon-btn cmd="insertAbove" icon="level-up" text="Insert above" tooltip="Add a task above the selected one" />
                 <vk-ribbon-btn cmd="newSummary" icon="folder-o" text="Phase" tooltip="Add a phase (summary task) and put the selected tasks under it" />
                 <vk-ribbon-btn cmd="newMilestone" icon="diamond" text="Milestone" tooltip="Add a milestone: one important date" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="recurTask" icon="repeat" text="Repeating task" tooltip="A task that happens every day, week or month, such as a weekly review" />
                 <vk-ribbon-btn cmd="newIssue" arg="bug" icon="bug" text="Bug" tooltip="Report a bug in this project" />
             </div>
         </vk-ribbon-group>
@@ -67,6 +72,16 @@
                 <vk-ribbon-btn cmd="plRedo" icon="repeat" text="Redo" tooltip="Redo (Ctrl+Y)" />
                 <vk-ribbon-btn cmd="deleteSel" icon="trash-o" text="Delete" tooltip="Delete the selected tasks (Delete)" />
             </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cutTasks" icon="scissors" text="Cut" tooltip="Cut the selected tasks (Ctrl+X)" />
+                <vk-ribbon-btn cmd="copyTasks" icon="files-o" text="Copy" tooltip="Copy the selected tasks with their links (Ctrl+C)" />
+                <vk-ribbon-btn cmd="pasteTasks" icon="clipboard" text="Paste" tooltip="Paste below the selected task (Ctrl+V)" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="fillDown" icon="arrow-down" text="Fill down" tooltip="Copy the first selected task's owner, length and % complete to the others (Ctrl+D)" />
+                <vk-ribbon-btn cmd="toggleInactive" icon="ban" text="Inactive" tooltip="Keep the task in the plan, but it moves no dates and costs nothing" />
+                <vk-ribbon-btn cmd="splitTask" icon="pause" text="Split task" tooltip="Pause the selected task for some days and carry on after" />
+            </div>
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -75,12 +90,14 @@
         <vk-ribbon-group label="View">
             <vk-ribbon-btn cmd="view" arg="usage" icon="th" text="Team planner" size="large" css-class="pl-view-btn" tooltip="Hours per person per day, with leave and holidays" />
             <vk-ribbon-btn cmd="view" arg="resources" icon="users" text="Resource sheet" size="large" css-class="pl-view-btn" tooltip="People, rates and how busy they are" />
+            <vk-ribbon-btn cmd="view" arg="hours" icon="th-list" text="Hours by day" size="large" css-class="pl-view-btn" tooltip="Hours per task and person per day; type to change them" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Assignments">
             <vk-ribbon-btn cmd="assign" icon="user-plus" text="Assign people" size="large" tooltip="Give the selected tasks to someone" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Insert">
             <vk-ribbon-btn cmd="addPerson" icon="plus" text="Add person" size="large" tooltip="Add a person, a cost or a material to this project" />
+            <vk-ribbon-btn cmd="pool" icon="database" text="Team pool" size="large" tooltip="The company's shared list of people and rates, and everyone's load across projects" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Level">
             <vk-ribbon-btn cmd="level" arg="sel" icon="sliders" text="Level selection" size="large" tooltip="Move the selected tasks so nobody has two at once" />
@@ -96,6 +113,7 @@
     <vk-ribbon-tab title="Report">
         <vk-ribbon-group label="View reports">
             <vk-ribbon-btn cmd="view" arg="reports" icon="dashboard" text="Dashboard" size="large" css-class="pl-view-btn" tooltip="Forecast, burndown, speed, cost and risks" />
+            <vk-ribbon-btn cmd="view" arg="evm" icon="line-chart" text="Earned value" size="large" css-class="pl-view-btn" tooltip="Planned value, earned value and actual cost, with cost and schedule indexes" />
             <div class="vk-stack">
                 <vk-ribbon-btn cmd="filterTo" arg="critical" icon="exclamation-triangle" text="Critical tasks" tooltip="Show only tasks that move the end date if they slip" />
                 <vk-ribbon-btn cmd="filterTo" arg="late" icon="clock-o" text="Late tasks" tooltip="Show only tasks past their finish date" />
@@ -117,6 +135,7 @@
         <vk-ribbon-group label="Properties">
             <vk-ribbon-btn cmd="projectInfo" icon="info-circle" text="Project information" size="large" tooltip="Name, start date, status date and issue key" />
             <vk-ribbon-btn cmd="workTime" icon="calendar-check-o" text="Working time" size="large" tooltip="Working days, alternate Saturdays and holidays" />
+            <vk-ribbon-btn cmd="calendars" icon="calendar-plus-o" text="Other calendars" size="large" tooltip="Calendars for one person or one task: night shift, part time, site holidays" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Schedule">
             <vk-ribbon-btn cmd="recalc" icon="refresh" text="Calculate" size="large" tooltip="Work out every date again (F9)" />
@@ -128,6 +147,10 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Status">
             <vk-ribbon-btn cmd="updateProject" icon="tasks" text="Update project" size="large" tooltip="Mark work as done up to the status date" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Other projects">
+            <vk-ribbon-btn cmd="extLink" icon="external-link" text="Wait for another project" size="large" tooltip="Make the selected task wait for a task in another project" />
+            <vk-ribbon-btn cmd="subProject" icon="sitemap" text="Insert project" size="large" tooltip="Show another project inside this one as one row with its dates and progress" />
         </vk-ribbon-group>
         <vk-ribbon-group label="What-if">
             <vk-ribbon-btn cmd="whatIf" icon="flask" text="Try changes" size="large" tooltip="Change a copy of the plan and see the new end date before you keep it" />
@@ -146,6 +169,12 @@
                 <vk-ribbon-btn cmd="view" arg="list" icon="list-ul" text="Task list" css-class="pl-view-btn" />
                 <vk-ribbon-btn cmd="view" arg="calendar" icon="calendar" text="Calendar" css-class="pl-view-btn" />
                 <vk-ribbon-btn cmd="view" arg="network" icon="sitemap" text="Network diagram" css-class="pl-view-btn" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="view" arg="sheet" icon="table" text="Table and groups" css-class="pl-view-btn" tooltip="Your own columns, grouping and formula columns with traffic lights" />
+                <vk-ribbon-btn cmd="view" arg="hours" icon="th-list" text="Hours by day" css-class="pl-view-btn" tooltip="Hours per task and person per day; type to change them" />
+                <vk-ribbon-btn cmd="tableSetup" icon="sliders" text="Set up the table" tooltip="Pick columns, group by and formulas" />
+                <vk-ribbon-btn cmd="timeline" icon="minus" text="Timeline" toggle="true" css-class="pl-timeline-btn" tooltip="A strip above the Gantt chart with milestones and chosen tasks" />
             </div>
         </vk-ribbon-group>
         <vk-ribbon-group label="Resource views">
@@ -225,6 +254,9 @@
                 <vk-ribbon-btn cmd="fmt" arg="projSum" icon="folder-open-o" text="Project summary task" toggle="true" css-class="pl-fmt-btn" />
                 <vk-ribbon-btn cmd="fmt" arg="nonwork" icon="square-o" text="Non-working days" toggle="true" css-class="pl-fmt-btn" />
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Colour by rule">
+            <vk-ribbon-btn cmd="barStyles" icon="paint-brush" text="Bar styles" size="large" tooltip="Colour bars by type, priority, owner or anything else, and pick the text beside them" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -347,7 +379,10 @@
         <div class="pl-offline" id="offlineBar" hidden><i class="fa fa-wifi" aria-hidden="true"></i> <span id="offlineText">You're offline. Changes are kept on this computer and saved when you're back.</span></div>
         <div class="pl-filterbar" id="filterBar" hidden><i class="fa fa-filter"></i> <span id="filterText"></span> <button type="button" class="vk-link-btn" data-cmd="filterClear">Show all tasks</button></div>
 
-        <section class="pl-pane" data-view="gantt"><div class="pl-gantt" id="gantt" tabindex="0" aria-label="Gantt chart"></div></section>
+        <section class="pl-pane" data-view="gantt"><div class="pl-timeline" id="timelineStrip" hidden aria-label="Timeline"></div><div class="pl-gantt" id="gantt" tabindex="0" aria-label="Gantt chart"></div></section>
+        <section class="pl-pane" data-view="hours" hidden><div class="pl-hours" id="hoursView"></div></section>
+        <section class="pl-pane" data-view="sheet" hidden><div class="pl-sheet" id="sheetView"></div></section>
+        <section class="pl-pane" data-view="evm" hidden><div class="pl-evm" id="evmView"></div></section>
         <section class="pl-pane" data-view="board" hidden>
             <div class="pl-board-top">
                 <div class="pl-board-title"><b id="boardTitle">Sprint board</b><small id="boardSub"></small></div>
@@ -449,10 +484,62 @@
             <modern-dropdown-with-label id="pdType" name="pdType" label="Link" value="FS" menu-height="220px">
                 <option value="FS">Finish → start (most common)</option><option value="SS">Start → start</option><option value="FF">Finish → finish</option><option value="SF">Start → finish</option>
             </modern-dropdown-with-label>
-            <modern-input id="pdLag" name="pdLag" label="Gap (days)" input-type="number" max-length="4" placeholder="0" label-font-size="13.5px"></modern-input>
+            <modern-input id="pdLag" name="pdLag" label="Gap" max-length="8" placeholder="2" label-font-size="13.5px"></modern-input>
             <button type="button" class="vk-btn" data-cmd="addPred"><i class="fa fa-plus"></i> Add</button>
         </div>
         <ul class="pl-preds" id="tPreds"></ul>
+    </vk-group>
+    <vk-group title="People|on this task">
+        <div class="pl-pred-add pl-team-add">
+            <modern-dropdown-with-label id="asName" name="asName" label="Person" placeholder="Pick someone" menu-height="260px"><option value="">Pick someone</option></modern-dropdown-with-label>
+            <modern-input id="asUnits" name="asUnits" label="Share of their day (%)" input-type="int" max-length="3" placeholder="100" label-font-size="13.5px"></modern-input>
+            <modern-input id="asRate" name="asRate" label="Own rate (₹/h)" input-type="currency" max-length="9" placeholder="₹" label-font-size="13.5px"></modern-input>
+            <button type="button" class="vk-btn" data-cmd="addAssign"><i class="fa fa-plus"></i> Add</button>
+        </div>
+        <ul class="pl-preds" id="tTeam"></ul>
+        <modern-dropdown-with-label id="tContour" name="tContour" label="How the work spreads over the days" value="flat" menu-height="260px">
+            <option value="flat">Even</option><option value="front">More at the start</option><option value="back">More at the end</option><option value="bell">Most in the middle</option>
+            <option value="turtle">Gently in the middle</option><option value="early">Peak early</option><option value="late">Peak late</option>
+        </modern-dropdown-with-label>
+        <p class="pl-hint" id="tTeamHint">The first person is the owner. With Effort-driven on, adding people makes the task shorter.</p>
+    </vk-group>
+    <vk-group title="Date limits,|effort and cost">
+        <div class="vk-form-3">
+            <modern-dropdown-with-label id="tCType" name="tCType" label="Date limit" value="" menu-height="260px">
+                <option value="">As soon as possible</option><option value="alap">As late as possible</option><option value="snet">Start no earlier than</option><option value="snlt">Start no later than</option>
+                <option value="fnet">Finish no earlier than</option><option value="fnlt">Finish no later than</option><option value="mso">Must start on</option><option value="mfo">Must finish on</option>
+            </modern-dropdown-with-label>
+            <modern-datepicker-with-label id="tCDate" name="tCDate" label="Limit date" border-radius="12px"></modern-datepicker-with-label>
+            <modern-datepicker-with-label id="tDeadline" name="tDeadline" label="Deadline" border-radius="12px"></modern-datepicker-with-label>
+        </div>
+        <div class="vk-form-3">
+            <modern-dropdown-with-label id="tTType" name="tTType" label="What stays fixed" value="units" menu-height="220px">
+                <option value="units">Time given (people)</option><option value="dur">Length (days)</option><option value="work">Work (hours)</option>
+            </modern-dropdown-with-label>
+            <modern-input id="tUnits" name="tUnits" label="Time given (%)" input-type="int" max-length="3" placeholder="100" label-font-size="13.5px"></modern-input>
+            <modern-input id="tWork" name="tWork" label="Work (hours)" input-type="number" max-length="7" placeholder="Worked out" label-font-size="13.5px"></modern-input>
+        </div>
+        <div class="vk-form-3">
+            <modern-dropdown-with-label id="tCal" name="tCal" label="Calendar" value="" menu-height="220px"><option value="">Owner's or project's</option></modern-dropdown-with-label>
+            <modern-input id="tOt" name="tOt" label="Overtime (hours)" input-type="number" max-length="6" placeholder="0" label-font-size="13.5px"></modern-input>
+            <modern-input id="tFixed" name="tFixed" label="Fixed cost (₹)" input-type="currency" max-length="12" placeholder="0" label-font-size="13.5px"></modern-input>
+        </div>
+        <div class="vk-form-3 pl-toggles">
+            <div class="pl-dlg-toggle"><modern-checkbox id="tEffort" name="tEffort" label="Effort-driven" desc-text="More people make it shorter" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+            <div class="pl-dlg-toggle"><modern-checkbox id="tElapsed" name="tElapsed" label="Calendar days" desc-text="Weekends and holidays count, like curing concrete" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+            <div class="pl-dlg-toggle"><modern-checkbox id="tEst" name="tEst" label="Rough guess" desc-text="Shows the length with a ?" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+        </div>
+        <div class="vk-form-3 pl-toggles">
+            <div class="pl-dlg-toggle"><modern-checkbox id="tInactive" name="tInactive" label="Inactive" desc-text="Kept, but moves no dates and costs nothing" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+            <div class="pl-dlg-toggle"><modern-checkbox id="tTimeline" name="tTimeline" label="On the timeline" desc-text="Show it in the strip above the chart" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+        </div>
+        <div class="pl-pred-add pl-mat-add">
+            <modern-dropdown-with-label id="tMat" name="tMat" label="Material or cost" placeholder="Pick one" menu-height="240px"><option value="">Pick one</option></modern-dropdown-with-label>
+            <modern-input id="tMatQty" name="tMatQty" label="How many" input-type="number" max-length="8" placeholder="1" label-font-size="13.5px"></modern-input>
+            <button type="button" class="vk-btn" data-cmd="addMat"><i class="fa fa-plus"></i> Add</button>
+        </div>
+        <ul class="pl-preds" id="tMats"></ul>
+        <p class="pl-hint" id="tLimitHint"></p>
     </vk-group>
     <vk-group title="Release|component and time">
         <div class="vk-form-3">
@@ -488,6 +575,191 @@
         <modern-input id="tNotes" name="tNotes" label="Notes" multiline="true" rows="3" max-length="4000" placeholder="Anything people should know" label-font-size="13.5px"></modern-input>
     </vk-group>
     <button type="button" class="vk-link-btn pl-del" data-cmd="deleteTask" id="tDelete"><i class="fa fa-trash-o"></i> Delete this task</button>
+</vk-dialog>
+
+@* ================= Project-style extras (round 4) ================= *@
+<vk-dialog id="recurDialog" title="Repeating task" subtitle="One phase with a task for each time it happens." icon="repeat" ok-text="Add the tasks" ok-cmd="recurGo" cancel-text="Cancel" width="640px">
+    <modern-input id="rcName" name="rcName" label="Name" mandatory="true" max-length="150" placeholder="Weekly review" label-font-size="13.5px"></modern-input>
+    <div class="vk-form-3">
+        <modern-dropdown-with-label id="rcEvery" name="rcEvery" label="Happens" value="week" menu-height="200px">
+            <option value="day">Every working day</option><option value="week">Every week</option><option value="2week">Every 2 weeks</option><option value="month">Every month</option>
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="rcDay" name="rcDay" label="On" value="1" menu-height="240px">
+            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+        </modern-dropdown-with-label>
+        <modern-input id="rcDur" name="rcDur" label="Each one takes (days)" input-type="int" max-length="2" placeholder="1" label-font-size="13.5px"></modern-input>
+    </div>
+    <div class="vk-form-3">
+        <modern-datepicker-with-label id="rcFrom" name="rcFrom" label="From" border-radius="12px"></modern-datepicker-with-label>
+        <modern-datepicker-with-label id="rcTo" name="rcTo" label="Until" border-radius="12px"></modern-datepicker-with-label>
+        <modern-dropdown-with-label id="rcOwner" name="rcOwner" label="Owner" value="" menu-height="240px"><option value="">Nobody yet</option></modern-dropdown-with-label>
+    </div>
+    <p class="pl-hint" id="rcHint">Leave Until empty to run to the end of the project. At most 100 times.</p>
+</vk-dialog>
+
+<vk-dialog id="barDialog" title="Bar styles" subtitle="Colour bars by what they are, and choose the text beside them." icon="paint-brush" ok-text="Done" ok-cmd="barClose" cancel-text="Close" width="720px">
+    <div class="vk-form-3">
+        <modern-dropdown-with-label id="bsField" name="bsField" label="When" value="type" menu-height="260px">
+            <option value="type">Type is</option><option value="priority">Priority is</option><option value="status">Status is</option><option value="owner">Owner is</option>
+            <option value="sprint">Sprint is</option><option value="release">Release is</option><option value="component">Component is</option><option value="label">Has the label</option>
+            <option value="critical">Critical</option><option value="late">Late</option><option value="manual">Manual</option>
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="bsValue" name="bsValue" label="Value" value="" menu-height="260px"><option value="">-</option></modern-dropdown-with-label>
+        <div><span class="pl-sub">Colour</span><div class="pl-swatches" id="bsColors" role="group" aria-label="Colour"></div></div>
+    </div>
+    <button type="button" class="vk-btn" data-cmd="barAdd"><i class="fa fa-plus"></i> Add the rule</button>
+    <ul class="pl-preds" id="bsList"></ul>
+    <modern-dropdown-with-label id="bsText" name="bsText" label="Text beside each bar" value="owner" menu-height="240px">
+        <option value="owner">People</option><option value="name">Task name</option><option value="pct">% complete</option><option value="dates">Start and finish</option><option value="dur">Duration</option><option value="none">Nothing</option>
+    </modern-dropdown-with-label>
+</vk-dialog>
+
+<vk-dialog id="subEditDialog" title="Project inside" subtitle="Change that project's tasks from here. Its dates are worked out again the next time it opens." icon="sitemap" ok-text="Save changes" ok-cmd="subEditSave" cancel-text="Close" width="900px">
+    <div class="pl-sub-top"><b id="seTitle"></b> <a id="seOpen" href="#" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Open in its own tab</a></div>
+    <div class="pl-pool-scroll pl-se" id="seBody"></div>
+    <p class="pl-hint">Click a cell to change it. Dates as dd-mm-yyyy.</p>
+</vk-dialog>
+
+<vk-dialog id="splitDialog" title="Split task" subtitle="Pause the task and carry on later. The bar shows a gap; the work days stay the same." icon="pause" ok-text="Add the pause" ok-cmd="splitGo" cancel-text="Close" width="560px">
+    <p class="pl-hint" id="spWhich"></p>
+    <div class="vk-form-2">
+        <modern-datepicker-with-label id="spFrom" name="spFrom" label="Pause from" border-radius="12px"></modern-datepicker-with-label>
+        <modern-input id="spDays" name="spDays" label="For how many days" input-type="int" max-length="3" placeholder="5" label-font-size="13.5px"></modern-input>
+    </div>
+    <ul class="pl-preds" id="spList"></ul>
+</vk-dialog>
+
+<vk-dialog id="updDialog" title="Update tasks" subtitle="What really happened. Dates you type here win over the plan." icon="pencil-square-o" ok-text="Save" ok-cmd="updGo" cancel-text="Cancel" width="600px">
+    <p class="pl-hint" id="updWhich"></p>
+    <div class="vk-form-3">
+        <modern-dropdown-with-label id="updPct" name="updPct" label="% complete" value="0" menu-height="260px">
+            @foreach (var p in pct) { <option value="@p">@(p)%</option> }
+        </modern-dropdown-with-label>
+        <modern-datepicker-with-label id="updStart" name="updStart" label="Actual start" border-radius="12px"></modern-datepicker-with-label>
+        <modern-datepicker-with-label id="updFinish" name="updFinish" label="Actual finish" border-radius="12px"></modern-datepicker-with-label>
+    </div>
+    <div class="vk-form-2">
+        <modern-input id="updLeft" name="updLeft" label="Working days still to go" input-type="int" max-length="4" placeholder="Leave empty to keep" label-font-size="13.5px"></modern-input>
+        <modern-input id="updNote" name="updNote" label="Note (goes in the history)" max-length="300" placeholder="Started late: waiting for the client" label-font-size="13.5px"></modern-input>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="updProjDialog" title="Update project" subtitle="Bring the whole plan in line with a date." icon="tasks" ok-text="Update" ok-cmd="updProjGo" cancel-text="Cancel" width="560px">
+    <modern-datepicker-with-label id="upDate" name="upDate" label="As of" border-radius="12px"></modern-datepicker-with-label>
+    <modern-dropdown-with-label id="upMode" name="upMode" label="What to do" value="done" menu-height="200px">
+        <option value="done">Mark the work planned up to then as done</option>
+        <option value="move">Move work that isn't done to start after then</option>
+        <option value="both">Both</option>
+    </modern-dropdown-with-label>
+    <p class="pl-hint">Only tasks that haven't been marked by hand change. Undo puts everything back.</p>
+</vk-dialog>
+
+<vk-dialog id="baseDialog" title="Baselines" subtitle="Save the plan as it is now, to compare against later. You can keep 11." icon="flag-checkered" ok-text="Save baseline" ok-cmd="baseGo" cancel-text="Close" width="680px">
+    <div class="vk-form-3">
+        <modern-dropdown-with-label id="bWhich" name="bWhich" label="Which one" value="0" menu-height="300px">
+            <option value="0">Baseline</option>
+            @for (var i = 1; i <= 10; i++) { <option value="@i">Baseline @i</option> }
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="bScope" name="bScope" label="For" value="all" menu-height="200px">
+            <option value="all">The whole project</option><option value="sel">Only the selected tasks</option>
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="bShow" name="bShow" label="Grey bars show" value="0" menu-height="300px">
+            <option value="0">Baseline</option>
+            @for (var i = 1; i <= 10; i++) { <option value="@i">Baseline @i</option> }
+        </modern-dropdown-with-label>
+    </div>
+    <div id="bList" class="pl-blist"></div>
+</vk-dialog>
+
+<vk-dialog id="calsDialog" title="Other calendars" subtitle="For a person or a task that keeps different days: part time, night shift, a site with its own holidays." icon="calendar-plus-o" ok-text="Save" ok-cmd="calsSave" cancel-text="Cancel" width="760px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="clPick" name="clPick" label="Calendar" value="" menu-height="240px"><option value="">New calendar</option></modern-dropdown-with-label>
+        <modern-input id="clName" name="clName" label="Name" max-length="60" placeholder="Site office (6 days)" label-font-size="13.5px"></modern-input>
+    </div>
+    <div class="pl-week" id="clWeek" role="group" aria-label="Working days"></div>
+    <div class="vk-form-3 pl-toggles">
+        <div class="pl-dlg-toggle"><modern-checkbox id="clAlt" name="clAlt" label="2nd and 4th Saturday off" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+        <div class="pl-dlg-toggle"><modern-checkbox id="clProj" name="clProj" label="Project holidays too" desc-text="Also keep the project's holidays" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+        <modern-dropdown-with-label id="clHours" name="clHours" label="Hours a day" value="8" menu-height="220px">
+            <option value="4">4</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="12">12</option>
+        </modern-dropdown-with-label>
+    </div>
+    <div class="pl-pred-add">
+        <modern-datepicker-with-label id="clOffD" name="clOffD" label="Day off" border-radius="12px"></modern-datepicker-with-label>
+        <modern-input id="clOffN" name="clOffN" label="Why" max-length="60" placeholder="Site closed" label-font-size="13.5px"></modern-input>
+        <button type="button" class="vk-btn" data-cmd="calsAddOff"><i class="fa fa-plus"></i> Add</button>
+    </div>
+    <ul class="pl-preds" id="clOffs"></ul>
+    <button type="button" class="vk-link-btn pl-del" data-cmd="calsDelete" id="clDelete"><i class="fa fa-trash-o"></i> Delete this calendar</button>
+</vk-dialog>
+
+<vk-dialog id="extDialog" title="Wait for another project" subtitle="The selected task starts after a task in another project finishes. Its date is read again each time you open this plan." icon="external-link" ok-text="Link" ok-cmd="extGo" cancel-text="Cancel" width="640px">
+    <modern-dropdown-with-label id="exProj" name="exProj" label="Project" placeholder="Pick a project" menu-height="260px"><option value="">Pick a project</option></modern-dropdown-with-label>
+    <modern-dropdown-with-label id="exTask" name="exTask" label="Task there" placeholder="Pick a task" menu-height="260px"><option value="">Pick a task</option></modern-dropdown-with-label>
+    <p class="pl-hint" id="exNow"></p>
+    <button type="button" class="vk-link-btn pl-del" data-cmd="extRemove" id="exRemove"><i class="fa fa-chain-broken"></i> Remove the link</button>
+</vk-dialog>
+
+<vk-dialog id="subDialog" title="Insert project" subtitle="Another project shows here as one row with its dates and progress. Open it to change it." icon="sitemap" ok-text="Insert" ok-cmd="subGo" cancel-text="Cancel" width="560px">
+    <modern-dropdown-with-label id="sbProj" name="sbProj" label="Project" placeholder="Pick a project" menu-height="260px"><option value="">Pick a project</option></modern-dropdown-with-label>
+</vk-dialog>
+
+<vk-dialog id="poolDialog" title="Team pool" subtitle="One list of people and rates for every project, and how busy each person is across all of them." icon="database" ok-text="Done" ok-cmd="poolClose" cancel-text="Close" width="900px">
+    <div class="pl-pool-acts">
+        <button type="button" class="vk-btn" data-cmd="poolPull"><i class="fa fa-download"></i> Bring the pool into this project</button>
+        <button type="button" class="vk-btn" data-cmd="poolPush"><i class="fa fa-upload"></i> Add this project's people to the pool</button>
+    </div>
+    <div id="poolBody" class="pl-pool"></div>
+</vk-dialog>
+
+<vk-dialog id="tableDialog" title="Set up the table" subtitle="Pick the columns, how to group the rows, and add formula columns with traffic lights." icon="table" ok-text="Show it" ok-cmd="tableGo" cancel-text="Cancel" width="820px">
+    <h4 class="pl-sub">Columns</h4>
+    <div class="pl-chips" id="tbCols" role="group" aria-label="Columns"></div>
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="tbGroup" name="tbGroup" label="Group by" value="" menu-height="260px"><option value="">No grouping</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="tbFilter" name="tbFilter" label="Rows" value="all" menu-height="220px">
+            <option value="all">All tasks</option><option value="leaf">Only tasks (no phases)</option><option value="open">Not finished</option><option value="crit">Critical</option>
+        </modern-dropdown-with-label>
+    </div>
+    <h4 class="pl-sub">Formula columns</h4>
+    <div class="pl-formula-add">
+        <modern-input id="fxName" name="fxName" label="Name" max-length="40" placeholder="Slip (days)" label-font-size="13.5px"></modern-input>
+        <modern-input id="fxExpr" name="fxExpr" label="Formula" max-length="200" placeholder="[Finish] - [Baseline finish]" label-font-size="13.5px"></modern-input>
+        <modern-input id="fxGreen" name="fxGreen" label="Green up to" input-type="number" max-length="8" placeholder="0" label-font-size="13.5px"></modern-input>
+        <modern-input id="fxAmber" name="fxAmber" label="Amber up to" input-type="number" max-length="8" placeholder="5" label-font-size="13.5px"></modern-input>
+        <button type="button" class="vk-btn" data-cmd="fxAdd"><i class="fa fa-plus"></i> Add</button>
+    </div>
+    <p class="pl-hint" id="fxHelp"></p>
+    <ul class="pl-preds" id="fxList"></ul>
+</vk-dialog>
+
+<vk-dialog id="printDialog" title="Print or save as PDF" subtitle="Page setup for the Gantt chart. Your browser's print window opens next; pick Save as PDF there for a file." icon="print" ok-text="Print" ok-cmd="printGo" cancel-text="Cancel" width="680px">
+    <div class="vk-form-3">
+        <modern-dropdown-with-label id="prWhat" name="prWhat" label="What" value="gantt" menu-height="200px">
+            <option value="gantt">Table and Gantt chart</option><option value="chart">Gantt chart with names only</option><option value="view">The view on screen now</option>
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="prPaper" name="prPaper" label="Paper" value="A4" menu-height="200px">
+            <option value="A4">A4</option><option value="A3">A3</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+        </modern-dropdown-with-label>
+        <modern-dropdown-with-label id="prOrient" name="prOrient" label="Turn" value="landscape" menu-height="200px">
+            <option value="landscape">Landscape</option><option value="portrait">Portrait</option>
+        </modern-dropdown-with-label>
+    </div>
+    <div class="vk-form-3">
+        <modern-datepicker-with-label id="prFrom" name="prFrom" label="Dates from" border-radius="12px"></modern-datepicker-with-label>
+        <modern-datepicker-with-label id="prTo" name="prTo" label="Dates to" border-radius="12px"></modern-datepicker-with-label>
+        <modern-dropdown-with-label id="prFit" name="prFit" label="Size" value="1" menu-height="200px">
+            <option value="1">Fit to 1 page wide</option><option value="2">Fit to 2 pages wide</option><option value="0">Actual size</option>
+        </modern-dropdown-with-label>
+    </div>
+    <div class="vk-form-2">
+        <modern-input id="prHead" name="prHead" label="Header" max-length="120" placeholder="Project name and date" label-font-size="13.5px"></modern-input>
+        <modern-input id="prFoot" name="prFoot" label="Footer" max-length="120" placeholder="Confidential" label-font-size="13.5px"></modern-input>
+    </div>
+    <div class="vk-form-3 pl-toggles">
+        <div class="pl-dlg-toggle"><modern-checkbox id="prLegend" name="prLegend" label="Legend" desc-text="What the bars and colours mean" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+        <div class="pl-dlg-toggle"><modern-checkbox id="prTimeline" name="prTimeline" label="Timeline strip" is-toggle-button="true" on-text="YES" off-text="NO" label-font-size="13.5px"></modern-checkbox></div>
+    </div>
 </vk-dialog>
 
 @* ================= the project ================= *@
@@ -561,7 +833,17 @@
             <option value="100">Full time</option><option value="75">75%</option><option value="50">Half time</option><option value="25">25%</option>
         </modern-dropdown-with-label>
     </div>
-    <modern-input id="rGroup" name="rGroup" label="Team or group" max-length="60" placeholder="Web team" label-font-size="13.5px"></modern-input>
+    <div class="vk-form-3">
+        <modern-input id="rGroup" name="rGroup" label="Team or group" max-length="60" placeholder="Web team" label-font-size="13.5px"></modern-input>
+        <modern-dropdown-with-label id="rCal" name="rCal" label="Calendar" value="" menu-height="220px"><option value="">The project's</option></modern-dropdown-with-label>
+        <modern-input id="rOtRate" name="rOtRate" label="Overtime rate in ₹" input-type="currency" max-length="9" placeholder="Same as rate" label-font-size="13.5px"></modern-input>
+    </div>
+    <div class="pl-pred-add pl-rate-add">
+        <modern-datepicker-with-label id="rtFrom" name="rtFrom" label="New rate from" border-radius="12px"></modern-datepicker-with-label>
+        <modern-input id="rtRate" name="rtRate" label="Rate in ₹" input-type="currency" max-length="9" placeholder="1500" label-font-size="13.5px"></modern-input>
+        <button type="button" class="vk-btn" data-cmd="addRate"><i class="fa fa-plus"></i> Add</button>
+    </div>
+    <ul class="pl-preds" id="rRates"></ul>
     <button type="button" class="vk-link-btn pl-del" data-cmd="deletePerson" id="rDelete"><i class="fa fa-trash-o"></i> Remove from this project</button>
 </vk-dialog>
 

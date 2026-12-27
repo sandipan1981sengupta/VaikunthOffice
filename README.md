@@ -1,379 +1,195 @@
-# Vaikunth Desk
+# Dhruva Planner: the full package (rounds 1 to 5)
 
-*Yogah karmasu kaushalam: Excellence in every action.* (Bhagavad Gita 2.50)
+One download with everything: Project-style scheduling, the Agile team side (all the Jira-type features), and the 20 ideas (meetings left out, ShankhNaad will handle those).
 
-One ASP.NET Core 10 MVC website with seven apps inside it (it was called Vaikunth Office; the code names, database objects and the `VaikunthOffice.sln` keep the old name). They share one sign-in, one database and one set of controls,
-laid out the same way as ShankhNaad (DtoLibrary → ServiceLibrary → Web, stored procedures in `database/`).
+## How to install
 
-| Project | What it is |
-|---|---|
-| `src/Vaikunth.Office.Web` | **The website you start** (http://localhost:5100). Sign-in, landing page, People, Clients. Set this as the only startup project. |
-| `src/Vaikunth.AksharaPages` | **Akshara Pages** (documents) editor, at `/pages/editor`. Razor class library. |
-| `src/Vaikunth.HrishikeshaWorkbook` | **Hrishikesha Workbook** (spreadsheets) editor, at `/workbook/editor`. Razor class library. |
-| `src/Vaikunth.VishwaroopaSlides` | **Vishwaroopa Slides** (presentations) editor, at `/slides/editor`. Razor class library. |
-| `src/Vaikunth.ShashvataReader` | **Shashwat Reader** (PDFs), at `/reader/editor`. Razor class library; pdf.js 3.11.174 in `wwwroot/lib/pdfjs`. |
-| `src/Vaikunth.DhruvaPlanner` | **Dhruva Planner** (projects), at `/planner/editor`. Razor class library; Excel download via ClosedXML. |
-| `src/Vaikunth.VaijayantiDays` | **Vaijayanti Days** (calendar), at `/days`. Razor class library; lives in the workspace with the side rail. |
-| `src/Vaikunth.SudarshanaInbox` | **Sudarshana Inbox** (mail), at `/inbox`. Razor class library; lives in the workspace with the side rail. |
-| `src/Vaikunth.DtoLibrary` | Plain data classes (users, documents, sheet cells, slides). No dependencies. |
-| `src/Vaikunth.ServiceLibrary` | All data access: `SqlDb` (ADO.NET, stored procedures only), user, client and document services, the file store, plus in-memory `Mock*` services. |
-| `src/Vaikunth.UI` | Razor class library: tag helpers, layouts, sign-in page, landing page, People, Clients, suite CSS/JS, app icons. |
-| `database/` | `Vaikunth_Update.sql`: the one script that creates or updates the whole database (all `Vaikunth_` objects). |
+1. Copy the `src` folder over your solution's `src` folder. Every file goes back to the same path. Outside the planner, only these shared files change: `DocumentDtos.cs`, `Bundles.cs`, the mock sample, `MockCalendarMail.cs` (two sample mails and one leave day) and one line of `vaikunth.css` (see "Windows on short screens").
+2. Build: `dotnet build src/Vaikunth.Office.Web`. **The first build needs internet**: the planner now uses the free MPXJ.Net package to open .mpp files, and on its first build it downloads its Java parts from Maven Central (about 50–100 MB, once). If your office network uses a proxy that inspects HTTPS, see "If the first build fails" below.
+3. Mock mode: delete `App_Data/files/<tenant>/Planner/e5000000000000000000000000000005.json` to see the new sample (with releases, time logs, billing details).
+4. SQL mode: no new tables. Everything new lives inside the plan's JSON. Attachments and client sign-offs are files under the document store (`{tenant}/PlannerFiles/…`, `{tenant}/PlannerPortal/…`, `portal/{token}.json`).
 
-## Compliance, linked data, live editing and speech (v54)
+All JavaScript is ES5 (checked with acorn), so the NUglify bundles still work. All dialogs use the modern tag-helper controls (modern-input, modern-dropdown-with-label, modern-datepicker-with-label, modern-checkbox).
 
-* **Compliance (/compliance, client admins):** sensitivity labels (Public, General, Confidential, Restricted, or your own) with
-  marking, watermark and download / print / copy / share blocks; retention rules with legal hold; eDiscovery cases
-  (search, hold, zip export with SHA-256 manifest and audit trail); the add-in store; the audit log.
-  Run `database/Vaikunth_Update.sql` once to add the tables.
-* **Linked data:** Workbook › Data › From a link, Pages › Insert › From a link, Slides › Insert › From a link.
-  Google Sheets / Docs / Slides, OneDrive and SharePoint links shared as "Anyone with the link" (also the address-bar link
-  of Excel / Word / PowerPoint for the web), or any public .csv / .xlsx / .docx / .pptx address. Workbook gets a sheet;
-  Pages a table, a chart or the document's text; Slides a table, a chart or the presentation's slides (text, pictures,
-  tables and notes). The server fetches the file (public internet addresses only, 25 MB, 30 seconds); tables and charts
-  refresh by hand or on a timer and keep the look you gave them. Personal OneDrive links get several tries, because
-  Microsoft sometimes asks for a sign-in on them.
-* **Signed-in links (private files):** the link window shows Connect Google / Connect Microsoft once
-  `LinkedData:Google` (`ClientId`, `ClientSecret`, optional `ApiKey` and `ProjectNumber` for Pick from Drive) and
-  `LinkedData:Microsoft` (`ClientId`, `ClientSecret`, `Tenant`, default `common`) are set in appsettings.Local.json.
-  Each person signs in once; their tokens are kept encrypted per person under `{tenant}/_links/`. Google uses the
-  `drive.file` scope, so it reaches only files picked with Pick from Drive; Microsoft uses `Files.Read.All`. Redirect
-  addresses to register: `https://<your site>/links/signin/google/callback` and `.../links/signin/microsoft/callback`.
-  Without these settings the bar stays hidden and public links work as before.
-* **Open Word / PowerPoint files:** Pages › File › Open Word file and Slides › File › Open PowerPoint file read a .docx
-  or .pptx (50 MB) with headings, lists, tables, pictures, links, page breaks, header and footer, or slides with text,
-  tables, pictures and notes.
-* **Excel fidelity:** importing .xlsx keeps hyperlinks, comments, conditional formatting, data validation, defined
-  names, filters, hidden gridlines and custom number formats, and exporting writes them back.
-* **Live editing:** Pages and Slides text merges letter by letter between people (Yjs, MIT, in `lib/yjs`). Workbook
-  sends every change (cells, formatting, sizes, merges, freeze, sheets added, renamed or moved, undo) to the others in
-  the same book within about a tenth of a second, and someone who joins late gets the unsaved book. Large-file mode
-  books (over 250,000 cells) and password-protected files share only who is where, never their contents.
-* **Large workbooks:** sorting a large-file book works tile by tile with temporary files, so a sheet of 1,048,576 rows
-  needs about 1.6 GB of server memory instead of the whole sheet.
-* **Speech in every browser:** see `SPEECH-SETUP.md` (Whisper model on your server).
+## Files
 
-## Sign-in page
-The sign-in page shows all seven apps and their colours (the PDF crimson included): the colour circles drift slowly, the
-window has a turning colour edge, the Sign in button has a moving gradient and four small cards float around it. Motion stops
-when the computer asks for reduced motion.
-
-## Run it
-
-```
-dotnet build VaikunthOffice.sln
-dotnet run --project src/Vaikunth.Office.Web
-```
-
-In Visual Studio set **Vaikunth.Office.Web** as the single startup project. One browser tab opens on the sign-in page; after
-signing in you land on the Vaikunth Desk home page. Clicking Word, Excel or PowerPoint (a tile, "+ New", a Blank button
-or a recent file) opens that app **in its own new browser tab**, so all three can be open side by side.
-
-With `ConnectionStrings:Default` empty the site runs in **mock mode**: sample clients and files in memory,
-password `vaikunth123` (`Mock:Password`):
-- `superadmin@vaikunth.local` → the super admin's **Clients** page (`/admin`).
-- any other email → an admin of the sample client "Acme Corp".
-
-For SQL Server: create an empty database, run `database/Vaikunth_Update.sql` (safe to run again after every update), put the
-connection string in `src/Vaikunth.Office.Web/appsettings.json`, open `/setup` once to create the super admin, then add clients on `/admin`.
-
-## Your settings and passwords
-`src/Vaikunth.Office.Web/appsettings.json` comes with CloudWheel's own settings (Azure SQL server, smartoffice.cloudwheel.info,
-App_Data/files, the aspire.herosite.pro mail server on port 465). The two passwords in it are `XXX` placeholders.
-Put the real ones once in **`appsettings.Local.json`** next to it (copy `appsettings.Local.sample.json`). That file is read
-last and wins, and it is never in the zip, so a new version never overwrites your passwords. Environment variables
-(`ConnectionStrings__Default`, `Smtp__Password`) still win over both, if you prefer them on the server.
-
-## The whole flow
-
-1. **Super admin** (`/admin` → New client): company name, short name, plan, **Licenses (number of users)**, which apps,
-   and the client's first admin (name + email). Saved in `Vaikunth_Tenants` and `Vaikunth_Users`.
-2. The **client admin** gets a welcome email with a link to set their password (valid 7 days, works once).
-3. The client admin opens **People** (`/team`) → Add people: name, work email, role (Member or Admin), **department,
-   job title and joining date**. All of it is stored in `Vaikunth_Users`. Each person uses one license; when all are in
-   use, adding is refused until the super admin raises Licenses (Clients → Edit) or someone is switched off.
-   Edit on a row corrects name, department, job title or joining date.
-4. Each person gets an email with their own set-password link, then signs in.
-5. After sign-in they see the home page and open Word, Excel or PowerPoint, one tab each.
-6. In each editor: **File → Save on the server** (also autosaves) keeps the file in the storage folder on the server,
-   with only its name, who made it, dates and IsDeleted in `Vaikunth_Documents`. **File → Download as Word / Excel /
-   PowerPoint** (or the Download button in the top bar) saves a `.docx`, `.xlsx` or `.pptx` copy on the person's computer.
-
-### Download formats
-
-| App | File | How it's made |
+| File | New / changed | What it is |
 |---|---|---|
-| Akshara Pages | `.docx` | On the server with `HtmlToOpenXml` (headings, lists, tables, bold/italic, colours, pasted pictures; A4 or Letter). |
-| Hrishikesha Workbook | `.xlsx` | On the server with `ClosedXML`: every sheet, values, live formulas (`=SUM(B2:B6)`), bold/italic, fills, colours, alignment, ₹ / % / number formats. |
-| Vishwaroopa Slides | `.pptx` | In the browser with PptxGenJS 4.0.1 (MIT, in `wwwroot/lib/pptxgenjs`, loaded only when someone downloads): 16:9 or 4:3 slides, theme backgrounds, text with bullets, shapes, pictures, icons, tables, native charts, ink, speaker notes, hidden slides, transitions and animations. |
+| `Vaikunth.DtoLibrary/DocumentDtos.cs` | changed | Plan shape: releases, components, custom fields, automation rules, saved searches, client page, billing; per task: release, component, custom values, related issues, estimate, time log, watchers, files, sign-off, billable, fee; per column: WIP limit and allowed next columns |
+| `Vaikunth.UI/Infrastructure/Bundles.cs` | changed | planner.js bundle now also has planner-pro.js, planner-smart.js, planner-suite.js |
+| `Vaikunth.ServiceLibrary/Mock/MockDocumentService.cs` | changed | Sample "Vaikunth Desk launch" with releases, components, time logs, billable milestones, GST details |
+| `Controllers/PlannerSuiteController.cs` | **new** | Leave from Vaijayanti Days, Inbox list/open, Inbox alerts, status report → Slides, budget → Workbook, GST invoice → Workbook, attachments, client page on/off, sign-offs, portfolio |
+| `Areas/Planner/Views/PlannerSuite/Portal.cshtml`, `PortalGone.cshtml` | **new** | The client's page (no sign-in) |
+| `wwwroot/css/planner-portal.css` | **new** | Client page styles |
+| `wwwroot/js/planner-pro.js` | **new** | Workflow rules, WIP limits, custom fields, components, releases, related issues, time logging, watchers, attachments, saved searches, Inbox alerts, automation |
+| `wwwroot/js/planner-smart.js` | **new** | Fix the delay, finish odds, plan from a sentence, My work, change log, timesheet, offline |
+| `wwwroot/js/planner-suite.js` | **new** | Leave, mail to issue, stand-up, status report, budget, GST invoice, client page, portfolio |
+| `wwwroot/js/planner-views.js` | changed | Team planner and leveling respect leave |
+| `Areas/Planner/Views/Editor/Index.cshtml` | changed | New ribbon groups and tabs, 5 new views, 14 new dialogs |
+| `wwwroot/css/planner.css` | changed | Styles for all of the above, Hindi fonts, short-screen windows |
+| `Vaikunth.DhruvaPlanner.csproj` | changed | Adds the MPXJ.Net 16.12.2 package (free, open source, LGPL) |
+| `Export/MppFile.cs` | **new** | Opens .mpp files with MPXJ and turns them into Project XML for the importer |
+| `Export/ProjectXml.cs`, `Controllers/EditorController.cs`, `wwwroot/js/planner-io.js` | changed | .mpp accepted on import |
+| `Areas/Planner/Views/PlannerSuite/Certificate.cshtml` | **new** | The sign-off certificate page (no sign-in), printable to PDF |
+| `wwwroot/js/planner-hi.js` | **new** | Hindi screens and the language switch |
+| `Vaikunth.ServiceLibrary/Mock/MockCalendarMail.cs` | changed | Two sample client mails in Priya's Inbox and a leave day for Arjun, so Mail to issue and leave can be tried in mock mode |
+| `wwwroot/js/planner-mpp.js` | **new (round 4)** | Insert above, right-click menu, cut/copy/paste, fill down, inactive and split tasks, date limits and deadlines, task types, calendars, repeating tasks, update tasks/project, 11 baselines, earned value, materials/fixed cost/overtime, team pool, other projects, your own tables with formulas, timeline strip, print setup |
+| `wwwroot/js/planner-core.js`, `planner.js`, `planner-gantt.js`, `planner-views.js` | changed (round 4) | The scheduler now knows date limits, deadlines, calendars, calendar days, pauses, actual dates and inactive tasks; hooks for the new parts |
+| `Export/ProjectXml.cs` | changed (round 4) | Date limits, deadlines, inactive tasks and actual dates go to and come from Project XML |
+| `wwwroot/js/planner-grid.js` | **new (round 5)** | Spreadsheet editing in the Gantt table, several people on a task, hours by day, rate changes, bar styles, editing a project shown inside |
+| `planner-core.js`, `planner.js`, `planner-gantt.js`, `planner-views.js`, `planner-mpp.js`, `planner.css`, `Index.cshtml`, `planner-hi.js` | changed (round 5) | Team, contours and % / calendar-day gaps in the scheduler; row numbers, column widths and grid lines; new windows, view and buttons; Hindi words |
+| `DocumentDtos.cs`, `Export/ProjectXml.cs`, `Controllers/PlannerSuiteController.cs`, `Bundles.cs` | changed (round 5) | Team and gap units in the plan shape and in Project XML; the team pool counts everyone on a task; change a task of another plan; planner-grid.js in the bundle |
+| `Vaikunth.UI/wwwroot/css/vaikunth.css` | changed (1 line) | Shared window style: Save and Cancel stay visible on short screens in every app |
+| All other files | from round 1 | Gantt, board, backlog, list, calendar, network, resources, team planner, dashboard, Project XML / MPX import-export, Excel export |
 
-The download uses what is on screen, saved or not, and never changes the copy on the server.
+## What's in it now
 
-## Who is who
+### Project side (round 1)
+Gantt with drag/resize/link, auto and manual scheduling, 4 link types with lag, critical path, slack, baselines, what-if copy, working time with Indian holidays and 2nd/4th Saturdays, resources with rates and availability, team planner, leveling, network diagram, calendar, cost, Project XML and MPX import/export, Excel export.
 
-| Role | Where | Can do |
+### Agile side (round 1 + round 2)
+| Feature | Where |
+|---|---|
+| Backlog, sprints, sprint board, story points, burndown, speed | Agile tab (round 1) |
+| **Workflow rules**: which column a card may move to next | Agile › Workflow |
+| **WIP limits** per column (count turns amber/red, extra moves refused with a reason) | Agile › Workflow |
+| **Custom fields**: 6 text/number + 3 pick-list | Agile › Custom fields, then the task window |
+| **Components** | Agile › Components |
+| **Releases** with progress and "finishes after the release date" warning | Agile › Releases |
+| **Related issues** (relates, blocks, is blocked by, duplicates, clones; both sides kept) | Task window |
+| **Time logging** with estimate and hours left | Smart › Log time, details panel |
+| **Watchers** | Details panel › Watch |
+| **Attachments** (up to 25 MB each) | Details panel › Attach |
+| **Saved searches**, shared with the project | Agile › Searches |
+| **Automation**: when created / moved / assigned / late → tell owner, tell watchers, assign, move, set priority, add label, put in running sprint | Agile › Automation |
+| **Inbox alerts**: assigned, @mentioned, watched issue changed | Connect › Inbox alerts |
+
+### The 20 ideas
+| # | Idea | Status |
 |---|---|---|
-| Super admin (`Vaikunth_Users.TenantId` NULL) | `/admin` | Create clients with their first admin, choose plan, licenses (users), storage and which of the five apps they get, switch a client off |
-| Client admin (`TenantAdmin`) | home `/`, People `/team` | Add people (name, email, role, department, job title, joining date), resend invites, reset passwords, switch people off; use the apps |
-| Member | home `/` | Use the apps in the client's plan |
+| 1 | One task, three views | Done (Gantt, board, backlog are the same task) |
+| 2 | Live finish forecast | Done |
+| 3 | What-if | Done |
+| 4 | **Auto-replan** after a delay: close the gaps, overlap hand-offs, add a helper, stop waiting for low-priority work, work Saturdays. Each is tried on a copy first and shows days saved and cost | Smart › Fix the delay |
+| 5 | **Workload with real leave** from Vaijayanti Days (shows "Leave" in the team planner; leveling moves tasks that haven't started off leave days) | Connect › Leave from calendar (also read on open) |
+| 6 | Meetings | Left for ShankhNaad |
+| 7 | **Mail → issue** from Sudarshana Inbox (guesses bug/story and priority from the words) | Connect › Mail to issue |
+| 8 | **One-click status report** in Vishwaroopa Slides (title, status, milestones, burndown chart, people chart, risks and next up); PDF from Slides | Connect › Status report |
+| 9 | **Budget sheet** in Hrishikesha Workbook (planned against actual, with formulas) | Connect › Budget sheet |
+| 10 | **Milestone sign-off** by the client: a code is emailed to them, the plan is fingerprinted and the sign-off is sealed; anyone can check the certificate | Client page |
+| 11 | **GST invoice**: billable milestones and logged hours, CGST+SGST or IGST by place of supply, GSTIN check, SAC code, invoice numbers, nothing billed twice | Connect › GST invoice |
+| 12 | Indian calendars | Done |
+| 13 | **Hindi screens**: View › हिन्दी / English switches the ribbon, windows, views, messages and toasts; Plan from a sentence understands Hindi too | View › Language |
+| 14 | Plain-English search | Done |
+| 15 | Risk radar | Done |
+| 16 | **Daily stand-up** in each person's Inbox (yesterday, today, blocked) | Connect › Send stand-up |
+| 17 | **Plan from a sentence** (software, event, construction, marketing, hiring, or general), fitted to the weeks and people you say, with sprints | Smart › Plan from a sentence |
+| 18 | **Client page**: live, read-only, no sign-in; optional task list and cost; turning it off kills the link | Connect › Client page |
+| 19 | **Full audit trail**: change log of every change and comment, filter by person, CSV | Smart › Change log |
+| 20 | **Works offline**: keeps changes on the computer, saves when back online, offers to restore unsaved changes | Automatic |
 
-## Where everything is saved
+### Extra, not found in Jira or Project
+- **Finish odds**: 1,000 simulated runs give P50 / P80 / P95 finish dates and the chance of making your date (Smart › Finish odds).
+- **My work**: one page with what's late, what to do now, who is waiting on you and what you're waiting on.
+- **Timesheet** per person per day, with CSV.
+- **Portfolio** of all your projects with health, slip against baseline and shared people.
 
-| What | Where |
-|---|---|
-| Clients, plans, users, passwords (hashed), profile photos, password links | SQL Server (`Vaikunth_*` tables) |
-| The list of files: name, created by / date, updated by / date, deleted, size | SQL Server, `Vaikunth_Documents` |
-| The content of each Word, Excel and PowerPoint file | **A file on the server**, in the folder `Storage:RootPath` |
+## Round 4: the rest of the desktop-planner toolkit
+Everything a scheduler expects from a desktop planner, in our own words and look.
 
-Set the folder in `src/Vaikunth.Office.Web/appsettings.json`:
+| # | Feature | Where |
+|---|---|---|
+| 1 | **Right-click menu on rows**: insert above or below, milestone, information, update, cut, copy, paste, fill down, indent, outdent, link, unlink, split, inactive, timeline, wait for another project, delete. Arrow keys and Esc work in it | Right-click a row in the Gantt chart, task list or table |
+| 2 | **Insert above**, **cut / copy / paste** whole tasks with their sub-tasks and the links between them (Ctrl+X, C, V), **fill down** (Ctrl+D) | Task › Insert and Editing |
+| 3 | **Inactive tasks**: kept and shown struck through, but they move no dates and cost nothing | Task › Editing › Inactive |
+| 4 | **Date limits**: as soon / as late as possible, start or finish no earlier / no later than, must start / finish on. A clash with the links is flagged in red with the reason | Task window › Date limits, effort and cost |
+| 5 | **Deadline**: a green marker on the bar that turns red when the task finishes after it; it also tightens the critical path | Same |
+| 6 | **Repeating tasks**: every working day, week, 2 weeks or month, until a date (up to 100), as one phase | Task › Insert › Repeating task |
+| 7 | **Split a task**: pause it and carry on later; the bar shows the gap | Task › Editing › Split task |
+| 8 | **Other calendars** for a person or a task: own week, alternate Saturdays, hours a day, own days off, with or without the project's holidays | Project › Other calendars; pick in the Resource sheet or the task window |
+| 9 | **What stays fixed**: time given, length or work; time given in %; effort-driven | Task window |
+| 10 | **Calendar days** (weekends count, like curing concrete) and **rough guesses** ("5 d?") | Task window |
+| 11 | **Update tasks**: actual start, actual finish, % complete, days still to go, a note for the history. **Update project**: mark work done up to a date, move unfinished work after it, or both | Task › Update tasks; Project › Update project |
+| 12 | **11 baselines** (Baseline and Baseline 1 to 10), for the whole project or selected tasks; pick which one the grey bars show | Project › Set baseline |
+| 13 | **Earned value**: BAC, PV, EV, AC, SV, CV, SPI, CPI, EAC, VAC per task and for the project, a planned-value curve, CSV | Report › Earned value (needs a baseline) |
+| 14 | **Materials and costs on tasks** (quantity × price), **fixed cost**, **overtime** hours with an overtime rate | Task window; Resource sheet |
+| 15 | **Team pool**: one list of people and rates for the company, bring it into a project or add a project's people to it, and **hours a week for everyone across all your projects** with overloads in red. **Wait for another project** (a task starts after a task elsewhere) and **Insert project** (another project as one row with its dates and %; double-click opens it). Their dates are read again each time the plan opens | Resource › Team pool; Project › Other projects |
+| 16 | **Your own table**: pick from 30+ columns (and your custom fields), group by owner, phase, status, sprint, release, calendar and more with counts and sums, filter rows, and **formula columns** like `[Finish] - [Baseline finish]` with green / amber / red lights; CSV | View › Table and groups |
+| 17 | **Timeline strip** above the Gantt chart: phases, milestones and any task you mark | View › Timeline; right-click › Show on the timeline |
+| 18 | **Print / PDF with page setup**: A4, A3, Letter, Legal; landscape or portrait; date range; fit to 1 or 2 pages wide; header, footer and "Page x of y"; legend; timeline | Report › PDF / print |
 
-```json
-"Storage": { "RootPath": "D:\\VaikunthFiles", "MaxFileMb": 200 }
-```
+The Hindi switch covers the new buttons and windows too (about 975 phrases now).
 
-Leave `RootPath` empty to use `App_Data\VaikunthFiles` inside the folder where the site is hosted, or give a local folder
-or a share such as `\\fileserver\VaikunthFiles` (the app pool account needs read/write rights on it).
+### Tested (round 4)
+In Chrome, mock mode: insert above lands above the selected row; the right-click menu opens with 18 actions; copy/paste and cut/paste; fill down; inactive; start-no-earlier-than, must-start-on, as-late-as-possible and finish-no-later-than (with its clash warning); deadline flag; calendar days; a split task finishing later by the pause; repeating weekly task (6 times); actual start moving a task; update project (mark done and move unfinished work); Baseline and Baseline 1 saved; earned value (SPI 1.08, CPI 1.33 on the sample); a 6-day site calendar; the table grouped by owner with a slip formula and lights; timeline; print to an A4 PDF with header and page numbers; waiting for a task in a second project and inserting that project; team pool saved, read back and load across projects. Every round 1 to 3 test still passes; no script errors.
 
-Inside the folder:
+### Good to know
+- A typed start on an auto task still acts as "start no earlier than", as before. Pick "As soon as possible" and clear Start to let it move earlier.
+- Fit to 2 pages wide splits the chart across pages side by side; tape or view them together.
+- The team pool and the load view read every project you can open (up to the last 60), so they are as complete as your access.
 
-| App | File |
-|---|---|
-| Akshara Pages (Word) | `{client id}/Pages/{file id}.json` (the page's HTML and page size) |
-| Hrishikesha Workbook (Excel) | `{client id}/Workbook/{file id}.json` (sheets → cells, `=formula`, bold, fill, number format) |
-| Vishwaroopa Slides (PowerPoint) | `{client id}/Slides/{file id}.json` (theme, slides → boxes, pictures, speaker notes) |
+## Round 5: spreadsheet table and the last Project features
 
-The JSON shapes are the classes in `Vaikunth.DtoLibrary/DocumentDtos.cs`. A save writes a temporary file first and swaps it
-in only after the database has accepted it (rights and storage quota), so a failed save never leaves half a file.
-Deleting a file sets `IsDeleted = 1` (with `DeletedBy`, `DeletedUtc`) and keeps the file on disk.
-`MaxFileMb` is the largest one save may be; `web.config` in Vaikunth.Office.Web lets IIS accept that size too.
+- **The Gantt table works like a spreadsheet.** Click a cell once and type; double-click opens the task window. Enter goes down, Tab goes right, the arrows move, Esc cancels, Ctrl+Z undoes. You can type the name, duration (`5d`, `2w`, `16h`, `3ed` for calendar days, `5d?` for a rough guess, `0` for a milestone), start, finish, predecessors (`2, 3SS+1d, 4FS-50%`), resources (`Sandy, Priya[50%]`), % complete, work, points and deadline. Grid lines and row numbers; drag a heading's edge to widen a column (double-click the edge to reset). Click the row number and press Delete to remove the task.
+- **Several people on one task.** Task window › People on this task: person, share of their day, and an own rate for this task. The first person is the owner. With Effort-driven on, adding people makes the task shorter. Cost, the team planner, leveling and the team pool count everyone.
+- **How the work spreads** (contours): even, more at the start or end, most in the middle, gently in the middle, peak early, peak late.
+- **Hours by day** (View tab and Resource tab): every task and person, day by day, by task or by person. Type hours like a timesheet; a blue cell is one you typed, clear it to go back.
+- **Rates that change from a date**: person window › New rate from. Cost uses the rate that applies on each day.
+- **Gaps in % and calendar days**: type `2`, `3ed` or `50%` as the gap; Project XML keeps them.
+- **Bar styles** (Format tab › Colour by rule): colour bars by type, priority, status, owner, sprint, release, component, label, critical, late or manual, and pick the text beside each bar.
+- **Edit a project shown inside this one**: double-click its row (or right-click › Edit the project inside) to change that plan's task names, dates, % done and owners from here.
+- The sheet runs to the bottom of the page: empty numbered rows you can click and type a task name into, and the timeline reaches the right edge.
+- Windows: more space under full-width boxes, no stray scrollbar in small windows, and a window grows to show an open list in full.
+- Fixed: double-clicking a Gantt row sometimes did nothing, because the row was redrawn after the first click.
 
-Back up both the database **and** the storage folder.
+## The four limits, now fixed
 
-Upgrading a database made with an earlier version (file content inside the table): `Vaikunth_Update.sql` moves the
-content to `Vaikunth_DocumentsToMove`, and the site writes the files to the storage folder when it next starts.
+### 1. Open .mpp files directly
+Drop a Microsoft Project .mpp file on File › Import, the same as .xml or .mpx. The server reads it with MPXJ (a free, open-source library used by many planning tools) and brings in tasks, phases, milestones, links, people and holidays. Password-protected or damaged files get a plain message, with the Save-as-XML route as a fallback.
+- Tested with real .mpp files from Project 2000 to 2019 (MPXJ's public test files): tasks, links and people came through.
+- Export stays **Project XML**, which Microsoft Project opens. Writing .mpp itself needs the paid Aspose.Tasks library; we left that out on purpose.
 
-## My account (everyone, the super admin too)
+### 2. Sign-off you can prove
+The client types their name and email, gets a 6-digit code by email (10 minutes, 5 tries), then signs off. The server then:
+- takes a **fingerprint** (SHA-256) of the milestone and every task leading to it: names, dates and lengths;
+- **seals** the sign-off with the company's own ECDSA P-256 key, together with the email, time, IP address and note;
+- emails the client a **certificate link**, and puts it in the project owner's Inbox.
 
-Profile menu → **My account** changes your own name, email (the one you sign in with) and password. Every change needs
-your current password. With a database, the super admin is created on `/setup` and changes their email and password here.
-In mock mode the super admin starts as `Mock:SuperAdminEmail` / `Mock:Password` from appsettings.json; changes made in
-My account last until the app restarts. **Profile photo** in the same menu stores a small photo in the database.
+The certificate page (no sign-in) checks the seal every time it is opened and says one of three things: "Genuine and unchanged", "Genuine, but the plan has changed since", or "This certificate doesn't check out". The planner shows the same warning on the milestone. It prints to PDF.
+- **Back up** `App_Data/files/keys/planner-signoff-key.pem` (made on first use). Without it, old certificates can't be checked.
+- Mail must be set up (Smtp settings) for the code to reach the client. With no SMTP host, mails go to the local outbox folder, which is only good for testing.
+- It is a strong electronic record, not an Aadhaar eSign or DSC signature. Those need an account with a licensed provider (eMudhra, NSDL and similar); the certificate page can be extended for that later.
 
-## Invites, passwords and email
+### 3. Hindi screens
+View tab › **हिन्दी / English**. The ribbon, windows, views, messages and toasts switch to Hindi at once, with no reload; the choice is kept in the browser. About 870 phrases are translated, with Devanagari fonts (Nirmala UI, Mangal, Noto Sans Devanagari).
+- Names, dates and anything you typed stay as they are.
+- A few long messages that are built from pieces may stay partly English.
+- The client page and certificate stay in English.
+- The translation is ours: please have a native speaker read it before customers see it. Fix or add phrases at the top of `planner-hi.js` ("English": "हिन्दी").
 
-1. **Super admin → client admin.** On `/admin`, *New client* asks for the admin's name and email and offers two choices:
-   *Email a set-password link* (default) or *Set a temporary password*. With the link, the admin shows as **Admin invited**
-   until they set a password; *Resend* sends a fresh link.
-2. **Client admin → office members.** The client admin's **People** page (`/team`) invites each member by name and email,
-   with role (Member or Admin) and the apps they get. Each member gets a set-password link. The admin can also resend an
-   invite, send a reset link, switch someone off, or change their role.
-3. **Set password.** `/account/set-password?token=…` checks the link, shows the password rules, saves the password,
-   and sends the person to sign in with their email filled in.
-4. **Forgot password.** `/account/forgot` sends a reset link. It answers the same way whether or not the email exists.
+### 4. Mail to issue, tested
+In mock mode, Priya Sharma's Inbox now has two client mails (sign in as priya.sharma@acme.com). Connect › Mail to issue listed them, guessed the urgent one as a high-priority bug, made the issue with the mail in its notes, gave it to Arjun and told him in his Inbox. Leave from calendar read Arjun's 2 leave days.
 
-Links: invite links last 7 days, reset links 2 hours. Each link works once, a new link cancels older ones, and one link
-per person per minute. Only a SHA-256 hash of the token is stored (`Vaikunth_PasswordLinks`).
+### Windows on short screens
+On laptops with short screens, long windows such as New task cut off their Save button. The shared window style now keeps the bottom bar fixed and scrolls the middle. One line in `vaikunth.css`, so every app gets it:
+`.vk-dialog.vk-split > .vk-dialog-inner { … grid-template-rows: minmax(0, 1fr); … }`
+If you've changed `vaikunth.css` yourself since, add just that one property instead of copying the file. Checked in Planner, Workbook, Pages and Slides at 1280×520 to 1366×640, and on a phone size.
 
-### Email setup
+### If the first build fails
+The MPXJ download fails with "PKIX path building failed" when an office proxy inspects HTTPS. Either build once on an open network, or add your proxy's certificate to the Java certificate store that IKVM uses (`keytool -importcert` into the `cacerts` under `~/.nuget/packages/ikvm*`).
 
-Fill the `Smtp` section of `src/Vaikunth.Office.Web/appsettings.json` (Host, Port, EnableSsl, UserName, Password, FromAddress, FromName, optional OutboxPath),
-and set `Suite:PublicBaseUrl` to the public address so links in emails point to the right site.
-When you run the site on your own machine (localhost, 127.0.0.1), email links use the local address instead, so a link
-from a test email opens your local copy and not the live site.
-While `Smtp:Host` is empty, emails are written as `.html` files to the outbox folder
-(default `%TEMP%/vaikunth-office-outbox`) and in Development you can read them at **/dev/outbox**.
+## Tested
+In a real browser (Chrome, mock mode): every new view and dialog opens with no script errors; workflow and WIP refusals; custom field, release, related issue (both sides), estimate saved; time log; watch; attachment upload and download; saved search; automation; Fix the delay applied and undone; finish odds; Slides report, budget and invoice made (IGST, Karnataka → Maharashtra); stand-up sent; client page on and off; offline copy kept and saved on reconnect; plan from a sentence in Hindi and English. New this round: real .mpp imports; email code (wrong code refused), sealed sign-off, certificate genuine, then "changed since" after a task was renamed, and a tampered certificate refused; mail to issue; Hindi switch on and off and kept after reload; short-screen windows. Round 5: spreadsheet typing in every editable column (with wrong dates, phase links and circles refused), Tab/Enter/arrows, column width, row delete and undo; a team of two with effort-driven shortening and per-person cost; hours typed by day; a rate change raising cost; a 3-calendar-day gap; bar colour rules and label text; editing a task of another plan from inside, checked on the other plan. All earlier tests still pass, and earned value and costs give the same numbers as round 4. JavaScript checked as ES5.
 
-Mock people (password `vaikunth123`): superadmin@vaikunth.local; Acme Corp admin priya.sharma@acme.com,
-members arjun.nair@acme.com, fatima.khan@acme.com (admin), rohan.das@acme.com, meera.iyer@acme.com (invited, no password yet),
-kabir.singh@acme.com (switched off).
+## Limits that remain
+- Saving as .mpp needs the paid Aspose.Tasks; export is Project XML.
+- Contours keep the task's length (Microsoft Project stretches it instead), and hours typed by day aren't written to Project XML.
+- Editing a project inside changes its names, dates, % done and owners; its links and dates are worked out again when that plan opens.
+- Sign-off is not Aadhaar eSign/DSC (needs a licensed provider account).
+- Hindi: a few built-up messages, the client page and the certificate stay English; get a native speaker review.
+- **Status report** goes to Slides; make the PDF from Slides. **Invoice** goes to Workbook; check it with your accountant before you send it.
+- Mail to issue reads your own Inbox; forwarding to a special address isn't there yet.
+- The new Agile fields aren't written into Project XML (Microsoft Project has no place for them).
 
-## Home (/)
-Everyone lands on the same full-screen workspace as People and the super admin page, in light and dark: a hero with the
-greeting (from the person's own clock), the verse and one-click new files, the seven apps circling the suite logo,
-app cards (Open / New, locked when not in the plan), key figures (edited today, recent files, starred, apps, events this week, unread mail) and a
-Recent files grid (modern-table: search, filters, columns, paging). Pick a file and use the bar above the list:
-Open (or double-click), Download (Word .docx, Excel .xlsx, Planner .xlsx and PDF are made on the server at
-/{app}/editor/download?id=; Slides opens its editor, which downloads the .pptx at once), Rename, Star / Unstar and
-Delete (asks first; the file is kept in the database so an admin can bring it back). Routes: POST /files/rename,
-/files/delete, /files/star. The side rail's highlight slides from the page you came from; the app cards have a slow
-light running round them and icons that turn slowly in 3D (all motion stops when the computer asks for reduced motion).
-File: Views/Home/Index.cshtml; styles in css/workspace.css (Home section).
-
-## People page (/team, client admins)
-The same full-screen workspace as the super admin page: a side rail (Apps, People), the header, a toolbar (Refresh,
-Add person, Edit, Send link, Make admin / member, Switch off / on, Export, Print), key figures (people, licenses,
-waiting to join, switched off, storage), a people grid with photos or initials, and a details pane for the selected person.
-The Add and Edit windows use the modern-input, modern-dropdown-with-label and modern-datepicker-with-label tag helpers.
-Saves go through AJAX with toasts, and changing a role or switching someone off asks first in a message box.
-Files: Views/Team/Index.cshtml, js/team.js.
-
-## The super admin screen (/admin)
-Laid out like ShankhNaad, in glass: a side rail (Clients), a header card with the theme button, the clock and your menu
-(About, My account, Profile photo, Maximize, Theme Light/Dark, Log out), then a title bar with the toolbar:
-Refresh, New client, Edit, Delete, Record payment, Let in again, Export (CSV for Excel), Print, Pause / Resume and Email admin link.
-Under it: key figures (clients, users, storage, money received this month, still to come) and three tabs.
-- **Clients**: a grid with Filters (status, plan, admin), search, Columns, sorting and paging. Pick a row to open its
-  details on the right: usage, plan, apps, files, admin, and Change plan.
-- **Payments**: the payment rules, a Billed vs Received chart, "Who has paid" (one row per client) and "Money received".
-- **Edit client** also corrects the client admin's name and email. If the admin hasn't signed in yet, a new welcome
-  email goes to the corrected address at once and the old link stops working.
-- When an email can't be sent, the message says why (password refused, server not reachable, SSL/port mismatch,
-  sender not allowed), so the Smtp settings can be fixed.
-- **Plans and limits**: one card per plan (licenses, storage, price, apps) with Save.
-- Delete works only on a paused client. A ShankhNaad-style message box lists what will be lost and asks you to type
-  its short name. It removes its people, the list of files in the database and its folder on the server.
-  Deleting a payment asks in the same message box.
-- **Messages** are toasts at the top right (as in ShankhNaad): animated, they close by themselves (errors stay longer),
-  hovering keeps them open and × closes them. Scripts: js/web-control/toast.js and messagebox.js.
-- **No page reloads.** Saving, Refresh, the windows and the toolbar actions send the form with AJAX; the server answers
-  with the message, then only the page content (a partial view, header `X-Partial: 1`) is fetched and put in place.
-  The open tab and selected row stay. F5 still loads the whole page. Script: js/ajax-panel.js (VKPanel).
-- Pages: Views/Admin/Index.cshtml, Views/Shared/_AdminLayout.cshtml; scripts js/workspace.js and js/admin.js; styles css/workspace.css.
-
-## Billing (super admin)
-- **The bill is worked out for you**: licenses × the plan's price per user, every month. A plan priced ₹0 is free:
-  its clients are never billed, never shown as late and never blocked.
-- **Payment rules** (Payments tab): the due day (1st to 28th of every month), how many days after the due day a client
-  is blocked, and whether blocking is automatic. Pick **Default rules** in the client list to set them for every client,
-  or pick a client and turn on **Own rules** to give it its own due day, grace days and auto-block. Turn it off to put
-  the client back on the defaults. The "Who has paid" grid shows each client's rule (for example "5th · 7 days · own").
-  Picking a row in that grid opens its rules. Database: Tenants.DueDay / GraceDays / AutoBlock (empty = default).
-- **States**: Paid, Due (before the due day), Overdue (after the due day, shown in amber on the client for the grace days),
-  Blocked (grace days over and Auto-block on), On hold, Free, Not started.
-- **Record payment**: pick the client, the month it pays for, the amount, the date, how it was paid (Bank transfer, UPI,
-  Cheque, Cash, Card), a reference and a note. A month is paid when what was received covers that month's bill.
-  A blocked client that pays everything it owes is let in again at once.
-- **Let in again**: lets a blocked client sign in until a date you pick, even before it pays. Take it off to block again.
-- Blocked people see a clear message at sign-in, and anyone already signed in is signed out. Tenant admins see a banner
-  on their home page when the bill is due within 7 days, overdue or on hold.
-- The check runs when the admin page opens, after every money action, and every hour in the background (BillingSweepService).
-- Database: Tenants.BillingFrom / BillingHoldUntil / BillingBlocked, Vaikunth_BillingSettings, Vaikunth_Payments.
-  When an existing database is upgraded, its clients are billed from the 1st of next month, so nobody is blocked by surprise.
-  Change "Billing starts" in Edit client to bill from an earlier month.
-
-## Shashwat Reader (PDFs)
-- **Open PDF** (or drop a PDF on the page), up to 100 MB. It is saved on the server in `{client}/Reader/{file}.json`
-  with the PDF inside (base64), so it counts toward the client's storage.
-- Pages drawn by pdf.js, with thumbnails, page number box, zoom (Fit width, Whole page, 50 to 200%), rotate and Night reading.
-- **Find** searches the text of every page and highlights the matches. Text can be selected and copied.
-- **Notes** (four colours) and **bookmarks** per page, saved with the file, so everyone who opens it sees them.
-- **Download** gives back the original PDF.
-- Opening another PDF into a file that already has one makes a new Reader file, so notes never end up on the wrong PDF.
-
-## Dhruva Planner (projects)
-- One file = one project: name, start and end dates, a description, board columns and tasks.
-- Each task: title, status (column), priority, owner, start, due, progress, milestone, notes.
-- **Board**: drag cards between columns; rename a column by typing on it; add or remove (empty) columns.
-- **List**: sortable table; tick a task to mark it done.
-- **Timeline**: days or weeks, today line, weekends shaded; drag a bar to move a task, drag its right edge to change the due date.
-- Summary strip: tasks, % done, overdue, due in 7 days, next milestone. Filter by owner, find a task, hide done.
-- **Download / Excel** makes an .xlsx with a Tasks sheet (filter, frozen header) and a Summary sheet with live formulas.
-
-## Vaijayanti Days (calendar, /days)
-- Month, week, day and agenda views; a mini month, "Coming up" and a colour key on the left. Keys: T today, M/W/D/A views, N new, arrows move.
-- Click a day or an hour to add an event there. Each event: title, start and end (half-hour steps) or all day, place or link, notes, colour, and people of the same company.
-- Invited people see it in their calendar and get "Invitation: ..." in Sudarshana Inbox (only people added since the last save). They answer Yes, Maybe or No; the organiser sees who is going.
-- Only the organiser can change or delete an event. Times are stored in UTC and shown in each browser's own time; an all-day event covers whole days.
-- Tables `Vaikunth_Events`, `Vaikunth_EventPeople`; procedures `Vaikunth_Event_*`. Service: `ICalendarService` (SQL and mock).
-
-## Sudarshana Inbox (mail, /inbox)
-- Folders (Inbox, Starred, Sent, Drafts, Trash with counts), the message list (search, All / Unread) and a reading pane. The open message is shown in a sandboxed frame, and bodies are cleaned of scripts and event handlers when saved.
-- New email, Reply, Reply all, Forward, Star, Mark unread, Delete (to Trash; in Trash, for good after a question), Put back, Empty Trash, Print, drafts.
-- To / Cc suggest the company's people as you type. Their addresses are delivered inside Vaikunth Desk at once; any other address gets a real email through the Smtp settings (or the outbox while Smtp:Host is empty).
-- Each person has their own copy (folder, read, starred). New mail is looked for every minute; the rail shows the unread count on every page.
-- Keys: C new, R reply, A reply all, F forward, S star, U unread, Delete, J/K next and back, Ctrl+Enter sends.
-- Tables `Vaikunth_Mail`, `Vaikunth_MailBox`; procedures `Vaikunth_Mail_*`. Service: `IMailService` (SQL and mock).
-
-## Upgrading a database to seven apps
-Run `database/Vaikunth_Update.sql` again. The first time, plans and clients that had all five apps (31) get the calendar and
-mail too (127) and the defaults become 127; the four new tables and their procedures are added. A plan or client that had only
-some apps keeps exactly those; turn the new apps on in Plans and limits or Edit client. Until the script has run, the calendar and
-mail pages show a note instead of failing, and the home page shows 0 for them.
-
-## Upgrading a database from three apps to five
-Run `database/Vaikunth_Update.sql` again. The first time, plans and clients that had all three apps (7) get the two new
-apps too (31), the Documents check allows AppKind 4 (Reader) and 5 (Planner), and the defaults become 31. A plan or client
-that had only some apps keeps exactly those; turn the new apps on in Plans and limits or Edit client. Running it again changes nothing.
-
-## Moving between pages without reloading (Apps, Calendar, Inbox, People, Clients)
-- A click on a side-rail item (or the brand, or the Calendar and Inbox cards on Home) fetches only the page's content
-  (`X-Partial: 1`, rendered with `Views/Shared/_PanelLayout.cshtml`) and puts it inside `<main>`. The rail, header,
-  theme, fonts, jQuery and the controls stay loaded. Code: `navigation` part of `Vaikunth.UI/wwwroot/js/ajax-panel.js`.
-- A page's styles are added to `<head>` once and its scripts run once; a link hovered for a moment is fetched ahead
-  (kept 20 seconds; any save clears it). Back and Forward work. F5, Ctrl+click and the editors (own tabs) load normally.
-- Pages that can be opened again this way: home.js, team.js, admin.js, days.js and inbox.js only act when their
-  page is on screen, and keep their document-wide listeners to one.
-- Super admin and People: the header, toolbar and figures stay put, only the part under them (`.vk-ws-scroll`) scrolls.
-- Bundles go out with Brotli or gzip (scripts, styles, SVG only) and are cached for a year by their `?v=hash`.
-
-## Bundles (one request for all styles, one for all scripts)
-All CSS and JS are joined into bundles (Vaikunth.UI/Infrastructure/Bundles.cs), served at /bundles/{name}?v={hash}:
-site.css and site.js (every page), workspace.css and workspace.js (Home, People, super admin), one small script per
-workspace page (home.js, team.js, admin.js) and per editor one CSS bundle (editor.css + the app's) and one JS bundle
-({pages|workbook|slides|reader|planner}.css/.js); the calendar and mail add days.css/js and inbox.css/js to the workspace bundles. Every page loads 4 files; the Reader also loads pdf.js's worker,
-which pdf.js starts itself. The shared bundles are fetched once and then come from the browser's cache. Outside Development they are minified (NUglify) and the browser keeps
-them for a year; a changed file gives a new hash, so it is fetched again. In a view: `<vk-bundle name="site.css" />`.
-To add a file, add its path to `BundleConfig.All`.
-
-## Tag helpers (Vaikunth.UI/TagHelpers)
-
-`vk-app-icon`, `vk-app-tile`, `vk-input`, `vk-checkbox`, `vk-verse`, `vk-app-bar`,
-`vk-ribbon` / `vk-ribbon-tab` / `vk-ribbon-group` / `vk-ribbon-btn` / `vk-ribbon-select` / `vk-ribbon-color` / `vk-ribbon-sep`,
-`vk-dialog`, `vk-sheet-grid`, `vk-status-bar`. Ribbon buttons render `data-cmd`; each app's script handles the commands.
-
-ShankhNaad's controls are in too (TagHelpers/Modern, wwwroot/js/web-control, wwwroot/css/web-control, lib/modern-controls),
-in Vaikunth colours, light and dark (css/Theme/vaikunth-controls.css): `modern-table` (grid with filters, search,
-columns, sorting, paging, badges), `modern-input`, `modern-dropdown-with-label`, `modern-datepicker-with-label`,
-`modern-month-year-picker`, `modern-radio-group`, `modern-checkbox` and `modern-column-chart`. The super admin screen uses them everywhere.
-
-## What the editors do today
-
-Each of the three Office-style editors has its own full ribbon. The ribbon is a floating card under a gradient app bar; a glowing pill slides to the chosen tab and big commands have icon tiles
-(editor.css, vaikunth.js placeInk). Windows (vk-dialog) are a frosted card with a round close button in the corner. The layout and wording are our own design (not a copy of
-Microsoft's), built from the `vk-ribbon-*` tag helpers, in light and dark.
-
-- **Akshara Pages** (documents; opens and saves Word .docx): File, Home, Insert, Layout, References, Review, View and Help tabs.
-  Pages show as separate sheets of paper (pages-flow.js moves a block that would cross the bottom margin to the next sheet,
-  using screen-only CSS, so the saved document never changes). View › Page movement: Vertical, or Side to side like an open book.
-- **Hrishikesha Workbook** (spreadsheets; opens and saves Excel .xlsx): File, Home, Insert, Share, Page Layout, Formulas, Data, Review, View, Draw and Help tabs,
-  with readable cell text in dark mode (text colour follows the fill).
-  Sheets are as big as Excel's: 1,048,576 rows × 16,384 columns (A to XFD). The grid draws only the rows and columns in
-  view (workbook.js: geometry + spacer cells), and grows as you scroll, type, paste or jump (Ctrl+arrow, name box).
-  Speed for big sheets: formulas remember which cells and ranges they read (workbook-engine.js: E.dirty), so typing or
-  pasting works out again only the formulas that use the changed cells (RAND, NOW and TODAY always run again). Undo for
-  typing keeps only the changed cells. A workbook holds up to 5,000,000 filled cells (WB.CAP); a change past that is taken
-  back with a message. Big sorts (over 20,000 rows) and CSV files up to 100 MB run on a helper thread (WB.work) in steps
-  (WB.steps) with a progress bar (WB.busy). Saves over 64 KB go gzip-compressed (UseRequestDecompression on the server),
-  one at a time, and the version history kept in the file is held to about 12 million characters.
-  Home also has the cell styles gallery (Normal, Bad, Good, Neutral, Calculation, Check cell, Explanatory, Input,
-  Linked cell, Note), Orientation (turned and stacked text, kept in .xlsx) and Add-ins (tidy spaces, case, amount in
-  words in Indian rupees, random and serial numbers, formulas to values).
-- **All three editors**: the app bar box is "Tell me what you want to do" (Alt+Q): it finds any ribbon command by its words and runs it.
-  Each Home tab has an Add-ins group (Pages: amount in words, tidy spaces, curly quotes, empty paragraphs, filler text,
-  date, time, reading ease; Slides: agenda and thank-you slides, Title Case titles, tidy spaces, empty boxes, amount in
-  words, presenting time). A ribbon tab that is too wide for the window drops the words beside small buttons on its
-  right-hand groups (VK.fitRibbon).
-  Pages Home (pages-home.js): styles gallery with paragraph and word styles (No spacing, Intense quote, Strong, Emphasis,
-  references, Book title …), text effects, multilevel lists (1.1.1, 1.a.i, Article/Section, bullets) and sort A to Z.
-  Slides Home (slides-home.js): character spacing, text direction, columns, bullet and number styles, and
-  Convert to SmartArt (process, blocks, list, steps, cycle), all kept in the .pptx where PowerPoint supports them.
-- **Launcher file list**: delete, rename and star post with fetch and reload only the list (GET /files/list), never the
-  page. New (hero buttons and app cards) asks for the file name first (POST /{app}/editor/create), adds it to the list
-  and opens it in a new tab. A Refresh button reloads the list, and it also refreshes when you come back to the tab.
-  An app card's Open opens the file picked in the list when it belongs to that app, otherwise that app's newest file.
-- **Windows (all apps)**: every window is a vk-dialog tag helper (vk-dialog-foot for your own buttons, vk-dialog-hero
-  for the About heading). a tinted title band with a handle; drag it to move the window (double-click puts it back in the
-  middle), the cursor starts in the first box, roomier fields with custom drop-downs, and an Esc hint in the footer.
-- **Vishwaroopa Slides** (presentations; opens and saves PowerPoint .pptx): File, Home, Insert, Draw, Design, Transitions, Animations, Slide Show, Review,
-  View and Help, plus a Shape Format tab that appears when a shape is selected.
-  - Slides: thumbnail rail with drag to reorder, sections, 8 layouts with placeholders, hide slide, speaker notes, outline,
-    slide sorter and notes page views, ruler, gridlines, guides, zoom.
-  - Content: text with bullets and levels, 22 shapes, WordArt, tables, charts (column, bar, line, pie, doughnut, area),
-    pictures and photo albums, icons, diagrams, links, video and audio, symbols, equations, header and footer.
-  - Draw: pen, highlighter, eraser and ink-to-shape.
-  - Design: 8 themes with 4 variants each, 16:9 or 4:3, backgrounds, design ideas.
-  - Motion: 8 slide transitions and 13 animation effects (entrance, emphasis, exit) with an animation pane, timing and order.
-  - Slide Show: from start or current slide, presenter view with next slide, notes and timer, pen, laser, captions,
-    rehearse timings, loop, custom shows and reading view.
-  - Review: spelling, comments, accessibility check, read aloud and statistics.
-  - File: versions, export as .pptx (with transitions and animations), PNG, HTML, outline .txt, and print.
+## Trademarks
+Our own names and look throughout. The UI says "Agile", never another product's name. Microsoft Project is named only in the import note, as a trademark of Microsoft Corporation. MPXJ is open source (LGPL) and used unchanged as a NuGet package.

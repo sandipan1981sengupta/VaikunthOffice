@@ -155,9 +155,10 @@
         leaves.forEach(function (t) { var w = t.milestone ? 0 : (t.dur || 1); wsum += w; wdone += w * (PL.isDone(t) ? 100 : t.progress || 0) / 100; });
         var avg = wsum ? Math.round(wdone / wsum * 100) : 0;
         $("projName").textContent = $("docTitle").value || "Project";
-        $("projDates").textContent = (plan.start ? nice(plan.start, true) + " → " + nice(plan.end, true) : "Set the start date in Project information") +
+        var none = !leaves.some(function (t) { return !t.inactive; });
+        $("projDates").textContent = (plan.start ? (none ? "Starts " + nice(plan.start, true) + " · no tasks yet" : nice(plan.start, true) + " → " + nice(plan.end, true)) : "Set the start date in Project information") +
             (plan.statusDate ? " · status date " + nice(plan.statusDate, true) : "");
-        $("kFinish").textContent = plan.end ? nice(plan.end, true) : "-";
+        $("kFinish").textContent = plan.end && !none ? nice(plan.end, true) : "-";
         var slip = $("kSlip"), bEnd = null;
         plan.tasks.forEach(function (t) { if (t.bDue) { var b = dn(t.bDue); bEnd = bEnd === null ? b : Math.max(bEnd, b); } });
         if (bEnd !== null && plan.end) {
@@ -414,7 +415,7 @@
     function drawPreds() {
         $("tPreds").innerHTML = preds.length ? preds.map(function (d, i) {
             var x = PL.byId(d.id);
-            return "<li><span class='pl-key'>" + esc(x ? x.key : "?") + "</span><b>" + esc(x ? x.title : "(deleted task)") + "</b><small>" + PL.DEPS[d.type || "FS"] + (d.lag ? (d.lag > 0 ? " + " : " − ") + Math.abs(d.lag) + " day" + (Math.abs(d.lag) === 1 ? "" : "s") : "") + "</small>" +
+            return "<li><span class='pl-key'>" + esc(x ? x.key : "?") + "</span><b>" + esc(x ? x.title : "(deleted task)") + "</b><small>" + PL.DEPS[d.type || "FS"] + (d.lag ? (d.lag > 0 ? " + " : " − ") + PL.lagText(Math.abs(d.lag), d.lagUnit) : "") + "</small>" +
                 "<button type='button' class='pl-icon-btn' data-del-pred='" + i + "' title='Remove this link' aria-label='Remove this link'><i class='fa fa-times'></i></button></li>";
         }).join("") : "<li class='vk-muted'>No links yet. This task can start any time.</li>";
     }
@@ -424,7 +425,9 @@
         var p = PL.byId(id); if (!p) return;
         if (editing && PL.wouldLoop(editing, p)) { VK.toast("That would make a circle: " + p.key + " already waits for this task.", "warning"); return; }
         if (preds.some(function (d) { return d.id === id; })) { VK.toast("That link is already there."); return; }
-        preds.push({ id: id, type: ddv("#pdType") || "FS", lag: parseInt(getModernInputValue("#pdLag"), 10) || 0 });
+        var lg = PL.parseLag(getModernInputValue("#pdLag"));
+        if (lg === null) { VK.toast("Type the gap as days (2), calendar days (3ed) or a share of that task (50%).", "warning"); return; }
+        preds.push({ id: id, type: ddv("#pdType") || "FS", lag: lg.lag, lagUnit: lg.unit === "d" ? null : lg.unit });
         setModernDropdownWithLabelValue("#pdTask", ""); setModernInputValue("#pdLag", "");
         drawPreds();
     });
@@ -458,7 +461,7 @@
         setModernCheckboxValue("#tMilestone", t ? !!t.milestone : !!preset.milestone);
         setModernInputValue("#tLabels", t ? t.labels : "");
         setModernInputValue("#tNotes", t ? t.notes : "");
-        preds = t ? t.deps.map(function (d) { return { id: d.id, type: d.type, lag: d.lag }; }) : [];
+        preds = t ? t.deps.map(function (d) { return { id: d.id, type: d.type, lag: d.lag, lagUnit: d.lagUnit || null }; }) : [];
         drawPreds(); whenHint();
         $("tDelete").hidden = !t;
         PL.taskOpen.forEach(function (fn) { try { fn(t, preset); } catch (e) { if (window.console) console.error(e); } });
@@ -516,8 +519,9 @@
         PL.taskSave.forEach(function (fn) { try { var c = fn(t, isNew); if (c) changes.push(c); } catch (e) { if (window.console) console.error(e); } });
         if (isNew) {
             // a new task goes below the selected one, at the same level
-            var after = PL.selTasks().slice(-1)[0], at = after ? plan.tasks.indexOf(after) + 1 + PL.descendants(after).length : plan.tasks.length;
-            if (after) t.level = after.level;
+            var above = preset.above ? PL.byId(preset.above) : null;
+            var after = above ? null : PL.selTasks().slice(-1)[0], at = above ? plan.tasks.indexOf(above) : after ? plan.tasks.indexOf(after) + 1 + PL.descendants(after).length : plan.tasks.length;
+            if (above) t.level = above.level; else if (after) t.level = after.level;
             plan.tasks.splice(at, 0, t);
             PL.logOn(t, "created it");
         } else if (changes.length) PL.logOn(t, "changed " + changes.slice(0, 4).join(", "));
@@ -733,6 +737,8 @@
         PL.changed();
         VK.toast("Project information saved.", "success");
     });
+    $("projName").title = "Click to rename";
+    $("projName").addEventListener("click", function () { $("docTitle").focus(); $("docTitle").select(); });
     $("docTitle").addEventListener("change", function () { summary(); if (!PL.sandbox) VK.save(PL.content()); });
 
     // ---------- keyboard ----------

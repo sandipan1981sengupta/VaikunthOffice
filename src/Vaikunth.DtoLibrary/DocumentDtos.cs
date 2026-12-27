@@ -572,6 +572,23 @@ public sealed class PlannerTaskDto
     public bool Billable { get; set; }
     /// <summary>A milestone's fee in rupees, for billing by milestone.</summary>
     public decimal? Fee { get; set; }
+    // ---- Project-style scheduling (round 4) ----
+    /// <summary>"" (as soon as possible) | alap | snet | snlt | fnet | fnlt | mso | mfo</summary>
+    public string? CType { get; set; }
+    public DateOnly? CDate { get; set; }
+    public DateOnly? Deadline { get; set; }
+    /// <summary>Inactive tasks stay in the plan but move no dates and cost nothing.</summary>
+    public bool Inactive { get; set; }
+    public DateOnly? AStart { get; set; }
+    public DateOnly? AFinish { get; set; }
+    /// <summary>Share of the owner's day spent on the task, in % (100 = full time).</summary>
+    public int? Units { get; set; }
+    /// <summary>Elapsed duration: every calendar day counts.</summary>
+    public bool Elapsed { get; set; }
+    /// <summary>Everyone on the task (the first is the owner). Empty = only Owner, full time.</summary>
+    public List<PlannerAssignDto>? Assign { get; set; }
+    /// <summary>How work spreads over the days: flat | back | front | bell | turtle | early | late</summary>
+    public string? Contour { get; set; }
 }
 
 public sealed class PlannerIssueLinkDto
@@ -624,6 +641,16 @@ public sealed class PlannerDepDto
     public string Id { get; set; } = "";
     public string Type { get; set; } = "FS";
     public int Lag { get; set; }
+    /// <summary>d (working days, the default) | ed (calendar days) | % (share of the task it waits for)</summary>
+    public string? LagUnit { get; set; }
+}
+
+/// <summary>One person on a task, with their share of the day (100 = full time) and an optional own rate.</summary>
+public sealed class PlannerAssignDto
+{
+    public string Name { get; set; } = "";
+    public int Units { get; set; } = 100;
+    public decimal? Rate { get; set; }
 }
 
 public sealed class PlannerSprintDto

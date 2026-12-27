@@ -18,6 +18,14 @@ public sealed record PlanImport(PlannerContent Plan, string Name, string Format,
 /// </summary>
 public static class ProjectXml
 {
+    /// <summary>Microsoft Project's constraint numbers: 0 as soon as possible, 1 as late as possible, 2 must start on, 3 must finish on,
+    /// 4 start no earlier than, 5 start no later than, 6 finish no earlier than, 7 finish no later than.</summary>
+    private static int CTypeCode(PlannerTaskDto t) => t.CType switch
+    {
+        "alap" => 1, "mso" => 2, "mfo" => 3, "snet" => 4, "snlt" => 5, "fnet" => 6, "fnlt" => 7,
+        _ => t.Start is null ? 0 : 4
+    };
+
     private static readonly XNamespace Ns = "http://schemas.microsoft.com/project";
     private const string AgileFieldId = "188743731";   // Text1
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -116,7 +124,8 @@ public static class ProjectXml
             new XElement(Ns + "Start", At(start, dayStart)), new XElement(Ns + "Finish", At(end, dayEnd)), new XElement(Ns + "Summary", 1)));
         var outline = new List<int>();
         var people = plan.People.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
-        var owners = tasks.Where(t => !string.IsNullOrWhiteSpace(t.Owner)).Select(t => t.Owner.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var owners = tasks.SelectMany(t => (t.Assign is { Count: > 0 } ? t.Assign.Select(x => x.Name) : new[] { t.Owner }))
+            .Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var p in plan.People) if (!owners.Contains(p.Name, StringComparer.OrdinalIgnoreCase)) owners.Add(p.Name);
         var resUid = owners.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => x.i + 1, StringComparer.OrdinalIgnoreCase);
         var assignments = new XElement(Ns + "Assignments");
@@ -144,8 +153,13 @@ public static class ProjectXml
                 new XElement(Ns + "Milestone", t.Milestone ? 1 : 0), new XElement(Ns + "Summary", summary ? 1 : 0),
                 new XElement(Ns + "Manual", t.Sched == "manual" && !summary ? 1 : 0),
                 new XElement(Ns + "PercentComplete", t.Status == "done" ? 100 : Math.Clamp(t.Progress, 0, 100)),
-                new XElement(Ns + "ConstraintType", summary || t.Start is null ? 0 : 4));
-            if (!summary && t.Start is DateOnly cs) x.Add(new XElement(Ns + "ConstraintDate", At(cs, dayStart)));
+                new XElement(Ns + "ConstraintType", summary ? 0 : CTypeCode(t)));
+            if (!summary && (t.CType is { Length: > 0 } && t.CType != "alap" ? t.CDate : t.CType == "alap" ? null : t.Start) is DateOnly cs)
+                x.Add(new XElement(Ns + "ConstraintDate", At(cs, t.CType is "fnet" or "fnlt" or "mfo" ? dayEnd : dayStart)));
+            if (t.Deadline is DateOnly dl) x.Add(new XElement(Ns + "Deadline", At(dl, dayEnd)));
+            if (t.Inactive) x.Add(new XElement(Ns + "Active", 0));
+            if (!summary && t.AStart is DateOnly ast) x.Add(new XElement(Ns + "ActualStart", At(ast, dayStart)));
+            if (!summary && t.AFinish is DateOnly afi) x.Add(new XElement(Ns + "ActualFinish", At(afi, dayEnd)));
             if (!string.IsNullOrWhiteSpace(t.Notes)) x.Add(new XElement(Ns + "Notes", t.Notes));
             foreach (var dep in t.Deps)
             {
@@ -154,8 +168,9 @@ public static class ProjectXml
                     new XElement(Ns + "PredecessorUID", pu),
                     new XElement(Ns + "Type", dep.Type switch { "FF" => 0, "SF" => 2, "SS" => 3, _ => 1 }),
                     new XElement(Ns + "CrossProject", 0),
-                    new XElement(Ns + "LinkLag", dep.Lag * hours * 60 * 10),   // tenths of a minute
-                    new XElement(Ns + "LagFormat", 7)));
+                    // tenths of a minute; % lags are stored as tenths of a percent, calendar days in 24-hour days
+                    new XElement(Ns + "LinkLag", dep.LagUnit == "%" ? dep.Lag * 10 : dep.LagUnit == "ed" ? dep.Lag * 24 * 60 * 10 : dep.Lag * hours * 60 * 10),
+                    new XElement(Ns + "LagFormat", dep.LagUnit == "%" ? 19 : dep.LagUnit == "ed" ? 8 : 7)));
             }
             var agile = new List<string>();
             if (!string.IsNullOrEmpty(t.Key)) agile.Add("key=" + t.Key);
@@ -171,13 +186,16 @@ public static class ProjectXml
                     new XElement(Ns + "Duration", Dur(days * hours)), new XElement(Ns + "DurationFormat", 7)));
             xTasks.Add(x);
 
-            if (!summary && !t.Milestone && !string.IsNullOrWhiteSpace(t.Owner) && resUid.TryGetValue(t.Owner.Trim(), out var ru))
+            var team = t.Assign is { Count: > 0 } ? t.Assign : (string.IsNullOrWhiteSpace(t.Owner) ? new List<PlannerAssignDto>() : [new PlannerAssignDto { Name = t.Owner, Units = t.Units ?? 100 }]);
+            var unitSum = Math.Max(1, team.Sum(m => Math.Max(1, m.Units)));
+            foreach (var m in team)
             {
-                var work = t.Work ?? days * hours;
+                if (summary || t.Milestone || !resUid.TryGetValue(m.Name.Trim(), out var ru)) continue;
+                var work = t.Work is double tw ? tw * Math.Max(1, m.Units) / unitSum : days * hours * Math.Max(1, m.Units) / 100.0;
                 assignments.Add(new XElement(Ns + "Assignment",
                     new XElement(Ns + "UID", aUid++), new XElement(Ns + "TaskUID", i + 1), new XElement(Ns + "ResourceUID", ru),
                     new XElement(Ns + "PercentWorkComplete", t.Status == "done" ? 100 : Math.Clamp(t.Progress, 0, 100)),
-                    new XElement(Ns + "Units", 1), new XElement(Ns + "Work", Dur(work)),
+                    new XElement(Ns + "Units", (Math.Max(1, m.Units) / 100.0).ToString(Inv)), new XElement(Ns + "Work", Dur(work)),
                     new XElement(Ns + "Start", At(s, dayStart)), new XElement(Ns + "Finish", At(f, dayEnd))));
             }
         }
@@ -320,6 +338,7 @@ public static class ProjectXml
             }
         var ownerOf = new Dictionary<string, string>();
         var workOf = new Dictionary<string, double>();
+        var teamOf = new Dictionary<string, List<PlannerAssignDto>>();
         if (One(root, "Assignments") is { } asg)
             foreach (var a in All(asg, "Assignment"))
             {
@@ -327,6 +346,11 @@ public static class ProjectXml
                 if (!resNames.TryGetValue(V(a, "ResourceUID") ?? "", out var rn)) continue;
                 var kind = plan.People.FirstOrDefault(p => p.Name == rn)?.Kind;
                 if (kind == "work" && !ownerOf.ContainsKey(tu)) ownerOf[tu] = rn;
+                if (kind == "work")
+                {
+                    var u = (int)Math.Round(Dbl(V(a, "Units") ?? "1") * 100);
+                    (teamOf.TryGetValue(tu, out var tl) ? tl : teamOf[tu] = new()).Add(new PlannerAssignDto { Name = rn, Units = u <= 0 ? 100 : Math.Min(300, u) });
+                }
                 workOf[tu] = workOf.GetValueOrDefault(tu) + Hours(V(a, "Work"));
             }
 
@@ -362,8 +386,16 @@ public static class ProjectXml
                 Owner = ownerOf.GetValueOrDefault(uid, ""),
                 Work = workOf.TryGetValue(uid, out var w) && w > 0 ? Math.Round(w, 1) : null
             };
+            if (teamOf.TryGetValue(uid, out var team) && (team.Count > 1 || team[0].Units != 100)) t.Assign = team;
             foreach (var b in All(x, "Baseline"))
                 if (I(V(b, "Number"), 0) == 0) { t.BStart = Date(V(b, "Start")); t.BDue = Date(V(b, "Finish")); }
+            var ctc = I(V(x, "ConstraintType"), 0);
+            if (ctc is >= 1 and <= 7 && !(ctc == 4 && t.Sched == "auto" && Date(V(x, "ConstraintDate")) == t.Start))
+            { t.CType = ctc switch { 1 => "alap", 2 => "mso", 3 => "mfo", 4 => "snet", 5 => "snlt", 6 => "fnet", _ => "fnlt" }; t.CDate = ctc == 1 ? null : Date(V(x, "ConstraintDate")); }
+            t.Deadline = Date(V(x, "Deadline"));
+            t.Inactive = V(x, "Active") == "0";
+            if (pct > 0) t.AStart = Date(V(x, "ActualStart"));
+            if (pct >= 100) t.AFinish = Date(V(x, "ActualFinish"));
             foreach (var ea in All(x, "ExtendedAttribute"))
                 if (V(ea, "FieldID") == AgileFieldId && V(ea, "Value") is { } val) ApplyAgile(t, val, plan, sprintIds);
             idOf[uid] = t.Id;
@@ -375,8 +407,11 @@ public static class ProjectXml
             {
                 if (!idOf.TryGetValue(V(pl, "PredecessorUID") ?? "", out var pid) || pid == t.Id) continue;
                 var lagFmt = I(V(pl, "LagFormat"), 7);
-                var lagDays = lagFmt is 19 or 20 ? 0 : (int)Math.Round(Dbl(V(pl, "LinkLag")) / 10.0 / 60.0 / hpd);
-                t.Deps.Add(new PlannerDepDto { Id = pid, Type = I(V(pl, "Type"), 1) switch { 0 => "FF", 2 => "SF", 3 => "SS", _ => "FS" }, Lag = lagDays });
+                var lagRaw = Dbl(V(pl, "LinkLag"));
+                var pctLag = lagFmt is 19 or 20;
+                var edLag = lagFmt is 4 or 6 or 8 or 10 or 12;   // elapsed minutes, hours, days, weeks, months
+                var lagDays = pctLag ? (int)Math.Round(lagRaw / 10.0) : edLag ? (int)Math.Round(lagRaw / 10.0 / 60.0 / 24.0) : (int)Math.Round(lagRaw / 10.0 / 60.0 / hpd);
+                t.Deps.Add(new PlannerDepDto { Id = pid, Type = I(V(pl, "Type"), 1) switch { 0 => "FF", 2 => "SF", 3 => "SS", _ => "FS" }, Lag = lagDays, LagUnit = pctLag ? "%" : edLag ? "ed" : null });
                 links++;
             }
         plan.Tasks = raw.Select(r => r.T).ToList();

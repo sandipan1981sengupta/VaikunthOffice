@@ -97,15 +97,17 @@
     function loads(from, to) {
         var out = {};
         leaves().forEach(function (t) {
-            if (!t.owner || t.milestone || t._s == null || PL.isDone(t)) return;
-            var p = PL.person(t.owner); if (p && p.kind && p.kind !== "work") return;
-            var days = Math.max(1, t.dur), per = (t._w || days * plan.calendar.hours) / days;
-            for (var d = Math.max(t._s, from); d <= Math.min(t._f, to); d++) {
-                if (!PL.isWork(d)) continue;
-                out[t.owner] = out[t.owner] || {};
-                out[t.owner][d] = (out[t.owner][d] || 0) + per;
-                (out[t.owner]["t" + d] = out[t.owner]["t" + d] || []).push(t.key);
-            }
+            if (t.milestone || t._s == null || PL.isDone(t) || t.inactive) return;
+            PL.team(t).forEach(function (m) {
+                var p = PL.person(m.name); if (p && p.kind && p.kind !== "work") return;
+                var row = (t._tp || {})[m.name] || {};
+                Object.keys(row).forEach(function (k) {
+                    var d = +k; if (d < from || d > to || !row[k]) return;
+                    out[m.name] = out[m.name] || {};
+                    out[m.name][d] = (out[m.name][d] || 0) + row[k];
+                    (out[m.name]["t" + d] = out[m.name]["t" + d] || []).push(t.key);
+                });
+            });
         });
         return out;
     }
@@ -252,6 +254,7 @@
         setModernInputValue("#rGroup", p ? p.group || "" : "");
         if (p && !PL.peopleNames().some(function (n) { return n === p.name; })) setModernInputValue("#rOther", p.name);
         $("rDelete").hidden = !p;
+        (PL.personOpen || []).forEach(function (fn) { try { fn(p); } catch (e) { if (window.console) console.error(e); } });
         $("personDialog").showModal();
     }
     VK.on("addPerson", function () { openPerson(null); });
@@ -272,6 +275,7 @@
         p.maxUnits = +(PL.ddv("#rUnits") || 100); p.group = (getModernInputValue("#rGroup") || "").trim();
         var email = PL.company.filter(function (c) { return c.name === p.name; })[0]; if (email) p.email = email.email;
         if (old && old !== p.name) plan.tasks.forEach(function (t) { if (t.owner === old) t.owner = p.name; });
+        (PL.personSave || []).forEach(function (fn) { try { fn(p); } catch (e) { if (window.console) console.error(e); } });
         VK.closeDialog($("personDialog"));
         PL.changed();
         VK.toast(isNew ? p.name + " added to this project." : p.name + " saved.", "success");

@@ -104,7 +104,7 @@ public static class BundleConfig
             UI + "js/vk-fields.js", UI + "js/vk-forms.js",
             "_content/Vaikunth.DhruvaPlanner/js/planner-core.js", "_content/Vaikunth.DhruvaPlanner/js/planner.js", "_content/Vaikunth.DhruvaPlanner/js/planner-gantt.js",
             "_content/Vaikunth.DhruvaPlanner/js/planner-agile.js", "_content/Vaikunth.DhruvaPlanner/js/planner-views.js", "_content/Vaikunth.DhruvaPlanner/js/planner-io.js",
-            "_content/Vaikunth.DhruvaPlanner/js/planner-pro.js", "_content/Vaikunth.DhruvaPlanner/js/planner-smart.js", "_content/Vaikunth.DhruvaPlanner/js/planner-suite.js", "_content/Vaikunth.DhruvaPlanner/js/planner-hi.js"
+            "_content/Vaikunth.DhruvaPlanner/js/planner-pro.js", "_content/Vaikunth.DhruvaPlanner/js/planner-smart.js", "_content/Vaikunth.DhruvaPlanner/js/planner-suite.js", "_content/Vaikunth.DhruvaPlanner/js/planner-mpp.js", "_content/Vaikunth.DhruvaPlanner/js/planner-grid.js", "_content/Vaikunth.DhruvaPlanner/js/planner-hi.js"
         ],
         // calendar and mail live in the workspace, so they only add their own file to workspace.css / workspace.js
         ["days.css"] = ["_content/Vaikunth.VaijayantiDays/css/days.css"],
