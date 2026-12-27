@@ -18,6 +18,7 @@
     var admins = people.Count(p => p.Role == AppRoles.TenantAdmin && p.IsActive);
     var ok = TempData["Ok"] as string;
     var error = TempData["Error"] as string;
+    var noRows = new List<Dictionary<string, object?>>();   // Free up space: filled when the window opens
 
     // a round picture for the grid: the person's photo, or their initials on their colour
     string[][] tones = [["#2B2F86", "#4F55C8"], ["#115C45", "#22A37A"], ["#C24A1C", "#E8956A"], ["#0F7C7A", "#14A3A0"], ["#8A5A00", "#E8B04B"], ["#6D28D9", "#A78BFA"]];
@@ -70,7 +71,8 @@
                        tooltip="Invited: send the invite again. Signed up: email a link to choose a new password." />
         <vk-action-btn text="Make admin" icon="id-badge" cmd="toggleRole" tone="violet" tooltip="Make the selected person an admin, or a member again" />
         <vk-action-btn text="Switch off" icon="ban" cmd="toggleActive" tone="red" tooltip="Stop the selected person signing in, or let them in again. Their files stay." />
-        <vk-action-btn text="Export" icon="file-excel-o" cmd="exportGrid" tone="green" separator="true" tooltip="Download the list as a CSV file for Excel" />
+        <vk-action-btn text="Free up space" icon="hdd-o" cmd="freeSpace" tone="teal" separator="true" tooltip="See which files take the most storage, and delete the ones you don't need" />
+        <vk-action-btn text="Export" icon="file-excel-o" cmd="exportGrid" tone="green" tooltip="Download the list as a CSV file for Excel" />
         <vk-action-btn text="Print" icon="print" cmd="print" tone="slate" tooltip="Print this page" />
     </vk-action-header>
 
@@ -204,6 +206,36 @@
         </div>
         <modern-datepicker-with-label id="editPersonJoined" name="joiningDate" label="Joining date"></modern-datepicker-with-label>
     </vk-group>
+</vk-dialog>
+
+@* ---- Free up space: the company's files, biggest first ---- *@
+<vk-dialog id="storageDialog" title="Free up space" subtitle="Your company's files, biggest first. Tick the ones you don't need and delete them together."
+           icon="hdd-o" ok-text="Delete ticked" ok-icon="trash" ok-cmd="storageDelete" ok-tone="danger" ok-id="storageDeleteBtn" cancel-text="Close" width="1080px"
+           tip="Deleted files leave everyone's list and stop counting towards storage. Legal holds and your keep rules still apply.">
+    <div class="vk-store-head">
+        <div class="vk-store-use">
+            <div class="vk-store-figs"><b id="storeUsed">-</b> <span id="storeOf"></span></div>
+            <div class="vk-store-bar"><span id="storeBar"></span></div>
+            <small id="storeFree"></small>
+        </div>
+        <div class="vk-store-apps" id="storeApps"></div>
+    </div>
+    <modern-table id="storageGrid" name="_storageFile"
+                  grid-name="Files by size" icon="hdd-o" icon-background-color="#E6F6F4" icon-color="#0F766E"
+                  searchable="true" search-placeholder="Search files or people..."
+                  show-filter-button="false" column-toggle="false" selectable="false" checkable="true" enable-paging="true" page-size="8"
+                  row-height="50px" header-height="42px" row-font-size="13.5px"
+                  row-id-field="Id" table-height="430px" items="noRows">
+        <column field="Id" header="Id" visible="false" filterable="false" sortable="false"></column>
+        <column field="Icon" header=" " type="image" image-size="28px" width="52px" filterable="false" sortable="false"></column>
+        <column field="Name" header="Name" width="300px" filterable="false"></column>
+        <column field="App" header="App" type="badge" width="120px" filterable="false">
+            @foreach (var a in SuiteApps.FileApps) { <badge value="@a.KindOne" color="@a.Tint"></badge> }
+        </column>
+        <column field="Owner" header="Made by" width="160px" filterable="false"></column>
+        <column field="Size" header="Size" width="110px" sortable="false" filterable="false"></column>
+        <column field="Modified" header="Changed" width="130px" filterable="false"></column>
+    </modern-table>
 </vk-dialog>
 
 <script type="application/json" id="teamCfg">@Html.Raw(JsonSerializer.Serialize(new

@@ -69,8 +69,44 @@ window.VKHome = (function ($) {
         set("hubDate", now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
     }
 
+    // ---- tick boxes: several files at once ----
+    function ticked() { var a = api(); return a && a.getChecked ? a.getChecked() : []; }
+    function showTicks(rows) {
+        var n = rows.length;
+        document.querySelectorAll('.vk-abtn[data-cmd="fileDelete"]').forEach(function (b) {
+            var s = b.querySelector("span"); if (s) s.textContent = n ? "Delete " + n + " ticked" : "Delete";
+            b.setAttribute("title", n ? "Delete the " + n + " ticked " + (n === 1 ? "file" : "files") + " together" : "Delete the file");
+        });
+        if (!n) { fill(current()); return; }
+        var bar = el("fileBar"); if (!bar) return;
+        bar.setAttribute("data-state", "selected");
+        var ic = el("fbIcon");
+        ic.innerHTML = '<i class="fa fa-check-square-o" aria-hidden="true"></i>';
+        ic.style.removeProperty("--app");
+        set("fbName", n + (n === 1 ? " file ticked" : " files ticked"));
+        set("fbSub", "Delete removes all the ticked files together. Untick a file to leave it out, or use the box at the top of the list to tick or untick them all.");
+    }
+    function deleteMany(rows, title, lead) {
+        var n = rows.length, word = n === 1 ? "file" : "files";
+        var names = rows.slice(0, 5).map(function (r) { return "<li>" + esc(r.title) + " <small>(" + esc(r.AppName) + ")</small></li>"; }).join("") +
+            (n > 5 ? "<li><small>and " + (n - 5) + " more</small></li>" : "");
+        confirmMessageBox({
+            title: title, type: "error", icon: "warning", danger: true,
+            confirmText: "Delete " + n + " " + word, cancelText: "Cancel", asHtml: true,
+            text: "<p class='vk-mb-lead'>" + lead + "</p>" +
+                "<ul class='vk-mb-list'>" + names + "</ul>" +
+                "<p class='vk-mb-sub'>Files someone else made are skipped. Download anything you may need first. Your admin can still bring them back.</p>",
+            onConfirm: function () {
+                var fd = {}; // ids go as documentIds[0..n]
+                rows.forEach(function (r, i) { fd["documentIds[" + i + "]"] = r.Id; });
+                post("/files/delete-all", fd);
+            }
+        });
+    }
+
     function fill(f) {
         var bar = el("fileBar"); if (!bar) return;
+        if (ticked().length) { showTicks(ticked()); return; }
         bar.setAttribute("data-state", f ? "selected" : "empty");
         var ic = el("fbIcon");
         if (!f) {
@@ -119,7 +155,9 @@ window.VKHome = (function ($) {
         post("/files/star", { documentId: f.Id, starred: f.starred ? "false" : "true", title: f.title }, f.Id);
     });
     VK.on("fileDelete", function () {
-        var f = need(); if (!f) return;
+        var t = ticked();
+        if (t.length) { deleteMany(t, "Delete the " + t.length + " ticked " + (t.length === 1 ? "file" : "files") + "?", "These ticked files go out of everyone's list:"); return; }
+        var f = current(); if (!f) { VK.toast("Pick a file in Recent files, or tick the ones you want to delete.", "info"); return; }
         confirmMessageBox({
             title: "Delete " + f.title + "?", type: "error", icon: "warning", danger: true,
             confirmText: "Delete", cancelText: "Cancel", asHtml: true,
@@ -134,20 +172,8 @@ window.VKHome = (function ($) {
         var all = a.getAllRows(), rows = a.getViewRows ? a.getViewRows() : all;
         if (!rows.length) { VK.toast("There are no files in the list to delete.", "info"); return; }
         var narrowed = rows.length < all.length, n = rows.length, word = n === 1 ? "file" : "files";
-        var names = rows.slice(0, 5).map(function (r) { return "<li>" + esc(r.title) + " <small>(" + esc(r.AppName) + ")</small></li>"; }).join("") +
-            (n > 5 ? "<li><small>and " + (n - 5) + " more</small></li>" : "");
-        confirmMessageBox({
-            title: (narrowed ? "Delete the " + n + " " + word + " shown?" : "Delete all " + n + " " + word + "?"), type: "error", icon: "warning", danger: true,
-            confirmText: "Delete " + n + " " + word, cancelText: "Cancel", asHtml: true,
-            text: "<p class='vk-mb-lead'>" + (narrowed ? "Only the files your search or filter shows go." : "Every file in your Recent files list goes.") + "</p>" +
-                "<ul class='vk-mb-list'>" + names + "</ul>" +
-                "<p class='vk-mb-sub'>Files someone else made are skipped. Download anything you may need first. Your admin can still bring them back.</p>",
-            onConfirm: function () {
-                var fd = { }; // ids go as documentIds[0..n]
-                rows.forEach(function (r, i) { fd["documentIds[" + i + "]"] = r.Id; });
-                post("/files/delete-all", fd);
-            }
-        });
+        deleteMany(rows, narrowed ? "Delete the " + n + " " + word + " shown?" : "Delete all " + n + " " + word + "?",
+            narrowed ? "Only the files your search or filter shows go." : "Every file in your Recent files list goes.");
     });
 
     VK.on("fileRefresh", function () { refresh(); });
@@ -230,6 +256,7 @@ window.VKHome = (function ($) {
             document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && document.getElementById("recentGrid")) refresh(); });
         }
         $("#recentGrid").on("table:select", function (e, row) { fill(row || null); });
+        $("#recentGrid").on("table:check", function (e, rows) { showTicks(rows || []); });
         // rename: posted here (not by the page loader), then only the list reloads
         $("#renameDialog").off("submit.vkhome").on("submit.vkhome", "form", function (e) {
             if (e.originalEvent && e.originalEvent.submitter && e.originalEvent.submitter.getAttribute("formmethod") === "dialog") return;

@@ -20,6 +20,16 @@
     var thisMonth = Money.FirstOfMonth(today);
     var rules = billing.Settings;
     var firstPlan = plans.Skip(1).FirstOrDefault()?.PlanId ?? plans.FirstOrDefault()?.PlanId ?? 1;
+    // storage is typed as a number and a unit (MB, GB or TB); a hidden field sends it in MB as before
+    var sizeUnits = new List<(string, string)> { ("MB", "MB"), ("GB", "GB"), ("TB", "TB") };
+    (string Num, string Unit) SizeOf(long? mb)
+    {
+        if (mb is null) return ("", "GB");
+        var v = mb.Value;
+        if (v >= 1048576 && v % 1048576 == 0) return ((v / 1048576).ToString(inv), "TB");
+        if (v >= 1024) return ((v / 1024d).ToString("0.##", inv), "GB");
+        return (v.ToString(inv), "MB");
+    }
     var planItems = plans.Select(p => (p.PlanId.ToString(inv),
         $"{p.Name} · {p.MaxUsers} users · {Sizes.Bytes(p.StorageQuotaMb * 1048576)} · {(p.PricePerUser == 0 ? "free" : Money.Rupees(p.PricePerUser) + " a user")}")).ToList();
 
@@ -408,7 +418,12 @@
                     <div class="vk-plan-label">Capacity</div>
                     <div class="vk-form-2">
                         <modern-input id="@($"pUsers{p.PlanId}")" name="MaxUsers" label="Licenses (users)" input-type="int" value="@p.MaxUsers.ToString(inv)" mandatory="true" label-font-size="13.5px"></modern-input>
-                        <modern-input id="@($"pStore{p.PlanId}")" name="StorageQuotaMb" label="Storage (MB)" input-type="int" value="@p.StorageQuotaMb.ToString(inv)" mandatory="true" label-font-size="13.5px"></modern-input>
+                        @{ var ps = SizeOf(p.StorageQuotaMb); }
+                        <div class="vk-size-pair" data-vk-size>
+                            <modern-input id="@($"pStore{p.PlanId}")" name="_storageNum" label="Storage" input-type="currency" value="@ps.Num" mandatory="true" label-font-size="13.5px"></modern-input>
+                            <modern-dropdown-with-label id="@($"pStore{p.PlanId}_unit")" name="_storageUnit" label="Unit" items="sizeUnits" value="@ps.Unit"></modern-dropdown-with-label>
+                            <input type="hidden" name="StorageQuotaMb" value="@p.StorageQuotaMb.ToString(inv)" data-vk-size-mb />
+                        </div>
                     </div>
                     <div class="vk-plan-label">Price</div>
                     <div class="vk-form-2">
@@ -455,7 +470,11 @@
         <modern-input id="npName" name="Name" label="Plan name" mandatory="true" placeholder="Silver" max-length="50" label-font-size="13.5px"></modern-input>
         <div class="vk-form-2">
             <modern-input id="npUsers" name="MaxUsers" label="Licenses (users)" input-type="int" value="25" mandatory="true" label-font-size="13.5px"></modern-input>
-            <modern-input id="npStore" name="StorageQuotaMb" label="Storage (MB)" input-type="int" value="5120" mandatory="true" label-font-size="13.5px"></modern-input>
+            <div class="vk-size-pair" data-vk-size>
+                <modern-input id="npStore" name="_storageNum" label="Storage" input-type="currency" value="5" mandatory="true" label-font-size="13.5px"></modern-input>
+                <modern-dropdown-with-label id="npStore_unit" name="_storageUnit" label="Unit" items="sizeUnits" value="GB"></modern-dropdown-with-label>
+                <input type="hidden" name="StorageQuotaMb" value="5120" data-vk-size-mb />
+            </div>
         </div>
         <div class="vk-form-2">
             <modern-input id="npPrice" name="PricePerUser" label="₹ per user a month (0 = free)" input-type="currency" value="0" label-font-size="13.5px"></modern-input>
@@ -511,7 +530,11 @@
     <vk-group title="Limits|for this client">
         <div class="vk-form-2">
             <modern-input id="EditMaxUsers" name="MaxUsersOverride" label="Licenses (blank = plan's)" input-type="int" label-font-size="13.5px"></modern-input>
-            <modern-input id="EditStorage" name="StorageQuotaMbOverride" label="Storage in MB (blank = plan's)" input-type="int" label-font-size="13.5px"></modern-input>
+            <div class="vk-size-pair" data-vk-size>
+                <modern-input id="EditStorage" name="_storageNum" label="Storage (blank = plan's)" input-type="currency" label-font-size="13.5px"></modern-input>
+                <modern-dropdown-with-label id="EditStorage_unit" name="_storageUnit" label="Unit" items="sizeUnits" value="GB"></modern-dropdown-with-label>
+                <input type="hidden" name="StorageQuotaMbOverride" value="" data-vk-size-mb />
+            </div>
         </div>
         <div class="vk-form-2">
             <modern-input id="EditPrice" name="PricePerUserOverride" label="₹ per user a month (blank = plan's)" input-type="currency" label-font-size="13.5px"></modern-input>

@@ -110,6 +110,40 @@ window.VKAdmin = (function ($) {
         el("actActive").value = fields.isActive == null ? "" : String(fields.isActive);
         f.submit();
     }
+    // ---- storage typed as a number and a unit; the hidden field next to them sends MB ----
+    var UNIT_MB = { MB: 1, GB: 1024, TB: 1048576 };
+    function sizeParts(box) {
+        return { num: box.querySelector('input[name="_storageNum"]'), unit: box.querySelector('input[type=hidden][name="_storageUnit"]'), mb: box.querySelector("[data-vk-size-mb]") };
+    }
+    function sizeSync(box) {
+        if (!box) return;
+        var p = sizeParts(box), raw = (p.num.value || "").trim(), n = parseFloat(raw), k = UNIT_MB[(p.unit && p.unit.value) || "GB"] || 1024;
+        p.mb.value = raw === "" || isNaN(n) ? "" : String(Math.max(1, Math.round(n * k)));
+    }
+    /** Shows mb as the friendliest unit: 2 TB, 10 GB, 1.5 GB, 500 MB (null = blank). */
+    function setSize(box, mb) {
+        if (!box) return;
+        var p = sizeParts(box), num = "", unit = "GB";
+        if (mb != null && mb !== "") {
+            mb = +mb;
+            if (mb >= 1048576 && mb % 1048576 === 0) { num = String(mb / 1048576); unit = "TB"; }
+            else if (mb >= 1024) { num = String(Math.round(mb / 1024 * 100) / 100); unit = "GB"; }
+            else { num = String(mb); unit = "MB"; }
+        }
+        setModernInputValue("#" + p.num.id, num);
+        setModernDropdownWithLabelValue("#" + p.unit.id.replace(/_value$/, ""), unit);
+        p.mb.value = mb == null || mb === "" ? "" : String(mb);
+    }
+    function sizeText(mb) {
+        mb = +mb || 0;
+        if (mb >= 1048576) return (Math.round(mb / 1048576 * 100) / 100) + " TB";
+        if (mb >= 1024) return (Math.round(mb / 1024 * 100) / 100) + " GB";
+        return mb + " MB";
+    }
+    $(document).on("input change", '[data-vk-size] input[name="_storageNum"]', function () { sizeSync(this.closest("[data-vk-size]")); });
+    $(document).on("dropdown:change", "[data-vk-size]", function () { sizeSync(this); });
+    document.addEventListener("submit", function (e) { if (e.target && e.target.querySelectorAll) e.target.querySelectorAll("[data-vk-size]").forEach(sizeSync); }, true);
+
     VK.on("refresh", function () {
         if (window.VKPanel) { window.VKPanel.reload().then(function () { VK.toast("Up to date.", "success", { duration: 1800 }); }); return; }
         var u = new URL(location.href);
@@ -152,8 +186,8 @@ window.VKAdmin = (function ($) {
         setModernDropdownWithLabelValue("#EditPlanId", String(c.planId));
         setModernInputValue("#EditMaxUsers", c.maxUsers);
         var st = el("EditStorage");
-        setModernInputValue("#EditStorage", c.storageOverrideMb == null ? "" : c.storageOverrideMb);
-        st.placeholder = "Now " + c.quotaMb + " MB from the plan";
+        setSize(st.closest("[data-vk-size]"), c.storageOverrideMb);
+        st.placeholder = "Now " + sizeText(c.quotaMb) + " from the plan";
         cfg.appNames.forEach(function (a) {
             var box = document.querySelector('#editClient input[name="apps"][value="' + a.flag + '"]');
             if (box) box.checked = (c.apps & a.flag) !== 0;

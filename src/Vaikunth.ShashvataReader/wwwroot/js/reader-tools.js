@@ -407,7 +407,7 @@
         if (u.add) removeMark(u.add, true);
         else if (u.restore) { u.restore.forEach(function (m) { marks().push(m); }); var pg = {}; u.restore.forEach(function (m) { pg[m.page] = 1; }); Object.keys(pg).forEach(function (n) { paint(+n); }); RD.changed(); countMarks(); }
         else if (u.move) { var m = byId(u.move); if (m) { for (var k in u.from) if (u.from[k] != null) m[k] = u.from[k]; paint(m.page); RD.changed(); } }
-        else if (u.pages) { st().marks = u.pages.marks; st().notes = u.pages.notes; st().bookmarks = u.pages.bookmarks; st().forms = u.pages.forms; RD.replacePdf(u.pages.bytes).then(function () { VK.toast("Pages put back."); }); }
+        else if (u.pages) { st().marks = u.pages.marks; st().notes = u.pages.notes; st().bookmarks = u.pages.bookmarks; st().forms = u.pages.forms; (u.pages.bytes ? RD.replacePdf(u.pages.bytes) : RD.useVersion(u.pages.v, u.pages.size)).then(function () { VK.toast("Pages put back."); }, function (e) { VK.toast("Couldn't put the pages back: " + (e && e.message || e)); }); }
     }
     VK.on("markUndo", undo);
     VK.on("markClearPage", function () {
@@ -667,7 +667,7 @@
         $("printDialog").showModal();
     }
     VK.on("printPdf", openPrint);
-    $("printRange") && $("printRange").addEventListener("focus", function () { var r = document.querySelector('input[name="printWhich"][value="range"]'); if (r) r.checked = true; });
+    $("printRange") && $("printRange").addEventListener("input", function () { var r = document.querySelector('input[name="printWhich"][value="range"]'); if (r) r.checked = true; });
     var printing = false;
     VK.on("printGo", function () {
         if (printing) return;
@@ -708,11 +708,55 @@
     var PDFLIB = "/_content/Vaikunth.UI/lib/pdflib/pdf-lib.min.js";
     function pdfLib() { return window.PDFLib ? Promise.resolve(window.PDFLib) : VK.loadScript(PDFLIB).then(function () { return window.PDFLib; }); }
     function hexRgb(L, h) { h = /^#[0-9a-f]{6}$/i.test(h || "") ? h : "#1F2147"; return L.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255); }
-    function originalBytes() { return RD.fromBase64(st().pdf); }
+    /** The PDF as it was opened (a promise: a large file is fetched from the server first). */
+    function originalBytes() { return RD.getBytes(); }
     function baseBytes() {
         var pdf = RD.pdf();
-        if (pdf && formsDirty()) return pdf.saveDocument().then(function (b) { return b; }, function () { return originalBytes(); });
-        return Promise.resolve(originalBytes());
+        return originalBytes().then(function (orig) {
+            if (pdf && formsDirty()) return pdf.saveDocument().then(function (b) { return b; }, function () { return orig; });
+            return orig;
+        });
+    }
+    /** What Undo needs to put the pages back: the bytes, or in large-file mode the version on the server. */
+    function snapPages() {
+        var s = st();
+        return { bytes: s.pdf ? RD.fromBase64(s.pdf) : null, v: s.file || null, size: s.sizeBytes, marks: JSON.parse(JSON.stringify(s.marks || [])), notes: JSON.parse(JSON.stringify(s.notes || [])), bookmarks: (s.bookmarks || []).slice(), forms: s.forms };
+    }
+    /** Large-file mode: pages changed on the server. Added PDFs are sent first; their src numbers follow the order sent. */
+    function serverPages(items, extra) {
+        var used = {}, keys, toks = [], map = { 0: 0 }, chain = Promise.resolve();
+        items.forEach(function (it) { if (!it.blank && it.src > 0) used[it.src] = 1; });
+        keys = Object.keys(used).map(Number).sort(function (a, b) { return a - b; });
+        keys.forEach(function (k, j) {
+            map[k] = j + 1;
+            chain = chain.then(function () { var src = org.sources[k]; VK.toast("Sending " + (src.name || "the added PDF") + "…"); return RD.big.upload(src.file || new Blob([src.bytes])); }).then(function (t) { toks.push(t); });
+        });
+        return chain.then(function () {
+            var req = { sources: toks, items: items.map(function (it) { return { src: it.blank ? 0 : map[it.src], i: it.i || 0, rot: it.rot || 0, blank: !!it.blank, w: it.w || 0, h: it.h || 0, pic: it.pic || 0 }; }) };
+            for (var k in (extra || {})) req[k] = extra[k];
+            VK.toast("Changing the pages on the server…");
+            return RD.big.build(req);
+        });
+    }
+    /** Large-file mode: page pictures (redacted or squeezed pages) sent to the server one at a time. Resolves to the picture upload's id. */
+    function sendPictures(list, dpi, q, draw, progress, withMarks) {
+        return RD.big.post("/reader/pdf/begin?pics=true").then(function (res) {
+            var t = res.t, chain = Promise.resolve(), sizesOut = {};
+            list.forEach(function (n, k) {
+                chain = chain.then(function () {
+                    if (progress) progress(k, list.length, n);
+                    return pageImage(n, dpi, !!withMarks).then(function (img) {
+                        if (draw) draw(n, img);
+                        img.item = { pic: n, w: img.w, h: img.h };
+                        return new Promise(function (ok) { img.canvas.toBlob(ok, "image/jpeg", q); }).then(function (blob) {
+                            img.canvas.width = img.canvas.height = 0;
+                            return fetch("/reader/pdf/pic?t=" + t + "&n=" + n, { method: "POST", headers: { "RequestVerificationToken": (document.querySelector('input[name="__RequestVerificationToken"]') || {}).value || "", "Content-Type": "image/jpeg" }, body: blob });
+                        }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error || "a page picture didn't arrive"); sizesOut[n] = img.item; });
+                    });
+                });
+            });
+            return chain.then(function () { return { t: t, items: sizesOut }; });
+        });
     }
     function viewports() {
         var pdf = RD.pdf(), all = [];
@@ -798,20 +842,52 @@
     }
     function hasExtras() { return marks().length || (st().notes || []).length || formsDirty(); }
     VK.exportLocal = function (fileName) {
-        if (!st().pdf) return Promise.reject(new Error("open a PDF first"));
-        if (!hasExtras()) { VK.download(new Blob([originalBytes()], { type: "application/pdf" }), fileName); return Promise.resolve(); }
+        if (!RD.hasPdf()) return Promise.reject(new Error("open a PDF first"));
+        if (!hasExtras()) {
+            if (RD.isFile()) { location.href = RD.big.fileUrl(true, fileName); return Promise.resolve(); }
+            return originalBytes().then(function (b) { VK.download(new Blob([b], { type: "application/pdf" }), fileName); });
+        }
+        if (RD.tooBig()) {
+            if (!marks().length) { location.href = RD.big.fileUrl(true, fileName); VK.toast("Downloading the PDF. Notes stay in Shashwat Reader for a PDF this big."); return Promise.resolve(); }
+            return bigMarkedDownload(fileName);
+        }
         var job = RD.locked ? buildPictures() : buildMarked();
         return job.then(function (bytes) {
             VK.download(new Blob([bytes], { type: "application/pdf" }), fileName);
             if (RD.locked) VK.toast("This PDF has a password, so the copy with your marks is made of page pictures and has no password.");
         });
     };
-    VK.on("downloadOriginal", function () { if (!st().pdf) { VK.toast("Open a PDF first."); return; } VK.download(new Blob([originalBytes()], { type: "application/pdf" }), VK.fileName()); VK.toast("Downloaded the original PDF."); });
+    VK.on("downloadOriginal", function () {
+        if (!RD.hasPdf()) { VK.toast("Open a PDF first."); return; }
+        if (RD.isFile()) { location.href = RD.big.fileUrl(true, VK.fileName()); return; }
+        originalBytes().then(function (b) { VK.download(new Blob([b], { type: "application/pdf" }), VK.fileName()); VK.toast("Downloaded the original PDF."); });
+    });
+    /** A PDF too big for the browser: the pages with marks become pictures with the marks drawn in (made on the server);
+        every other page stays as it is, text and all. */
+    function bigMarkedDownload(fileName) {
+        var pages = {}; marks().forEach(function (m) { pages[m.page] = 1; });
+        var list = Object.keys(pages).map(Number).sort(function (a, b) { return a - b; });
+        if (list.length > 300) return Promise.reject(new Error("marks are on " + list.length + " pages; the most for a PDF this big is 300"));
+        VK.toast("Writing your marks into " + list.length + (list.length === 1 ? " page…" : " pages…"));
+        return sendPicturesWithMarks(list).then(function (p) {
+            var items = []; for (var i = 0; i < RD.sizes().length; i++) items.push(p.items[i + 1] || { src: 0, i: i });
+            return RD.big.build({ sources: [], pics: p.t, items: items });
+        }).then(function (r) {
+            location.href = "/reader/pdf/temp?t=" + r.t + "&name=" + encodeURIComponent(fileName || VK.fileName());
+            VK.toast("Downloading. The " + list.length + (list.length === 1 ? " page" : " pages") + " with marks are pictures; every other page is as it was.");
+        });
+    }
+    function sendPicturesWithMarks(list) { return sendPictures(list, 150, 0.9, null, null, true); }
 
     // ================= organise pages =================
     var org = null;   // { sources: [{ doc (pdf.js), bytes }], items: [{ src, i, rot, sel }], changed }
     var thumbCache = {};
     function newSaveContent(obj, title) {
+        if (obj.pdfBytes) {
+            var b = obj.pdfBytes; delete obj.pdfBytes; obj.sizeBytes = b.length;
+            if (b.length > RD.big.inlineMb * 1048576) return RD.big.upload(new Blob([b])).then(function (t) { return RD.big.newDocFrom(t, b.length, title, obj); });
+            obj.pdf = RD.toBase64(b);
+        }
         var token = document.querySelector('input[name="__RequestVerificationToken"]');
         var json = JSON.stringify({ documentId: null, title: title, content: JSON.stringify(obj) });
         var headers = { "Content-Type": "application/json", "RequestVerificationToken": token ? token.value : "" };
@@ -827,7 +903,7 @@
     }
     function openOrganise(then) {
         if (!canChangePages()) return;
-        baseBytes().then(function (bytes) {
+        mainSource().then(function (bytes) {
             org = { sources: [{ doc: RD.pdf(), bytes: bytes, name: "" }], items: [], changed: false };
             for (var i = 0; i < RD.sizes().length; i++) org.items.push({ src: 0, i: i, rot: 0, sel: false });
             thumbCache = {};
@@ -836,6 +912,8 @@
             if (then) then();
         });
     }
+    /** The PDF's bytes for building pages in the browser; none in large-file mode, where the server builds them. */
+    function mainSource() { return RD.isFile() ? Promise.resolve(null) : baseBytes(); }
     function orgLabel(it) { return it.blank ? "new" : it.src ? String.fromCharCode(65 + it.src) + (it.i + 1) : String(it.i + 1); }
     function drawOrg() {
         var grid = $("orgGrid");
@@ -848,17 +926,57 @@
         }).join("");
         var sel = org.items.filter(function (x) { return x.sel; }).length;
         $("orgCount").textContent = org.items.length + " pages" + (sel ? " · " + sel + " ticked" : "");
+        if (!thumbObs && window.IntersectionObserver) thumbObs = new IntersectionObserver(function (list) {
+            list.forEach(function (en) { if (en.isIntersecting) { thumbObs.unobserve(en.target); queueThumb(en.target); } });
+        }, { root: grid, rootMargin: "300px 0px" });
         grid.querySelectorAll("[data-thumb]").forEach(function (slot) {
             var key = slot.getAttribute("data-thumb");
-            if (thumbCache[key]) { slot.appendChild(thumbCache[key]); return; }
-            var parts = key.split(":"), src = org.sources[+parts[0]];
-            var c = document.createElement("canvas"); thumbCache[key] = c; slot.appendChild(c);
-            src.doc.getPage(+parts[1] + 1).then(function (p) {
-                var v = p.getViewport({ scale: 1 }), k = 240 / Math.max(v.width, v.height), vp = p.getViewport({ scale: k });
-                c.width = vp.width; c.height = vp.height; p.render({ canvasContext: c.getContext("2d"), viewport: vp });
-            });
+            if (thumbCache[key]) { slot.appendChild(thumbCache[key].c); if (!thumbCache[key].done) { if (thumbObs) thumbObs.observe(slot); else queueThumb(slot); } return; }
+            var c = document.createElement("canvas"); thumbCache[key] = { c: c, done: false, queued: false }; slot.appendChild(c);
+            if (thumbObs) thumbObs.observe(slot); else queueThumb(slot);
         });
     }
+    // Thumbnails are drawn only when they scroll into view, two at a time, and all drawing stops when the window
+    // closes. (Drawing every page of a big PDF at once kept pdf.js busy for a long time after the window closed,
+    // so the PDF's own pages waited behind the thumbnails and the Reader looked frozen.)
+    var thumbObs = null, thumbQueue = [], thumbBusy = 0, thumbTasks = [];
+    function queueThumb(slot) {
+        var key = slot.getAttribute("data-thumb"), t = thumbCache[key];
+        if (!t || t.done || t.queued) return;
+        t.queued = true; thumbQueue.push(key); pumpThumbs();
+    }
+    function pumpThumbs() {
+        while (thumbBusy < 2 && thumbQueue.length && org && $("orgDialog").open) {
+            (function (key) {
+                var t = thumbCache[key], parts = key.split(":"), src = org.sources[+parts[0]];
+                if (!t || !src || !src.doc) return;
+                thumbBusy++;
+                var finish = function () { thumbBusy--; pumpThumbs(); };
+                src.doc.getPage(+parts[1] + 1).then(function (p) {
+                    var v = p.getViewport({ scale: 1 }), k = 240 / Math.max(v.width, v.height), vp = p.getViewport({ scale: k });
+                    t.c.width = vp.width; t.c.height = vp.height;
+                    var task = p.render({ canvasContext: t.c.getContext("2d"), viewport: vp });
+                    thumbTasks.push(task);
+                    return task.promise.then(function () { t.done = true; thumbTasks.splice(thumbTasks.indexOf(task), 1); },
+                        function () { t.queued = false; thumbTasks.splice(thumbTasks.indexOf(task), 1); });
+                }).then(finish, function () { t.queued = false; finish(); });
+            })(thumbQueue.shift());
+        }
+    }
+    function stopThumbs() {
+        thumbQueue = [];
+        thumbTasks.forEach(function (task) { try { task.cancel(); } catch (x) { } });
+        thumbTasks = [];
+        if (thumbObs) { thumbObs.disconnect(); thumbObs = null; }
+        Object.keys(thumbCache).forEach(function (k) { if (!thumbCache[k].done) thumbCache[k].queued = false; });
+    }
+    $("orgDialog") && $("orgDialog").addEventListener("close", function () {
+        stopThumbs();
+        thumbCache = {};
+        // the PDFs added in the window were opened in pdf.js only for their thumbnails: let them go (Save changes
+        // builds the new file from their bytes, not from these)
+        if (org) org.sources.forEach(function (src, i) { if (i > 0 && src.doc) { try { src.doc.destroy(); } catch (x) { } src.doc = null; } });
+    });
     var dragK = -1;
     var orgGrid = $("orgGrid");
     if (orgGrid) {
@@ -905,10 +1023,12 @@
         var files = Array.prototype.slice.call(this.files || []); if (!files.length) return;
         var go = function () {
             var f = files.shift(); if (!f) { drawOrg(); return; }
-            f.arrayBuffer().then(function (buf) {
-                var bytes = new Uint8Array(buf);
-                return lib.getDocument({ data: bytes.slice() }).promise.then(function (doc) {
-                    var s = org.sources.push({ doc: doc, bytes: bytes, name: f.name }) - 1;
+            var asFile = RD.isFile() && f.size > RD.big.inlineMb * 1048576;
+            (asFile ? Promise.resolve(null) : f.arrayBuffer()).then(function (buf) {
+                var bytes = buf ? new Uint8Array(buf) : null;
+                var src = bytes ? { data: bytes.slice() } : { url: URL.createObjectURL(f), disableAutoFetch: true, disableStream: true, rangeChunkSize: 1048576 };
+                return lib.getDocument(src).promise.then(function (doc) {
+                    var s = org.sources.push({ doc: doc, bytes: bytes, file: bytes ? null : f, name: f.name }) - 1;
                     var at = org.items.length, sel = ticked(); if (sel.length) at = org.items.indexOf(sel[sel.length - 1]) + 1;
                     var add = []; for (var i = 0; i < doc.numPages; i++) add.push({ src: s, i: i, rot: 0, sel: false });
                     Array.prototype.splice.apply(org.items, [at, 0].concat(add));
@@ -953,8 +1073,9 @@
     function applyItems(items, message) {
         VK.toast("Saving the pages…");
         var s = st(), sizes = RD.sizes();
-        var snap = { bytes: RD.fromBase64(s.pdf), marks: JSON.parse(JSON.stringify(s.marks || [])), notes: JSON.parse(JSON.stringify(s.notes || [])), bookmarks: (s.bookmarks || []).slice(), forms: s.forms };
-        return buildFrom(items).then(function (bytes) {
+        var snap = snapPages();
+        var job = RD.isFile() ? serverPages(items).then(function (r) { return RD.big.attach(r.t); }) : buildFrom(items);
+        return job.then(function (bytes) {
             var map = {};
             items.forEach(function (it, k) { if (it.src === 0 && !it.blank && !map[it.i + 1]) map[it.i + 1] = { n: k + 1, rot: it.rot }; });
             s.marks = (s.marks || []).filter(function (m) { return map[m.page]; }).map(function (m) { var to = map[m.page], sz = sizes[m.page - 1]; turnMark(m, sz.w, sz.h, to.rot); m.page = to.n; return m; });
@@ -963,7 +1084,7 @@
             s.forms = {};
             s.pages = items.length;
             undoStack.push({ pages: snap });
-            return RD.replacePdf(bytes);
+            return bytes.v ? RD.useVersion(bytes.v, bytes.size) : RD.replacePdf(bytes);
         }).then(function () { RD.refreshLists(); countMarks(); VK.toast(message || "Pages saved. Undo (Ctrl+Z) puts them back."); })
             .catch(function (e) { VK.toast("Couldn't change the pages: " + (e && e.message || e)); });
     }
@@ -977,9 +1098,11 @@
     function splitOut(sel) {
         var title = (($("docTitle") || {}).value || "Untitled") + " (pages " + sel.map(function (x) { return orgLabel(x); }).join(", ").slice(0, 40) + ")";
         VK.toast("Making the new PDF…");
-        buildFrom(sel).then(function (bytes) {
-            return newSaveContent({ fileName: title + ".pdf", pdf: RD.toBase64(bytes), sizeBytes: bytes.length, pages: sel.length, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] }, title);
-        }).then(function (res) {
+        (RD.isFile()
+            ? serverPages(sel).then(function (r) { return RD.big.newDocFrom(r.t, r.size, title, { pages: sel.length }); })
+            : buildFrom(sel).then(function (bytes) {
+                return newSaveContent({ fileName: title + ".pdf", pdfBytes: bytes, pages: sel.length, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] }, title);
+            })).then(function (res) {
             if (res && res.ok) { VK.toast("New PDF made with " + sel.length + (sel.length === 1 ? " page" : " pages") + ". It opens in a new tab and is in Recent files."); window.open("/reader/editor?id=" + res.id, "_blank"); }
             else VK.toast((res && res.error) || "Couldn't save the new PDF.");
         }).catch(function (e) { VK.toast("Couldn't make the new PDF: " + (e && e.message || e)); });
@@ -990,13 +1113,13 @@
     VK.on("pageTurn", function (deg) {
         if (!canChangePages()) return;
         var n = RD.cur(), items = []; for (var i = 0; i < RD.sizes().length; i++) items.push({ src: 0, i: i, rot: i === n - 1 ? (360 + (+deg)) % 360 : 0 });
-        baseBytes().then(function (b) { org = { sources: [{ doc: RD.pdf(), bytes: b }], items: items }; return applyItems(items, "Page " + n + " turned. Undo (Ctrl+Z) turns it back."); }).then(function () { RD.goTo(n, true); });
+        mainSource().then(function (b) { org = { sources: [{ doc: RD.pdf(), bytes: b }], items: items }; return applyItems(items, "Page " + n + " turned. Undo (Ctrl+Z) turns it back."); }).then(function () { RD.goTo(n, true); });
     });
     VK.on("pageDelete", function () {
         if (!canChangePages()) return;
         if (RD.sizes().length < 2) { VK.toast("A PDF needs at least one page."); return; }
         var n = RD.cur(), items = []; for (var i = 0; i < RD.sizes().length; i++) if (i !== n - 1) items.push({ src: 0, i: i, rot: 0 });
-        baseBytes().then(function (b) { org = { sources: [{ doc: RD.pdf(), bytes: b }], items: items }; return applyItems(items, "Page " + n + " deleted. Undo (Ctrl+Z) brings it back."); }).then(function () { RD.goTo(Math.min(n, RD.sizes().length), true); });
+        mainSource().then(function (b) { org = { sources: [{ doc: RD.pdf(), bytes: b }], items: items }; return applyItems(items, "Page " + n + " deleted. Undo (Ctrl+Z) brings it back."); }).then(function () { RD.goTo(Math.min(n, RD.sizes().length), true); });
     });
 
     // ================= reading: page display, full screen, sepia, read aloud =================
@@ -1123,7 +1246,7 @@
     /** Put changed PDF bytes in the file and keep marks, notes and bookmarks where they are (the pages stay the same). Undo brings the old PDF back. */
     function applyBytes(bytes, message, keepForms, remap) {
         var s = st();
-        var snap = { bytes: RD.fromBase64(s.pdf), marks: JSON.parse(JSON.stringify(s.marks || [])), notes: JSON.parse(JSON.stringify(s.notes || [])), bookmarks: (s.bookmarks || []).slice(), forms: s.forms };
+        var snap = snapPages();
         if (!keepForms) s.forms = {};
         if (remap) remap(s);
         undoStack.push({ pages: snap });
@@ -1138,7 +1261,7 @@
         pdfLib: pdfLib, hexRgb: hexRgb, baseBytes: baseBytes, originalBytes: originalBytes, viewports: viewports, textImage: textImage,
         pageImage: pageImage, buildMarked: buildMarked, buildPictures: buildPictures, parseRange: parseRange, newSaveContent: newSaveContent,
         applyBytes: applyBytes, needPdf: needPdf, canChangePages: canChangePages, undoPush: function (u) { undoStack.push(u); },
-        hasExtras: hasExtras, num: num, uid: uid, esc: esc, IMG: IMG, finishBox: {}, beforeSave: null
+        hasExtras: hasExtras, serverPages: serverPages, sendPictures: sendPictures, snapPages: snapPages, num: num, uid: uid, esc: esc, IMG: IMG, finishBox: {}, beforeSave: null
     };
     pagesEl.addEventListener("click", function (e) {
         if (tool !== "edittext" || !RD.tools.onEditClick) return;

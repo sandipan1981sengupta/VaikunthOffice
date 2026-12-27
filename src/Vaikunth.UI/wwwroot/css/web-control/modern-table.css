@@ -1666,3 +1666,20 @@
     width: min(260px, calc(100vw - 24px));
     transform-origin: top left;
 }
+
+/* ---- Vaikunth: tick boxes (checkable="true") ---- */
+.mt-thead th.mt-check-cell, .mt-tbody td.mt-check-cell { width: 46px; min-width: 46px; padding: 0 4px 0 16px; text-align: left; }
+.mt-check { position: relative; display: inline-flex; align-items: center; cursor: pointer; vertical-align: middle; }
+.mt-check input[type=checkbox] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.mt-check-box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid rgba(30, 32, 96, .35); background: #fff; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s, box-shadow .15s; }
+.mt-check:hover .mt-check-box { border-color: var(--ctrl-accent, #2B2F86); box-shadow: 0 0 0 3px rgba(43, 47, 134, .12); }
+.mt-check input:focus-visible + .mt-check-box { box-shadow: 0 0 0 3px rgba(43, 47, 134, .3); }
+.mt-check input:checked + .mt-check-box, .mt-check input:indeterminate + .mt-check-box { background: var(--ctrl-accent, #2B2F86); border-color: var(--ctrl-accent, #2B2F86); }
+.mt-check input:checked + .mt-check-box::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.mt-check input:indeterminate + .mt-check-box::after { content: ""; width: 8px; height: 2px; background: #fff; border-radius: 2px; }
+.mt-tbody tr.mt-row-selected .mt-check-box { border-color: rgba(255, 255, 255, .8); }
+.mt-tbody tr.mt-row-checked:not(.mt-row-selected) { background: rgba(43, 47, 134, .06); }
+html[data-theme=dark] .mt-check-box { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .35); }
+html[data-theme=dark] .mt-tbody tr.mt-row-checked:not(.mt-row-selected) { background: rgba(255, 255, 255, .06); }
+html[data-theme=dark] .mt-check input:checked + .mt-check-box::after { border-color: #1B1E3A; }
+html[data-theme=dark] .mt-check input:indeterminate + .mt-check-box::after { background: #1B1E3A; }

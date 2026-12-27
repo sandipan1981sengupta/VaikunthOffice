@@ -2,3 +2,5 @@ bin/
 obj/
 .vs/
 *.user
+
+src/Vaikunth.Office.Web/App_Data/files/

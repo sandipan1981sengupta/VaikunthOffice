@@ -33,6 +33,8 @@ namespace Vaikunth.UI.TagHelpers.Modern
         public int PageSize { get; set; } = 50;
         public bool Searchable { get; set; } = true;
         public bool Selectable { get; set; } = true;
+        // Vaikunth: a tick box on every row and a tick-all box in the header (getChecked() in the table's API).
+        public bool Checkable { get; set; }
         public bool EnablePaging { get; set; } = true;
         public bool ColumnToggle { get; set; } = true;
         // Caps the column-chooser popup's height (e.g. "220px", "16rem"). Bare numbers
@@ -202,6 +204,7 @@ namespace Vaikunth.UI.TagHelpers.Modern
             output.Attributes.SetAttribute("id", Id);
             output.Attributes.SetAttribute("data-page-size", PageSize.ToString());
             output.Attributes.SetAttribute("data-selectable", Selectable.ToString().ToLower());
+            if (Checkable) output.Attributes.SetAttribute("data-checkable", "true");
             output.Attributes.SetAttribute("data-enable-paging", EnablePaging.ToString().ToLower());
             output.Attributes.SetAttribute("data-row-id-field", RowIdField);
             output.Attributes.SetAttribute("data-filters-open", (renderFilterButton && FilterRowOpen).ToString().ToLower());

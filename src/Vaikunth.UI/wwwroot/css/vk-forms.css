@@ -87,3 +87,12 @@ html[data-theme=dark] .vk-input[readonly] { background: rgba(255, 255, 255, .04)
 .vk-radios-row { align-items: flex-start; }
 html[data-theme=dark] .vk-file-text small, html[data-theme=dark] .vk-radio-body > small { color: #C3C6DC; }
 html[data-theme=dark] .vk-file { border-color: rgba(255, 255, 255, .28); }
+
+/* a vk-select with an icon, after vk-fields.js turns it into the modern drop-down: keep the text clear of the icon */
+.vk-input-box > .vk-input-ic { z-index: 2; pointer-events: none; }
+.vk-input-box.has-icon > .vkx-dd .vkx-toggle, .vk-input-box.has-icon .vkx-dd .vkx-toggle { padding-left: 42px; }
+.vk-input-box:has(.vkx-dd) > .vk-select-caret { display: none; }
+.vk-input-box > .vkx-dd { width: 100%; }
+.vk-dialog .vk-input-box .vkx-toggle { min-height: 40px; }
+/* password boxes: typed text stays clear of the eye button */
+.vk-input-box:has(> .vk-input-eye) > .vk-input { padding-right: 46px !important; }

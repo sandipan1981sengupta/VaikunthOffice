@@ -1,4 +1,9 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @model DocumentDto
+@{
+    int Mb(string key, int fallback) => int.TryParse(Config["Storage:" + key], out var v) && v > 0 ? v : fallback;
+    var inlineMb = Mb("PdfInlineMb", 50); var browserMb = Mb("PdfBrowserMb", 350); var maxMb = Mb("MaxPdfMb", 2048);
+}
 @{
     Layout = "_EditorLayout";   // full-window editor frame from Vaikunth.UI
     ViewData["Title"] = Model.Title;
@@ -18,7 +23,7 @@
         <vk-ribbon-group label="Go to">
             <vk-ribbon-btn cmd="goFirst" icon="step-backward" tooltip="First page (Home)" />
             <vk-ribbon-btn cmd="goPrev" icon="chevron-left" tooltip="Previous page" />
-            <span class="rd-pagebox"><input id="pageNo" type="number" min="1" value="1" aria-label="Page number" /> <span>of <b id="pageCount">0</b></span></span>
+            <vk-ribbon-pager id="pageNo" count-id="pageCount" css-class="rd-pagebox" />
             <vk-ribbon-btn cmd="goNext" icon="chevron-right" tooltip="Next page" />
             <vk-ribbon-btn cmd="goLast" icon="step-forward" tooltip="Last page (End)" />
         </vk-ribbon-group>
@@ -33,7 +38,7 @@
             <vk-ribbon-btn cmd="bookmark" icon="bookmark-o" text="Bookmark" size="large" tooltip="Bookmark: come back to this page later" id="bookmarkBtn" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Find">
-            <span class="rd-find"><i class="fa fa-search" aria-hidden="true"></i><input id="findBox" placeholder="Find in the PDF" aria-label="Find in the PDF" /></span>
+            <vk-ribbon-search id="findBox" placeholder="Find in the PDF" css-class="rd-find" />
             <vk-ribbon-btn cmd="findNext" icon="arrow-down" tooltip="Next match (Enter)" />
             <vk-ribbon-btn cmd="findPrev" icon="arrow-up" tooltip="Previous match" />
         </vk-ribbon-group>
@@ -248,7 +253,7 @@
                 <h2>Open a PDF</h2>
                 <p>Drop a PDF here, or pick one from this computer. It's saved in Vaikunth Desk so you and your team can read it, add notes and bookmark pages.</p>
                 <button type="button" class="vk-btn vk-btn-primary" data-cmd="openPdf"><i class="fa fa-folder-open"></i> Choose a PDF</button>
-                <small>Up to 100 MB</small>
+                <small>Up to @(maxMb >= 1024 ? (maxMb / 1024.0).ToString("0.#") + " GB" : maxMb + " MB")</small>
             </div>
         </div>
         <div class="rd-fsbar" id="fsBar">
@@ -288,7 +293,7 @@
 @* Add or edit a note: saved with the file, so everyone who opens it sees it *@
 <vk-dialog id="noteDialog" title="Note" icon="sticky-note-o" ok-text="Save note" ok-cmd="saveNote" cancel-text="Cancel" width="480px">
     <div class="rd-note-page">On page <b id="notePage">1</b></div>
-    <vk-textarea id="noteText" label="Note" rows="5" max-length="2000" input-class="rd-note-text" placeholder="What do you want to remember about this page?" />
+    <modern-input id="noteText" name="noteText" label="Note" placeholder="What do you want to remember about this page?" max-length="2000" multiline="true" rows="5"  label-font-size="13.5px"></modern-input>
     <vk-radio-group name="noteColor" label="Colour" look="swatch">
         <vk-radio value="gold" title="Gold" swatch-class="c-gold" checked="true" />
         <vk-radio value="green" title="Green" swatch-class="c-green" />
@@ -300,7 +305,7 @@
 @* Password: a locked PDF asks for it each time it opens. It is never saved. *@
 <vk-dialog id="pwDialog" title="This PDF is locked" icon="lock" ok-text="Open" ok-cmd="pwOk" cancel-text="Cancel" width="440px" tip="The password isn't saved anywhere. You'll type it each time this PDF opens.">
     <p class="rd-dlg-text" id="pwText">Type the password the sender gave you.</p>
-    <vk-input id="pwBox" label="Password" is-password="true" autocomplete="off" />
+    <modern-input id="pwBox" name="pwBox" label="Password" is-password="true" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 @* Signature: draw, type or upload. Remembered in this browser when you tick the box. *@
@@ -316,7 +321,7 @@
         <div class="rd-sign-row"><span class="vk-muted">Sign with your mouse, finger or pen.</span><button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="signClear"><i class="fa fa-eraser"></i> Clear</button></div>
     </div>
     <div class="rd-sign-pane" data-sign-pane="type" hidden>
-        <vk-input id="signName" label="Your name" icon="user" max-length="60" />
+        <modern-input id="signName" name="signName" label="Your name" max-length="60" label-font-size="13.5px"></modern-input>
         <div class="rd-sign-fonts" id="signFonts"></div>
     </div>
     <div class="rd-sign-pane" data-sign-pane="upload" hidden>
@@ -326,17 +331,15 @@
     <div class="rd-sign-pane" data-sign-pane="saved" hidden>
         <div id="signSaved" class="rd-sign-saved"></div>
     </div>
-    <vk-checkbox id="signKeep" label="Remember this signature on this computer" checked="true" posts="false" />
+    <modern-checkbox id="signKeep" label="Remember this signature on this computer" checked="true" label-font-size="13.5px"></modern-checkbox>
 </vk-dialog>
 
 @* Print: which pages, with or without marks *@
 <vk-dialog id="printDialog" title="Print" icon="print" ok-text="Print" ok-cmd="printGo" cancel-text="Cancel" width="460px" tip="Pages are prepared at print quality first, so a long PDF takes a few seconds.">
-    <vk-radio-group name="printWhich" label="Pages">
-        <vk-radio value="all" title="All pages" hint-id="printAllHint" checked="true" />
-        <vk-radio value="cur" title="This page" hint-id="printCurHint" />
-        <vk-radio value="range" title="Some pages"><vk-input id="printRange" placeholder="For example 1-3, 7" /></vk-radio>
-    </vk-radio-group>
-    <vk-checkbox id="printMarks" label="Print my highlights, drawings and signatures" checked="true" posts="false" />
+    <p class="rd-dlg-text vk-muted">This PDF has <span id="printAllHint"></span>. You are on <span id="printCurHint"></span>.</p>
+    <modern-radio-group name="printWhich" label="Pages" selected-value="all" inline="false" label-font-size="13.5px"><modern-radio value="all" label="All pages"></modern-radio><modern-radio value="cur" label="This page"></modern-radio><modern-radio value="range" label="Some pages (type them below)"></modern-radio></modern-radio-group>
+    <modern-input id="printRange" name="printRange" label="Pages to print" placeholder="For example 1-3, 7" label-font-size="13.5px"></modern-input>
+    <modern-checkbox id="printMarks" label="Print my highlights, drawings and signatures" checked="true" label-font-size="13.5px"></modern-checkbox>
 </vk-dialog>
 
 @* Organise pages: reorder, turn, delete, merge, split *@
@@ -365,11 +368,11 @@
     <div data-stamp-pane="stamp">
         <div class="rd-stamp-grid" id="stGrid"></div>
         <div class="rd-stamp-opts">
-            <vk-checkbox id="stDate" label="Add today's date" checked="true" posts="false" />
-            <vk-checkbox id="stName" label="Add my name" posts="false" />
+            <modern-checkbox id="stDate" label="Add today's date" checked="true" label-font-size="13.5px"></modern-checkbox>
+            <modern-checkbox id="stName" label="Add my name" label-font-size="13.5px"></modern-checkbox>
         </div>
         <div class="rd-stamp-own">
-            <vk-input id="stText" css-class="rd-grow" icon="pencil" max-length="30" placeholder="Your own stamp, e.g. ENTERED IN TALLY" />
+            <div class="rd-grow"><modern-input id="stText" name="stText" label="Your own stamp" placeholder="e.g. ENTERED IN TALLY" max-length="30" label-font-size="13.5px"></modern-input></div>
             <vk-radio-group name="stColor" label="Stamp colour" look="swatch" css-class="vk-radios-sm">
                 <vk-radio value="#C0392B" title="Red" color="#C0392B" checked="true" />
                 <vk-radio value="#1E8E4E" title="Green" color="#1E8E4E" />
@@ -383,8 +386,8 @@
         <div class="rd-seal-row">
             <img id="sealPrev" alt="Seal preview" width="160" height="160" />
             <div class="rd-seal-fields">
-                <vk-input id="sealName" label="Company name (round the edge)" icon="building-o" max-length="48" />
-                <vk-input id="sealMid" label="In the middle (use | for a new line)" icon="pencil" max-length="40" placeholder="Authorised Signatory" />
+                <modern-input id="sealName" name="sealName" label="Company name (round the edge)" max-length="48" label-font-size="13.5px"></modern-input>
+                <modern-input id="sealMid" name="sealMid" label="In the middle (use | for a new line)" placeholder="Authorised Signatory" max-length="40" label-font-size="13.5px"></modern-input>
                 <vk-radio-group name="sealColor" label="Ink" look="swatch" css-class="vk-radios-sm">
                     <vk-radio value="#1D3C9E" title="Blue" color="#1D3C9E" checked="true" />
                     <vk-radio value="#6A2C91" title="Violet" color="#6A2C91" />
@@ -396,7 +399,7 @@
     </div>
     <div data-stamp-pane="pic" hidden>
         <vk-file id="picFile" accept="image/*" icon="picture-o" title="Pick a picture" hint="PNG, JPG or WebP: a logo, a photo, a scanned seal. Or drop it here." />
-        <vk-checkbox id="picClear" label="Make a white background see-through (good for scanned seals and signatures)" posts="false" />
+        <modern-checkbox id="picClear" label="Make a white background see-through" desc-text="Good for scanned seals and signatures" label-font-size="13.5px"></modern-checkbox>
         <img id="picPrev" class="rd-pic-prev" alt="" hidden />
     </div>
 </vk-dialog>
@@ -410,61 +413,51 @@
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" data-hf-preset="file">File name and date on top</button>
     </div>
     <div class="rd-hf-grid">
-        <b>Header</b><vk-input id="hfTL" placeholder="Left" /><vk-input id="hfTC" placeholder="Middle" /><vk-input id="hfTR" placeholder="Right" />
-        <b>Footer</b><vk-input id="hfBL" placeholder="Left" /><vk-input id="hfBC" placeholder="Middle" /><vk-input id="hfBR" placeholder="Right" />
+        <b>Header</b><modern-input id="hfTL" name="hfTL" label="" placeholder="Left" label-font-size="13.5px"></modern-input><modern-input id="hfTC" name="hfTC" label="" placeholder="Middle" label-font-size="13.5px"></modern-input><modern-input id="hfTR" name="hfTR" label="" placeholder="Right" label-font-size="13.5px"></modern-input>
+        <b>Footer</b><modern-input id="hfBL" name="hfBL" label="" placeholder="Left" label-font-size="13.5px"></modern-input><modern-input id="hfBC" name="hfBC" label="" placeholder="Middle" label-font-size="13.5px"></modern-input><modern-input id="hfBR" name="hfBR" label="" placeholder="Right" label-font-size="13.5px"></modern-input>
     </div>
     <div class="rd-row4">
-        <vk-select id="hfSize" label="Size" options="8,9,10,11,12,14" selected="10" />
-        <vk-select id="hfColor" label="Colour" options="#333333|Dark grey,#000000|Black,#16205E|Navy,#8E1B3A|Maroon,#777777|Light grey" selected="#333333" />
-        <vk-select id="hfFont" label="Font" options="sans|Clean (sans),serif|Classic (serif)" selected="sans" />
-        <vk-select id="hfMargin" label="From the edge" options="18|Close,28|Normal,42|Far" selected="28" />
+        <modern-dropdown-with-label id="hfSize" name="hfSize" label="Size" value="10" menu-height="240px"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="hfColor" name="hfColor" label="Colour" value="#333333" menu-height="240px"><option value="#333333">Dark grey</option><option value="#000000">Black</option><option value="#16205E">Navy</option><option value="#8E1B3A">Maroon</option><option value="#777777">Light grey</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="hfFont" name="hfFont" label="Font" value="sans" menu-height="240px"><option value="sans">Clean (sans)</option><option value="serif">Classic (serif)</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="hfMargin" name="hfMargin" label="From the edge" value="28" menu-height="240px"><option value="18">Close</option><option value="28">Normal</option><option value="42">Far</option></modern-dropdown-with-label>
     </div>
-    <vk-radio-group name="hfWhich" label="Pages" css-class="vk-radios-row">
-        <vk-radio value="all" title="All pages" checked="true" />
-        <vk-radio value="range" title="Some pages"><vk-input id="hfRange" placeholder="e.g. 2-10" /></vk-radio>
-    </vk-radio-group>
     <div class="rd-row4">
-        <vk-checkbox id="hfSkip" label="Not on the first page (cover)" posts="false" />
-        <vk-input id="hfStart" label="First number" input-type="number" min="1" value="1" css-class="rd-inline-field" />
+        <modern-radio-group name="hfWhich" label="Pages" selected-value="all" inline="true" label-font-size="13.5px"><modern-radio value="all" label="All pages"></modern-radio><modern-radio value="range" label="Some pages"></modern-radio></modern-radio-group>
+        <modern-input id="hfRange" name="hfRange" label="Which pages" placeholder="e.g. 2-10" label-font-size="13.5px"></modern-input>
+    </div>
+    <div class="rd-row4">
+        <modern-checkbox id="hfSkip" label="Not on the first page (cover)" label-font-size="13.5px"></modern-checkbox>
+        <modern-input id="hfStart" name="hfStart" label="First number" value="1" input-type="int" max-length="4" label-font-size="13.5px"></modern-input>
     </div>
 </vk-dialog>
 
 <vk-dialog id="wmDialog" title="Watermark" icon="tint" ok-text="Add watermark" ok-cmd="wmApply" cancel-text="Cancel" width="560px" tip="The watermark is written into the pages. Undo (Ctrl+Z) takes it off.">
-    <vk-radio-group name="wmKind" label="What">
-        <vk-radio value="text" title="Words" checked="true"><vk-input id="wmText" value="CONFIDENTIAL" max-length="40" /></vk-radio>
-        <vk-radio value="pic" title="Picture or logo"><vk-file id="wmFile" accept="image/*" icon="picture-o" title="Pick a picture" compact="true" /></vk-radio>
-    </vk-radio-group>
+    <modern-radio-group name="wmKind" label="What" selected-value="text" inline="true" label-font-size="13.5px"><modern-radio value="text" label="Words"></modern-radio><modern-radio value="pic" label="Picture or logo"></modern-radio></modern-radio-group>
+    <div class="rd-wm-text"><modern-input id="wmText" name="wmText" label="Words" max-length="40" value="CONFIDENTIAL" label-font-size="13.5px"></modern-input></div>
+    <vk-file id="wmFile" accept="image/*" icon="picture-o" title="Pick a picture or logo" compact="true" />
     <div class="rd-row4">
-        <vk-select id="wmColor" label="Colour" options="#9AA0B4|Grey,#C0392B|Red,#2B6CD9|Blue,#1E8E4E|Green,#000000|Black" selected="#9AA0B4" />
-        <vk-select id="wmOpacity" label="How faint" options="10|Very faint,20|Faint,35|Clear,55|Strong" selected="20" />
-        <vk-select id="wmSize" label="Size" options="0.4|Small,0.65|Medium,0.85|Large" selected="0.65" />
-        <vk-radio-group name="wmAngle" label="Angle" look="seg">
-            <vk-radio value="diag" title="Slanted" checked="true" />
-            <vk-radio value="flat" title="Straight" />
-        </vk-radio-group>
+        <modern-dropdown-with-label id="wmColor" name="wmColor" label="Colour" value="#9AA0B4" menu-height="240px"><option value="#9AA0B4">Grey</option><option value="#C0392B">Red</option><option value="#2B6CD9">Blue</option><option value="#1E8E4E">Green</option><option value="#000000">Black</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="wmOpacity" name="wmOpacity" label="How faint" value="20" menu-height="240px"><option value="10">Very faint</option><option value="20">Faint</option><option value="35">Clear</option><option value="55">Strong</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="wmSize" name="wmSize" label="Size" value="0.65" menu-height="240px"><option value="0.4">Small</option><option value="0.65">Medium</option><option value="0.85">Large</option></modern-dropdown-with-label>
     </div>
-    <vk-checkbox id="wmTile" label="Repeat it across the page" posts="false" />
-    <vk-radio-group name="wmWhich" label="Pages" css-class="vk-radios-row">
-        <vk-radio value="all" title="All pages" checked="true" />
-        <vk-radio value="cur" title="This page" />
-        <vk-radio value="range" title="Some pages"><vk-input id="wmRange" placeholder="e.g. 1-5" /></vk-radio>
-    </vk-radio-group>
+    <modern-radio-group name="wmAngle" label="Angle" selected-value="diag" inline="true" label-font-size="13.5px"><modern-radio value="diag" label="Slanted"></modern-radio><modern-radio value="flat" label="Straight"></modern-radio></modern-radio-group>
+    <modern-checkbox id="wmTile" label="Repeat it across the page" label-font-size="13.5px"></modern-checkbox>
+    <div class="rd-row4">
+        <modern-radio-group name="wmWhich" label="Pages" selected-value="all" inline="true" label-font-size="13.5px"><modern-radio value="all" label="All pages"></modern-radio><modern-radio value="cur" label="This page"></modern-radio><modern-radio value="range" label="Some pages"></modern-radio></modern-radio-group>
+        <modern-input id="wmRange" name="wmRange" label="Which pages" placeholder="e.g. 1-5" label-font-size="13.5px"></modern-input>
+    </div>
 </vk-dialog>
 
 <vk-dialog id="convDialog" title="Convert this PDF" icon="exchange" ok-text="Convert" ok-cmd="convGo" cancel-text="Cancel" width="560px" tip="The new file opens in a new tab and is in Recent files. This PDF stays as it is.">
-    <vk-radio-group name="cvTo" label="Turn it into" look="cards">
-        <vk-radio value="pages" title="Akshara Pages" hint="Document: headings, paragraphs, lists" icon="file-word-o" color="#2B5797" checked="true" />
-        <vk-radio value="workbook" title="Hrishikesha Workbook" hint="Tables in rows and columns" icon="file-excel-o" color="#1E7145" />
-        <vk-radio value="slides" title="Vishwaroopa Slides" hint="Each page a slide" icon="file-powerpoint-o" color="#C2410C" />
-    </vk-radio-group>
-    <vk-input id="cvName" label="New file's name" icon="file-o" max-length="200" />
-    <vk-radio-group name="cvWhich" label="Pages" css-class="vk-radios-row">
-        <vk-radio value="all" title="All pages" checked="true" />
-        <vk-radio value="cur" title="This page" />
-        <vk-radio value="range" title="Some pages"><vk-input id="cvRange" placeholder="e.g. 1-3" /></vk-radio>
-    </vk-radio-group>
-    <vk-checkbox id="cvSheets" label="One sheet for each page" checked="true" posts="false" data-cv-only="workbook" hidden />
-    <vk-checkbox id="cvNotes" label="Put each page's text in the speaker notes" checked="true" posts="false" data-cv-only="slides" hidden />
+    <modern-radio-group name="cvTo" label="Turn it into" selected-value="pages" inline="false" label-font-size="13.5px"><modern-radio value="pages" label="Akshara Pages (document)"></modern-radio><modern-radio value="workbook" label="Hrishikesha Workbook (tables)"></modern-radio><modern-radio value="slides" label="Vishwaroopa Slides (a slide a page)"></modern-radio></modern-radio-group>
+    <modern-input id="cvName" name="cvName" label="New file's name" max-length="200" label-font-size="13.5px"></modern-input>
+    <div class="rd-row4">
+        <modern-radio-group name="cvWhich" label="Pages" selected-value="all" inline="true" label-font-size="13.5px"><modern-radio value="all" label="All pages"></modern-radio><modern-radio value="cur" label="This page"></modern-radio><modern-radio value="range" label="Some pages"></modern-radio></modern-radio-group>
+        <modern-input id="cvRange" name="cvRange" label="Which pages" placeholder="e.g. 1-3" label-font-size="13.5px"></modern-input>
+    </div>
+    <div data-cv-only="workbook" hidden><modern-checkbox id="cvSheets" label="One sheet for each page" checked="true" label-font-size="13.5px"></modern-checkbox></div>
+    <div data-cv-only="slides" hidden><modern-checkbox id="cvNotes" label="Put each page's text in the speaker notes" checked="true" label-font-size="13.5px"></modern-checkbox></div>
     <p class="rd-dlg-text vk-muted" data-cv-only="pages">Scanned pages have no text: run Make searchable first. Pictures and exact layout stay in the PDF.</p>
 </vk-dialog>
 
@@ -480,11 +473,7 @@
 
 <vk-dialog id="compressDialog" title="Make the PDF smaller" icon="compress" ok-text="Make smaller" ok-cmd="compressGo" cancel-text="Close" width="520px">
     <p class="rd-dlg-text">Now <b id="cmpNow"></b>.</p>
-    <vk-radio-group name="cmpHow" label="How small">
-        <vk-radio value="light" title="Light" hint="Tidies the file. Nothing looks different and text stays selectable." checked="true" />
-        <vk-radio value="strong" title="Strong" hint="Pages become good-quality pictures. Best for scans and photos." />
-        <vk-radio value="max" title="Smallest" hint="For WhatsApp and email limits. Fine print may get soft." />
-    </vk-radio-group>
+    <modern-radio-group name="cmpHow" label="How small" selected-value="light" inline="false" label-font-size="13.5px"><modern-radio value="light" label="Light: nothing looks different, text stays selectable"></modern-radio><modern-radio value="strong" label="Strong: pages become good pictures (best for scans)"></modern-radio><modern-radio value="max" label="Smallest: for WhatsApp and email limits"></modern-radio></modern-radio-group>
     <div class="rd-prog" id="cmpProg" hidden><i></i><span></span></div>
     <div class="rd-result" id="cmpResult" hidden>
         <p id="cmpText"></p>
@@ -494,52 +483,52 @@
 </vk-dialog>
 
 <vk-dialog id="protectDialog" title="Lock with a password" icon="lock" ok-text="Download locked copy" ok-cmd="protectGo" cancel-text="Cancel" width="520px" tip="AES-256, the strongest PDF lock. The password isn't kept anywhere: if it is lost, the copy can't be opened.">
-    <vk-input id="prUser" label="Password to open it" is-password="true" autocomplete="new-password" />
-    <vk-input id="prUser2" label="Type it again" is-password="true" autocomplete="new-password" />
+    <modern-input id="prUser" name="prUser" label="Password to open it" is-password="true" label-font-size="13.5px"></modern-input>
+    <modern-input id="prUser2" name="prUser2" label="Type it again" is-password="true" label-font-size="13.5px"></modern-input>
     <p class="rd-dlg-text"><b>People who open it may:</b></p>
     <div class="rd-checks">
-        <vk-checkbox id="prPrint" label="Print" checked="true" posts="false" />
-        <vk-checkbox id="prCopy" label="Copy text" posts="false" />
-        <vk-checkbox id="prComment" label="Add comments and fill forms" checked="true" posts="false" />
-        <vk-checkbox id="prEdit" label="Change pages" posts="false" />
+        <modern-checkbox id="prPrint" label="Print" checked="true" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="prCopy" label="Copy text" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="prComment" label="Add comments and fill forms" checked="true" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="prEdit" label="Change pages" label-font-size="13.5px"></modern-checkbox>
     </div>
-    <vk-input id="prOwner" label="Permissions password (optional)" is-password="true" autocomplete="new-password" placeholder="Leave empty and nobody can lift the limits" />
+    <modern-input id="prOwner" name="prOwner" label="Permissions password (optional)" placeholder="Leave empty and nobody can lift the limits" is-password="true" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="unlockDialog" title="Remove the password" icon="unlock" ok-text="Remove it" ok-cmd="unlockGo" cancel-text="Cancel" width="460px">
     <p class="rd-dlg-text">Type the password once more. From now on this file opens without it.</p>
-    <vk-input id="ulPw" label="Password" is-password="true" autocomplete="off" />
+    <modern-input id="ulPw" name="ulPw" label="Password" is-password="true" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="dscDialog" title="Digital signature (DSC)" icon="shield" ok-text="Sign" ok-cmd="dscGo" cancel-text="Cancel" width="560px" tip="USB tokens (ePass, ProxKey and the like) can't be reached from a web page. Use a .pfx / .p12 file from your certificate provider. The certificate and its password are used once and not kept.">
-    <div id="dscCompanyRow" hidden><vk-checkbox id="dscCompany" posts="false">Sign with <b id="dscCompanyName"></b> (set up by your admin)</vk-checkbox></div>
+    <div id="dscCompanyRow" hidden><modern-checkbox id="dscCompany" label="Sign with the company certificate" desc-text="Set up by your admin" label-font-size="13.5px"></modern-checkbox><p class="rd-dlg-text vk-muted">Certificate: <b id="dscCompanyName"></b></p></div>
     <div id="dscOwn">
         <vk-file id="dscFile" label="Certificate file (.pfx or .p12)" accept=".pfx,.p12,application/x-pkcs12" icon="certificate" title="Pick your certificate file" hint="The .pfx or .p12 file from your certificate provider. Or drop it here." />
         <div class="rd-with-btn">
-            <vk-input id="dscPw" label="Certificate password" is-password="true" autocomplete="off" />
+            <modern-input id="dscPw" name="dscPw" label="Certificate password" is-password="true" label-font-size="13.5px"></modern-input>
             <button type="button" class="vk-btn vk-btn-light" id="dscCheck"><i class="fa fa-check-circle-o"></i> Check</button>
         </div>
     </div>
     <div class="rd-dsc-info" id="dscInfo" hidden></div>
     <div class="rd-row4">
-        <vk-input id="dscReason" label="Reason" icon="comment-o" list="dscReasons" value="I approve this document" max-length="120" />
-        <vk-input id="dscPlace" label="Place" icon="map-marker" max-length="80" placeholder="e.g. Kolkata" />
+        <modern-input id="dscReason" name="dscReason" label="Reason" max-length="120" value="I approve this document" label-font-size="13.5px"></modern-input>
+        <modern-input id="dscPlace" name="dscPlace" label="Place" placeholder="e.g. Kolkata" max-length="80" label-font-size="13.5px"></modern-input>
         <datalist id="dscReasons"><option>I approve this document</option><option>I am the author of this document</option><option>I have reviewed this document</option><option>Agreed and accepted</option></datalist>
     </div>
-    <vk-checkbox id="dscShow" label="Show a signature box on the page (you click where)" checked="true" posts="false" />
+    <modern-checkbox id="dscShow" label="Show a signature box on the page" checked="true" desc-text="You click where it goes" label-font-size="13.5px"></modern-checkbox>
 </vk-dialog>
 
 <vk-dialog id="redactDialog" title="Find and redact" icon="search" ok-text="Find" ok-cmd="rfSearch" cancel-text="Close" width="560px" tip="What is found is only marked. Check the marks, then press Apply redactions to black them out for good.">
     <div class="rd-checks rd-checks-2">
-        <vk-checkbox id="rf_aadhaar" label="Aadhaar numbers" checked="true" posts="false" />
-        <vk-checkbox id="rf_pan" label="PAN numbers" checked="true" posts="false" />
-        <vk-checkbox id="rf_phone" label="Mobile numbers" checked="true" posts="false" />
-        <vk-checkbox id="rf_email" label="Email addresses" posts="false" />
-        <vk-checkbox id="rf_account" label="Bank account numbers" posts="false" />
-        <vk-checkbox id="rf_ifsc" label="IFSC codes" posts="false" />
-        <vk-checkbox id="rf_card" label="Card numbers" posts="false" />
+        <modern-checkbox id="rf_aadhaar" label="Aadhaar numbers" checked="true" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_pan" label="PAN numbers" checked="true" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_phone" label="Mobile numbers" checked="true" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_email" label="Email addresses" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_account" label="Bank account numbers" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_ifsc" label="IFSC codes" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="rf_card" label="Card numbers" label-font-size="13.5px"></modern-checkbox>
     </div>
-    <vk-input id="rfWords" label="Your own words (commas between them)" icon="search" placeholder="e.g. salary, Ramesh Kumar" />
+    <modern-input id="rfWords" name="rfWords" label="Your own words (commas between them)" placeholder="e.g. salary, Ramesh Kumar" label-font-size="13.5px"></modern-input>
     <p class="rd-dlg-text" id="rfResult"></p>
     <button type="button" class="vk-btn vk-btn-primary vk-btn-sm" data-cmd="rfMarkAll" id="rfMark" disabled><i class="fa fa-square"></i> Mark them all for redaction</button>
 </vk-dialog>
@@ -549,20 +538,15 @@
 </vk-dialog>
 
 <vk-dialog id="ocrDialog" title="Make searchable (OCR)" icon="eye" ok-text="Read the pages" ok-cmd="ocrGo" cancel-text="Close" width="600px" tip="Reading happens on this computer: the pages never leave it. About 5 to 15 seconds a page.">
-    <vk-radio-group name="ocrLang" label="Language" look="seg">
-        <vk-radio value="eng" title="English" checked="true" />
-        <vk-radio value="hin" title="Hindi" />
-        <vk-radio value="eng+hin" title="Both" />
-    </vk-radio-group>
-    <vk-radio-group name="ocrWhich" label="Pages" css-class="vk-radios-row">
-        <vk-radio value="empty" title="Pages without text" checked="true" />
-        <vk-radio value="all" title="All pages" />
-        <vk-radio value="range" title="Some pages"><vk-input id="ocrRange" placeholder="e.g. 1-3" /></vk-radio>
-    </vk-radio-group>
-    <vk-checkbox id="ocrLayer" label="Write the words into the PDF, so Find, select and copy work" checked="true" posts="false" />
+    <modern-radio-group name="ocrLang" label="Language" selected-value="eng" inline="true" label-font-size="13.5px"><modern-radio value="eng" label="English"></modern-radio><modern-radio value="hin" label="Hindi"></modern-radio><modern-radio value="eng+hin" label="Both"></modern-radio></modern-radio-group>
+    <div class="rd-row4">
+        <modern-radio-group name="ocrWhich" label="Pages" selected-value="empty" inline="true" label-font-size="13.5px"><modern-radio value="empty" label="Pages without text"></modern-radio><modern-radio value="all" label="All pages"></modern-radio><modern-radio value="range" label="Some pages"></modern-radio></modern-radio-group>
+        <modern-input id="ocrRange" name="ocrRange" label="Which pages" placeholder="e.g. 1-3" label-font-size="13.5px"></modern-input>
+    </div>
+    <modern-checkbox id="ocrLayer" label="Write the words into the PDF" checked="true" desc-text="So Find, select and copy work" label-font-size="13.5px"></modern-checkbox>
     <div class="rd-prog" id="ocrProg" hidden><i></i><span></span></div>
     <div id="ocrOut" hidden>
-        <vk-textarea id="ocrTextBox" rows="8" read-only="true" input-class="rd-out-text" />
+        <modern-input id="ocrTextBox" name="ocrTextBox" label="Text found" multiline="true" rows="8" is-read-only="true" label-font-size="13.5px"></modern-input>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="ocrCopy"><i class="fa fa-clone"></i> Copy</button>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="ocrToPages"><i class="fa fa-file-word-o"></i> Open in Akshara Pages</button>
     </div>
@@ -570,11 +554,8 @@
 
 <vk-dialog id="compareDialog" title="Compare versions" icon="columns" ok-text="Compare" ok-cmd="compareGo" cancel-text="Close" width="680px">
     <vk-file id="cmpFile" label="The other version" accept="application/pdf,.pdf" icon="file-pdf-o" title="Pick the other PDF" hint="The older or newer version of this file. Or drop it here." />
-    <vk-radio-group name="cmpThis" label="Which is which" css-class="vk-radios-row">
-        <vk-radio value="new" title="This PDF is the newer one" checked="true" />
-        <vk-radio value="old" title="This PDF is the older one" />
-    </vk-radio-group>
-    <vk-checkbox id="cmpMark" label="Highlight the differences on this PDF" checked="true" posts="false" />
+    <modern-radio-group name="cmpThis" label="Which is which" selected-value="new" inline="true" label-font-size="13.5px"><modern-radio value="new" label="This PDF is the newer one"></modern-radio><modern-radio value="old" label="This PDF is the older one"></modern-radio></modern-radio-group>
+    <modern-checkbox id="cmpMark" label="Highlight the differences on this PDF" checked="true" label-font-size="13.5px"></modern-checkbox>
     <div id="cmpOut" hidden>
         <p class="rd-dlg-text" id="cmpSum"></p>
         <ol class="rd-cmp-list" id="cmpList"></ol>
@@ -583,18 +564,14 @@
 
 <vk-dialog id="trDialog" title="Translate" icon="language" ok-text="Translate" ok-cmd="trGo" cancel-text="Close" width="640px">
     <p class="rd-setup" id="trSetup" hidden><i class="fa fa-info-circle"></i> Translate isn't switched on yet. Your admin sets <b>Pdf:Translate:Url</b> in appsettings to a translation server (for example a LibreTranslate server on your own machine, so text never leaves it).</p>
-    <vk-radio-group name="trWhich" label="What" css-class="vk-radios-row">
-        <vk-radio value="cur" title="This page" checked="true" />
-        <vk-radio value="all" title="All pages" hint="up to 30" />
-        <vk-radio value="sel" title="These words" />
-    </vk-radio-group>
-    <vk-textarea id="trSel" rows="2" placeholder="Select words on the page first, or paste them here" />
+    <modern-radio-group name="trWhich" label="What" selected-value="cur" inline="true" label-font-size="13.5px"><modern-radio value="cur" label="This page"></modern-radio><modern-radio value="all" label="All pages (up to 30)"></modern-radio><modern-radio value="sel" label="These words"></modern-radio></modern-radio-group>
+    <modern-input id="trSel" name="trSel" label="Words" placeholder="Select words on the page first, or paste them here" multiline="true" rows="2"  label-font-size="13.5px"></modern-input>
     <div class="rd-row4">
-        <vk-select id="trFrom" label="From" options="auto|Find out by itself,en|English,hi|Hindi,bn|Bengali" selected="auto" />
-        <vk-select id="trTo" label="Into" />
+        <modern-dropdown-with-label id="trFrom" name="trFrom" label="From" value="auto" menu-height="240px"><option value="auto">Find out by itself</option><option value="en">English</option><option value="hi">Hindi</option><option value="bn">Bengali</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="trTo" name="trTo" label="Into" placeholder="Pick a language" menu-height="240px"></modern-dropdown-with-label>
     </div>
     <div id="trOut" hidden>
-        <vk-textarea id="trText" rows="9" input-class="rd-out-text" />
+        <modern-input id="trText" name="trText" label="Translation" multiline="true" rows="9"  label-font-size="13.5px"></modern-input>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trCopy"><i class="fa fa-clone"></i> Copy</button>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trToPages"><i class="fa fa-file-word-o"></i> Open in Akshara Pages</button>
     </div>
@@ -606,32 +583,23 @@
         <button type="button" data-ai-tab="ask"><i class="fa fa-question-circle-o"></i> Ask the PDF</button>
     </nav>
     <p class="rd-setup" id="aiSetup" hidden><i class="fa fa-info-circle"></i> No AI service is switched on, so this works on this computer by picking the PDF's own sentences. Your admin can switch on written answers in appsettings (<b>Pdf:Ai</b>), for example with Ollama on your own server.</p>
-    <div data-ai-pane="sum">
-        <vk-radio-group name="aiLen" label="How long" look="seg">
-            <vk-radio value="short" title="Short" checked="true" />
-            <vk-radio value="points" title="Key points" />
-            <vk-radio value="long" title="Detailed" />
-        </vk-radio-group>
-    </div>
-    <div data-ai-pane="ask" hidden><vk-input id="aiQ" label="Your question" icon="question-circle-o" max-length="500" placeholder="e.g. What is the notice period? When is the payment due?" /></div>
+    <div data-ai-pane="sum"><modern-radio-group name="aiLen" label="How long" selected-value="short" inline="true" label-font-size="13.5px"><modern-radio value="short" label="Short"></modern-radio><modern-radio value="points" label="Key points"></modern-radio><modern-radio value="long" label="Detailed"></modern-radio></modern-radio-group></div>
+    <div data-ai-pane="ask" hidden><modern-input id="aiQ" name="aiQ" label="Your question" placeholder="e.g. What is the notice period? When is the payment due?" max-length="500" label-font-size="13.5px"></modern-input></div>
     <div class="rd-result" id="aiOut" hidden><div id="aiText" class="rd-ai-text"></div><small id="aiNote" class="vk-muted"></small></div>
 </vk-dialog>
 
 <vk-dialog id="fieldDialog" title="Form field" icon="i-cursor" ok-text="Add field" ok-cmd="fieldOk" cancel-text="Cancel" width="440px">
-    <vk-input id="fdName" label="Name" icon="tag" max-length="60" />
-    <div id="fdOptsRow" hidden><vk-input id="fdOpts" label="Choices (commas between them)" icon="list-ul" placeholder="e.g. Kolkata, Delhi, Mumbai" /></div>
-    <vk-checkbox id="fdReq" label="Must be filled" posts="false" />
+    <modern-input id="fdName" name="fdName" label="Name" max-length="60" label-font-size="13.5px"></modern-input>
+    <div id="fdOptsRow" hidden><modern-input id="fdOpts" name="fdOpts" label="Choices (commas between them)" placeholder="e.g. Kolkata, Delhi, Mumbai" label-font-size="13.5px"></modern-input></div>
+    <modern-checkbox id="fdReq" label="Must be filled" label-font-size="13.5px"></modern-checkbox>
 </vk-dialog>
 
 <vk-dialog id="sendSignDialog" title="Send for signature" icon="paper-plane-o" ok-text="Send" ok-cmd="sendSignGo" cancel-text="Cancel" width="600px" tip="Each signer gets a message in Sudarshana Inbox (and an email when email is set up) with a link to this PDF. Signers must be people in your company.">
-    <vk-select id="ssPick" label="Who signs" options="|Loading…" icon="user-plus" />
+    <modern-dropdown-with-label id="ssPick" name="ssPick" label="Who signs" placeholder="Add a person…" menu-height="240px"></modern-dropdown-with-label>
     <ol class="rd-ss-list" id="ssList"></ol>
-    <vk-radio-group name="ssOrder" label="Order" look="seg">
-        <vk-radio value="order" title="One after another, in this order" checked="true" />
-        <vk-radio value="any" title="All at once" />
-    </vk-radio-group>
-    <vk-textarea id="ssMsg" label="Message" rows="2" max-length="1000" placeholder="e.g. Please sign the agreement on page 4." />
-    <vk-input id="ssDue" label="Sign by (optional)" input-type="date" css-class="rd-inline-field rd-date-field" />
+    <modern-radio-group name="ssOrder" label="Order" selected-value="order" inline="true" label-font-size="13.5px"><modern-radio value="order" label="One after another, in this order"></modern-radio><modern-radio value="any" label="All at once"></modern-radio></modern-radio-group>
+    <modern-input id="ssMsg" name="ssMsg" label="Message" placeholder="e.g. Please sign the agreement on page 4." max-length="1000" multiline="true" rows="2"  label-font-size="13.5px"></modern-input>
+    <modern-datepicker-with-label id="ssDue" name="ssDue" label="Sign by (optional)" placeholder="Pick a date" border-radius="12px"></modern-datepicker-with-label>
 </vk-dialog>
 
 <vk-dialog id="signStatusDialog" title="Signing status" icon="list-alt" cancel-text="Close" width="680px">
@@ -646,11 +614,11 @@
 </vk-dialog>
 
 <vk-dialog id="declineDialog" title="Decline to sign" icon="times-circle" ok-text="Decline" ok-cmd="signDeclineGo" cancel-text="Cancel" width="460px">
-    <vk-textarea id="sdWhy" label="Why (the sender sees this)" rows="3" max-length="500" />
+    <modern-input id="sdWhy" name="sdWhy" label="Why (the sender sees this)" max-length="500" multiline="true" rows="3"  label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 @section Scripts {
     <script id="docData" type="application/json">@Html.Raw(Model.Content.Replace("</", "<\\/"))</script>
-    <script>VK.docId = "@Model.DocumentId"; VK.me = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.DisplayName())); VK.meId = "@User.UserId()"; VK.company = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.TenantName()));</script>
+    <script>VK.docId = "@Model.DocumentId"; VK.maxPdfMb = @maxMb; VK.pdfInlineMb = @inlineMb; VK.pdfBrowserMb = @browserMb; VK.me = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.DisplayName())); VK.meId = "@User.UserId()"; VK.company = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.TenantName()));</script>
     <vk-bundle name="reader.js" />
 }

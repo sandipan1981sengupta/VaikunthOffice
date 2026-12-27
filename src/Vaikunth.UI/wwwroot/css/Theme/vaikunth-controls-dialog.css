@@ -1,0 +1,37 @@
+/* Vaikunth Desk · the modern controls (modern-input, modern-dropdown-with-label, modern-datepicker-with-label,
+   modern-radio, modern-checkbox) inside an editor's windows look the same as on the workspace pages.
+   Made from the .vk-ws-body rules of vaikunth-controls.css, with .vk-dialog in their place. */
+.vk-dialog .mi-label,
+.vk-dialog .ddwl-label,
+.vk-dialog .mdpwl-label,
+.vk-dialog .mr-group-label { font-size: 13.5px !important; font-weight: 600 !important; color: var(--vk-ink); }
+.vk-dialog .modern-input-wrapper,
+.vk-dialog .modern-dropdown-with-label-wrapper,
+.vk-dialog .mdpwl-outer { margin-bottom: 0; }
+.vk-dialog .mi-input,
+.vk-dialog .ddwl-toggle,
+.vk-dialog .mdpwl-input { background: rgba(255, 255, 255, .72); border-color: var(--ctrl-border); }
+.vk-dialog .mi-input:focus,
+.vk-dialog .mdpwl-input:focus { background: #fff; }
+.vk-dialog .ddwl-menu { background: rgba(255, 255, 255, .97); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+html[data-theme=dark] .vk-dialog .mi-input,
+html[data-theme=dark] .vk-dialog .ddwl-toggle,
+html[data-theme=dark] .vk-dialog .mdpwl-input { background: rgba(20, 22, 48, .8) !important; border-color: rgba(170, 176, 230, .24) !important; color: #EEF0FF; box-shadow: none; }
+html[data-theme=dark] .vk-dialog .mi-input:focus,
+html[data-theme=dark] .vk-dialog .mdpwl-input:focus { background: #12142E !important; border-color: #A9AEFF !important; box-shadow: 0 0 0 4px rgba(169, 174, 255, .18) !important; }
+html[data-theme=dark] .vk-dialog .ddwl-menu { background: #171A3A !important; border-color: rgba(255, 255, 255, .1) !important; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .7) !important; }
+html[data-theme=dark] .vk-dialog .ddwl-option { color: #D5D8F0; }
+html[data-theme=dark] .vk-dialog .ddwl-option:hover,
+html[data-theme=dark] .vk-dialog .ddwl-option.ddwl-active { background: rgba(255, 255, 255, .06); }
+html[data-theme=dark] .vk-dialog .ddwl-option.selected { background: rgba(169, 174, 255, .16); color: #C9CCFF; }
+html[data-theme=dark] .vk-dialog .mr-indicator { background: rgba(20, 22, 48, .8) !important; border-color: rgba(170, 176, 230, .4) !important; }
+html[data-theme=dark] .vk-dialog .mr-cbx input[type="radio"]:checked ~ .mr-indicator { background: #12142E !important; border-color: #A9AEFF !important; }
+html[data-theme=dark] .vk-dialog .mc-label-text,
+html[data-theme=dark] .vk-dialog .mr-label-text,
+html[data-theme=dark] .vk-dialog .mc-desc { color: #D5D8F0; }
+.vk-dialog .mr-indicator { background: rgba(255, 255, 255, .85); border: 1.5px solid rgba(30, 32, 96, .3); }
+.vk-dialog .mr-cbx input[type="radio"]:checked ~ .mr-indicator { background: linear-gradient(110deg, #2B2F86 0%, #14A3A0 100%); border-color: transparent; box-shadow: 0 4px 10px rgba(43, 47, 134, .3); }
+.vk-dialog .mr-cbx input[type="radio"]:checked ~ .mr-indicator .mr-dot { background: #fff; }
+.vk-dialog .mr-option-text { font-size: 14px; }
+html[data-theme=dark] .vk-dialog .mr-cbx input[type="radio"]:checked ~ .mr-indicator { background: linear-gradient(110deg, #6E76FF 0%, #14A3A0 100%) !important; border-color: transparent !important; }
+:where(html[data-skin="kesari"]:not([data-theme="dark"])) .vk-dialog .mr-cbx input[type="radio"]:checked ~ .mr-indicator { background-image: linear-gradient(110deg, #C85A10 0%, #1B9C4A 100%); box-shadow: 0 4px 10px rgba(200, 90, 16, .3); }

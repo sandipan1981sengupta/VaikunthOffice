@@ -5,7 +5,10 @@
     "use strict";
     var lib = window.pdfjsLib;
     lib.GlobalWorkerOptions.workerSrc = "/_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.worker.min.js";
-    var MAX_MB = 100;
+    // Storage in appsettings: PdfInlineMb (kept inside the Reader file), PdfBrowserMb (tools that need the whole PDF in the
+    // browser), MaxPdfMb (largest PDF; above PdfInlineMb it is its own file on the server, read page by page)
+    var INLINE_MB = (window.VK && VK.pdfInlineMb) || 50, BROWSER_MB = (window.VK && VK.pdfBrowserMb) || 350, MAX_MB = (window.VK && VK.maxPdfMb) || 2048;
+    var MB = 1048576;
     var CSS_UNITS = 96 / 72;                // pdf.js scale 1 = 72 dpi; 100% here = real size on screen
 
     var $ = function (id) { return document.getElementById(id); };
@@ -15,6 +18,8 @@
     state.bookmarks = state.bookmarks || [];
     state.notes = state.notes || [];
 
+    var fileBytes = null;                   // large-file mode: the whole PDF, once a tool needed it
+    var sizesGuessed = false;               // large-file mode: page sizes are page 1's until each page is drawn
     var pdf = null, sizes = [], cur = 1, rotation = 0, zoomMode = null, pageEls = [], rendered = {}, textCache = {};
     var find = { q: "", hits: [], i: -1 };
     var viewMode = "scroll";                // scroll | spread (two pages side by side) | single (one page at a time)
@@ -32,14 +37,28 @@
         changed: function () { changed(); }, goTo: function (n, i) { goTo(n, i); }, side: function (w) { side(w); },
         refreshLists: function () { refreshLists(); }, rezoom: function () { rezoom(); }, fitWidth: function () { fitWidth(); },
         locked: false, password: null,
+        hasPdf: function () { return hasPdf(); }, isFile: function () { return !!state.file; },
+        /** The PDF's bytes (a copy). Large-file mode fetches the whole file once, up to Storage:PdfBrowserMb. */
+        getBytes: function () { return getBytes(); },
+        tooBig: function () { return tooBig(); },
+        big: { upload: upload, attach: attach, post: post, saveTo: saveTo, fileUrl: fileUrl, build: build2, useVersion: useVersion, newDocFrom: newDocFrom, browserMb: BROWSER_MB, inlineMb: INLINE_MB },
         setView: function (m) { viewMode = m; pagesEl.classList.toggle("rd-spread", m === "spread"); pagesEl.classList.toggle("rd-single", m === "single"); if (zoomMode === "width" || m !== "scroll") fitWidth(); else rezoom(); },
         /** Put new PDF bytes in this file (after organising pages) and open them again. */
         replacePdf: function (bytes) {
-            state.pdf = toBase64(bytes); state.sizeBytes = bytes.length;
-            if (pdf) { try { pdf.destroy(); } catch (e) { } }
-            pdf = null; textCache = {}; rendered = {};
-            return load(false).then(function () { return VK.save(content()); });
-        }
+            var job;
+            if (state.file || bytes.length > INLINE_MB * MB) {
+                // large-file mode: the new PDF goes to the server as its own file (a new version)
+                job = upload(new Blob([bytes]), loadingProgress("Saving the PDF")).then(function (t) { return attach(t); }).then(function (r) {
+                    state.file = r.v; delete state.pdf; fileBytes = bytes.length <= BROWSER_MB * MB ? bytes : null;
+                });
+            } else job = Promise.resolve().then(function () { state.pdf = toBase64(bytes); delete state.file; fileBytes = null; });
+            return job.then(function () {
+                state.sizeBytes = bytes.length;
+                return reopen();
+            });
+        },
+        /** Large-file mode: a new version of the PDF was made on the server (pages changed, redacted, made smaller). */
+        useVersion: function (v, size) { return useVersion(v, size); }
     };
 
     // ---------- helpers ----------
@@ -55,6 +74,93 @@
         for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
         return out;
     }
+    // ---------- large-file mode ----------
+    function hasPdf() { return !!(state.pdf || state.file); }
+    function tooBig() { return !!state.file && state.sizeBytes > BROWSER_MB * MB; }
+    function token() { var t = document.querySelector('input[name="__RequestVerificationToken"]'); return t ? t.value : ""; }
+    function post(url, json) {
+        var o = { method: "POST", headers: { "RequestVerificationToken": token() } };
+        if (json !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(json); }
+        return fetch(url, o).then(function (r) { return r.json(); }, function () { return { ok: false, error: "The server couldn't be reached." }; })
+            .then(function (r) { if (!r || !r.ok) throw new Error((r && r.error) || "The server said no."); return r; });
+    }
+    function fileUrl(dl, name) {
+        return "/reader/pdf/file?id=" + encodeURIComponent(VK.docId || "") + "&v=" + encodeURIComponent(state.file || "") +
+            (dl ? "&dl=true&name=" + encodeURIComponent(name || ($("docTitle") || {}).value || "Document") : "");
+    }
+    function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    /** Sends a PDF (a File or Blob) to the server in pieces of up to 8 MB, without reading it into memory. Resolves to an upload id. */
+    function upload(blob, onProgress) {
+        return post("/reader/pdf/begin?size=" + blob.size).then(function (res) {
+            var t = res.t, CH = Math.min(res.chunk || 8 * MB, 8 * MB);
+            function next(off, tries) {
+                return fetch("/reader/pdf/chunk?t=" + t + "&offset=" + off, { method: "POST", headers: { "RequestVerificationToken": token(), "Content-Type": "application/octet-stream" }, body: blob.slice(off, off + CH) })
+                    .then(function (r) { return r.json(); })
+                    .then(function (r) {
+                        if (!r.ok) { if (r.received != null && tries < 4) return wait(800).then(function () { return next(r.received, tries + 1); }); throw new Error(r.error || "The upload stopped."); }
+                        if (onProgress) onProgress(r.received, blob.size);
+                        return r.done ? t : next(r.received, 0);
+                    }, function (e) {
+                        if (tries < 4) return wait(1500 * (tries + 1)).then(function () { return next(off, tries + 1); });
+                        throw new Error("The upload stopped (" + (e && e.message || "no connection") + ").");
+                    });
+            }
+            return next(0, 0);
+        });
+    }
+    /** Makes an upload this Reader file's PDF (or file id's). Resolves to { v, size }. */
+    function attach(t, id) { return post("/reader/pdf/attach?t=" + t + "&id=" + encodeURIComponent(id || VK.docId)); }
+    /** Builds a PDF on the server from pages, uploads and pictures (see PdfFileController.Build). Resolves to { t, size, pages }. */
+    function build2(req) { req.id = VK.docId; req.v = state.file; return post("/reader/pdf/build", req); }
+    function useVersion(v, size) {
+        state.file = v; delete state.pdf; state.sizeBytes = size; fileBytes = null;
+        return reopen();
+    }
+    function reopen() {
+        if (pdf) { try { pdf.destroy(); } catch (e) { } }
+        pdf = null; textCache = {}; rendered = {};
+        return load(false).then(function () { return VK.save(content()); });
+    }
+    /** Saves a Reader file's content without touching this page's file (null id = a new file). Resolves to the save's answer. */
+    function saveTo(id, title, obj) {
+        var json = JSON.stringify({ documentId: id || null, title: title, content: JSON.stringify(obj) });
+        var headers = { "Content-Type": "application/json", "RequestVerificationToken": token() };
+        var body = Promise.resolve(json);
+        if (json.length > 65536 && window.CompressionStream) body = new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob().then(function (b) { headers["Content-Encoding"] = "gzip"; return b; }, function () { return json; });
+        return body.then(function (b) { return fetch("/reader/editor/save", { method: "POST", headers: headers, body: b }); }).then(function (r) { return r.json(); });
+    }
+    /** A new Reader file whose PDF is upload t (made on the server, or sent from this computer). Resolves to the save's answer. */
+    function newDocFrom(t, size, title, extra) {
+        var obj = { fileName: title + ".pdf", sizeBytes: size, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] };
+        for (var k in (extra || {})) obj[k] = extra[k];
+        return saveTo(null, title, obj).then(function (res) {
+            if (!res || !res.ok) throw new Error((res && res.error) || "Couldn't make the new file.");
+            return attach(t, res.id).then(function (a) { obj.file = a.v; obj.sizeBytes = a.size; return saveTo(res.id, title, obj); });
+        });
+    }
+    function getBytes() {
+        if (state.pdf) return Promise.resolve(fromBase64(state.pdf));
+        if (!state.file) return Promise.reject(new Error("open a PDF first"));
+        if (fileBytes) return Promise.resolve(fileBytes.slice());
+        if (tooBig()) {
+            var e = new Error("this PDF is " + bytesText(state.sizeBytes) + ", too big to change in the browser (the most is " + BROWSER_MB + " MB). Organise pages, Merge, Redact and Make smaller still work, on the server");
+            e.big = true; return Promise.reject(e);
+        }
+        VK.toast("Getting the whole PDF ready (" + bytesText(state.sizeBytes) + ")…");
+        return fetch(fileUrl()).then(function (r) { if (!r.ok) throw new Error("the PDF couldn't be fetched"); return r.arrayBuffer(); })
+            .then(function (b) { fileBytes = new Uint8Array(b); return fileBytes.slice(); });
+    }
+    function loadingProgress(what) {
+        var box = $("loading");
+        box.hidden = false;
+        return function (done, total) {
+            var pc = Math.floor(done / total * 100);
+            box.innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> ' + esc(what) + "… " + pc + "% <span class='rd-load-size'>(" + bytesText(done) + " of " + bytesText(total) + ")</span>" +
+                "<span class='rd-load-bar'><span style='width:" + pc + "%'></span></span>";
+        };
+    }
+    function loadingReset() { $("loading").innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Opening the PDF…'; }
+
     function content() { state.lastPage = cur; state.zoom = VK.zoom; return JSON.stringify(state); }
     function changed() { VK.changed(content); }
     function scale() { return (VK.zoom / 100) * CSS_UNITS; }
@@ -66,14 +172,15 @@
 
     function openFile(file) {
         if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") { VK.toast("That isn't a PDF. Pick a file that ends in .pdf."); return; }
-        if (file.size > MAX_MB * 1048576) { VK.toast("This PDF is " + bytesText(file.size) + ". The most Shashwat Reader takes is " + MAX_MB + " MB."); return; }
+        if (file.size > MAX_MB * MB) { VK.toast("This PDF is " + bytesText(file.size) + ". The most Shashwat Reader takes is " + MAX_MB.toLocaleString() + " MB."); return; }
+        if (file.size > INLINE_MB * MB) { openLarge(file); return; }
         var reader = new FileReader();
         $("loading").hidden = false;
         reader.onload = function () {
             var b64 = toBase64(reader.result);
             var title = file.name.replace(/\.pdf$/i, "");
             var fresh = { fileName: file.name, pdf: b64, sizeBytes: file.size, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [] };
-            if (state.pdf) {
+            if (hasPdf()) {
                 // this file already has a PDF: the new one becomes a new Reader file, in this tab
                 VK.docId = null;
                 $("docTitle").value = title;
@@ -92,6 +199,36 @@
         reader.readAsArrayBuffer(file);
     }
 
+    /** A big PDF: sent to the server in pieces and kept there as its own file; this page then reads it page by page. */
+    function openLarge(file) {
+        var title = file.name.replace(/\.pdf$/i, "");
+        var fresh = { fileName: file.name, sizeBytes: file.size, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [] };
+        var intoNew = hasPdf();
+        var step = loadingProgress("Uploading " + file.name);
+        $("empty").hidden = true;
+        step(0, file.size);
+        var target = intoNew || !VK.docId
+            ? saveTo(null, title, fresh).then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || "Couldn't make the Reader file."); return res.id; })
+            : Promise.resolve(VK.docId);
+        var id;
+        target.then(function (docId) {
+            id = docId;
+            return upload(file, step);
+        }).then(function (t) {
+            $("loading").innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Opening the PDF…';
+            return attach(t, id);
+        }).then(function (a) {
+            fresh.file = a.v; fresh.sizeBytes = a.size;
+            if (intoNew) return saveTo(id, title, fresh).then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || "Couldn't save the PDF."); location.href = "/reader/editor?id=" + id; });
+            VK.docId = id;
+            state = fresh; fileBytes = null;
+            var t2 = $("docTitle");
+            if (!t2.value || /^untitled$/i.test(t2.value.trim())) t2.value = title;
+            loadingReset();
+            return load(true).then(function () { return VK.save(content()); }).then(function () { VK.toast("Opened " + file.name + " (" + bytesText(file.size) + "). Large PDFs are read page by page, so only the pages you look at are fetched."); });
+        }).catch(function (e) { $("loading").hidden = true; loadingReset(); if (!hasPdf()) $("empty").hidden = false; VK.toast("Couldn't open the PDF: " + (e && e.message || e)); });
+    }
+
     // drag a PDF onto the reader
     var work = $("work"), mask = $("dropMask"), depth = 0;
     work.addEventListener("dragenter", function (e) { if (hasFile(e)) { depth++; mask.hidden = false; } });
@@ -106,10 +243,15 @@
 
     // ---------- load and lay out the pages ----------
     function load(first) {
-        if (!state.pdf) { showEmpty(); return Promise.resolve(); }
+        if (!hasPdf()) { showEmpty(); return Promise.resolve(); }
         $("empty").hidden = true;
         $("loading").hidden = false;
-        var task = lib.getDocument({ data: fromBase64(state.pdf), password: RD.password || undefined });
+        // large-file mode: pdf.js asks the server for 1 MB pieces as pages are drawn, never the whole file
+        var src = state.file
+            ? { url: fileUrl(), rangeChunkSize: MB, disableAutoFetch: true, disableStream: true }
+            : { data: fromBase64(state.pdf) };
+        src.password = RD.password || undefined;
+        var task = lib.getDocument(src);
         task.onPassword = function (update, reason) {
             $("loading").hidden = true;
             RD.locked = true;
@@ -122,6 +264,11 @@
             pdf = doc;
             state.pages = doc.numPages;
             var all = [];
+            sizesGuessed = !!state.file && doc.numPages > 20;
+            if (sizesGuessed) {
+                // asking every page for its size would fetch a piece of the file for each page: use page 1's, and correct each page as it is drawn
+                return doc.getPage(1).then(function (p) { var v = p.getViewport({ scale: 1 }), out = []; for (var k = 0; k < doc.numPages; k++) out.push({ w: v.width, h: v.height }); return out; });
+            }
             for (var i = 1; i <= doc.numPages; i++) all.push(doc.getPage(i).then(function (p) { var v = p.getViewport({ scale: 1 }); return { w: v.width, h: v.height }; }));
             return Promise.all(all);
         }).then(function (s) {
@@ -134,7 +281,7 @@
             goTo(Math.min(state.lastPage || 1, sizes.length), true);
             $("pageCount").textContent = sizes.length;
             $("pageNo").max = sizes.length;
-            $("statSize").textContent = (state.fileName ? state.fileName + " · " : "") + bytesText(state.sizeBytes) + (RD.locked ? " · locked with a password" : "");
+            $("statSize").textContent = (state.fileName ? state.fileName + " · " : "") + bytesText(state.sizeBytes) + (state.file ? " · large file, read page by page" : "") + (RD.locked ? " · locked with a password" : "");
             fire("loaded");
         }).catch(function (err) {
             $("loading").hidden = true;
@@ -186,6 +333,13 @@
         rendered[n] = true;
         var el = pageEls[n - 1], k = scale();
         pdf.getPage(n).then(function (page) {
+            if (sizesGuessed) {
+                var v1 = page.getViewport({ scale: 1 }), was = sizes[n - 1];
+                if (Math.abs(v1.width - was.w) > 0.5 || Math.abs(v1.height - was.h) > 0.5) {
+                    sizes[n - 1] = { w: v1.width, h: v1.height };
+                    var sz = pageSize(n); el.style.width = Math.floor(sz.w * k) + "px"; el.style.height = Math.floor(sz.h * k) + "px";
+                }
+            }
             var vp = page.getViewport({ scale: k, rotation: rotation });
             var dpr = window.devicePixelRatio || 1;
             var canvas = document.createElement("canvas");
@@ -488,10 +642,11 @@
     // ---------- save and download ----------
     VK.getContent = function () { return content(); };
     VK.exportLocal = function (fileName) {
-        if (!state.pdf) return Promise.reject(new Error("open a PDF first"));
+        if (!hasPdf()) return Promise.reject(new Error("open a PDF first"));
+        if (state.file) { location.href = fileUrl(true, fileName); return Promise.resolve(); }
         VK.download(new Blob([fromBase64(state.pdf)], { type: "application/pdf" }), fileName);
     };
-    $("docTitle").addEventListener("change", function () { if (state.pdf) VK.save(content()); });
+    $("docTitle").addEventListener("change", function () { if (hasPdf()) VK.save(content()); });
 
     // start
     if (state.zoom) VK.zoom = state.zoom;

@@ -52,6 +52,18 @@
     function pageCount() { return RD.sizes().length; }
     function err(e) { return (e && e.message) || String(e || "unknown problem"); }
     function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ""; }
+    // the suite's modern drop-down (modern-dropdown-with-label): its value is in the hidden "<id>_value" box
+    function ddVal(id) { var h = $(id + "_value"); return h ? h.value : ""; }
+    function ddText(id) { var el = $(id), s = el && el.querySelector(".ddwl-option.selected"); return s ? s.textContent : ""; }
+    function ddFill(id, items, selected) { if (window.setModernDropdownWithLabelData && $(id)) window.setModernDropdownWithLabelData("#" + id, items, selected); }
+    function ddOn(id, fn) { if (window.jQuery && $(id)) window.jQuery("#" + id).on("dropdown:change", function (e, value) { fn(String(value)); }); }
+    // typing in a "which pages" box picks its "Some pages" choice (on typing, not on focus: a window gives
+    // its first box the focus when it opens, and that must not change the choice); typing the watermark words picks "Words"
+    [["printRange", "printWhich", "range"], ["hfRange", "hfWhich", "range"], ["wmRange", "wmWhich", "range"], ["cvRange", "cvWhich", "range"], ["ocrRange", "ocrWhich", "range"], ["wmText", "wmKind", "text"], ["trSel", "trWhich", "sel"]].forEach(function (x) {
+        var box = $(x[0]); if (!box) return;
+        box.addEventListener("input", function () { var r = document.querySelector('input[name="' + x[1] + '"][value="' + x[2] + '"]'); if (r) r.checked = true; });
+    });
+    if ($("dscReason")) $("dscReason").setAttribute("list", "dscReasons");
     /** The pages a dialog's "which pages" picker names: all, cur, or a range typed in its box. */
     function whichPages(name, rangeId) {
         var w = radio(name), max = pageCount(), out = [], i;
@@ -356,7 +368,7 @@
         var boxes = ["hfTL", "hfTC", "hfTR", "hfBL", "hfBC", "hfBR"].map(function (id) { return $(id).value.trim(); });
         if (!boxes.some(Boolean)) { VK.toast("Type something in at least one box."); return; }
         var list = whichPages("hfWhich", "hfRange"); if (!list.length) { VK.toast("Type the pages, for example 2-10."); return; }
-        var size = +$("hfSize").value || 10, colour = $("hfColor").value, font = $("hfFont").value, margin = +$("hfMargin").value || 24;
+        var size = +ddVal("hfSize") || 10, colour = ddVal("hfColor") || "#333333", font = ddVal("hfFont") || "sans", margin = +ddVal("hfMargin") || 24;
         var start = Math.max(0, (+$("hfStart").value || 1) - 1), max = pageCount(), skip = $("hfSkip").checked;
         shut("hfDialog"); VK.toast("Adding header and footer…");
         withDoc(function (L, doc, vps) {
@@ -406,8 +418,8 @@
         if (kind === "text" && !text) { VK.toast("Type the watermark words."); return; }
         if (kind === "pic" && !wmPicture) { VK.toast("Pick a picture for the watermark."); return; }
         var list = whichPages("wmWhich", "wmRange"); if (!list.length) { VK.toast("Type the pages, for example 1-5."); return; }
-        var opacity = (+$("wmOpacity").value || 20) / 100, angle = radio("wmAngle") === "flat" ? 0 : 40, tile = $("wmTile").checked, scale = +$("wmSize").value || 0.6;
-        var pic = kind === "pic" ? wmPicture : wmPng(text, $("wmColor").value, angle);
+        var opacity = (+ddVal("wmOpacity") || 20) / 100, angle = radio("wmAngle") === "flat" ? 0 : 40, tile = $("wmTile").checked, scale = +ddVal("wmSize") || 0.6;
+        var pic = kind === "pic" ? wmPicture : wmPng(text, ddVal("wmColor") || "#9AA0B4", angle);
         shut("wmDialog"); VK.toast("Adding the watermark…");
         withDoc(function (L, doc, vps) {
             var pages = doc.getPages();
@@ -635,7 +647,7 @@
                 });
             }).then(function (bytes) {
                 var name = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : "Pictures " + today();
-                return T.newSaveContent({ fileName: name + ".pdf", pdf: RD.toBase64(bytes), sizeBytes: bytes.length, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] }, name)
+                return T.newSaveContent({ fileName: name + ".pdf", pdfBytes: bytes, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [] }, name)
                     .then(function (res) { if (res && res.ok) { window.open("/reader/editor?id=" + res.id, "_blank"); VK.toast("PDF made. It opens in a new tab and is in Recent files."); } else VK.toast((res && res.error) || "Couldn't save the PDF."); });
             }).catch(function (e) { VK.toast("Couldn't make the PDF: " + err(e)); });
         });
@@ -671,7 +683,15 @@
     VK.on("compressGo", function () {
         var how = radio("cmpHow") || "light", before = st().sizeBytes, job;
         $("cmpResult").hidden = true;
-        if (how === "light") job = T.pdfLib().then(function (L) { return L.PDFDocument.load(T.originalBytes(), { updateMetadata: false }); }).then(function (doc) { return doc.save({ useObjectStreams: true, addDefaultPage: false }); });
+        if (RD.isFile()) {
+            // large-file mode: the server re-saves it (light), or builds it from page pictures this page makes one at a time
+            var all = []; for (var p = 1; p <= pageCount(); p++) all.push(p);
+            if (how === "light") job = T.serverPages(all.map(function (n) { return { src: 0, i: n - 1 }; }), { compress: true });
+            else job = T.sendPictures(all, how === "strong" ? 130 : 96, how === "strong" ? 0.72 : 0.55, null, function (k, max, n) { progress("cmpProg", k, max, "Page " + n + " of " + max); })
+                .then(function (r) { return RD.big.build({ sources: [], pics: r.t, items: all.map(function (n) { return r.items[n]; }) }); });
+            job = job.then(function (r) { return { t: r.t, length: r.size }; });
+        }
+        else if (how === "light") job = T.pdfLib().then(function (L) { return T.originalBytes().then(function (b) { return L.PDFDocument.load(b, { updateMetadata: false }); }); }).then(function (doc) { return doc.save({ useObjectStreams: true, addDefaultPage: false }); });
         else {
             var dpi = how === "strong" ? 130 : 96, q = how === "strong" ? 0.72 : 0.55, max = pageCount(), n = 0;
             job = T.pdfLib().then(function (L) {
@@ -698,12 +718,25 @@
             $("cmpUse").disabled = bytes.length >= before;
         }).catch(function (e) { $("cmpProg").hidden = true; VK.toast("Couldn't make it smaller: " + err(e)); });
     });
-    $("cmpUse") && $("cmpUse").addEventListener("click", function () { if (!squeezed) return; var b = squeezed; shut("compressDialog"); T.applyBytes(b, "This file now has the smaller PDF. Undo (Ctrl+Z) brings the old one back."); });
-    $("cmpDown") && $("cmpDown").addEventListener("click", function () { if (!squeezed) return; VK.download(pdfBlob(squeezed), title() + " (smaller).pdf"); });
+    $("cmpUse") && $("cmpUse").addEventListener("click", function () {
+        if (!squeezed) return; var b = squeezed; shut("compressDialog");
+        var msg = "This file now has the smaller PDF. Undo (Ctrl+Z) brings the old one back.";
+        if (b.t) {
+            var snap = T.snapPages();
+            RD.big.attach(b.t).then(function (a) { T.undoPush({ pages: snap }); return RD.useVersion(a.v, a.size); }).then(function () { VK.toast(msg); }, function (e) { VK.toast("Couldn't use it: " + err(e)); });
+            squeezed = null; return;
+        }
+        T.applyBytes(b, msg);
+    });
+    $("cmpDown") && $("cmpDown").addEventListener("click", function () {
+        if (!squeezed) return;
+        if (squeezed.t) { location.href = "/reader/pdf/temp?t=" + squeezed.t + "&name=" + encodeURIComponent(title() + " (smaller)"); return; }
+        VK.download(pdfBlob(squeezed), title() + " (smaller).pdf");
+    });
 
     // ================================================================ PROTECT
     /** The PDF with everything written in (marks, filled forms, notes), as bytes. */
-    function finalBytes() { return T.hasExtras() ? (RD.locked ? T.buildPictures() : T.buildMarked()) : Promise.resolve(T.originalBytes()); }
+    function finalBytes() { return T.hasExtras() ? (RD.locked ? T.buildPictures() : T.buildMarked()) : T.originalBytes(); }
 
     // ---- password and permissions
     VK.on("protect", function () { if (!need()) return; ["prUser", "prUser2", "prOwner"].forEach(function (id) { $(id).value = ""; }); open("protectDialog"); setTimeout(function () { $("prUser").focus(); }, 60); });
@@ -730,8 +763,10 @@
         $("ulPw").value = RD.password || ""; open("unlockDialog");
     });
     VK.on("unlockGo", function () {
-        var fd = new FormData(); fd.append("pdf", pdfBlob(T.originalBytes()), "file.pdf"); fd.append("password", $("ulPw").value);
-        postForm("/reader/tools/unlock", fd).then(function (res) {
+        T.originalBytes().then(function (b) {
+            var fd = new FormData(); fd.append("pdf", pdfBlob(b), "file.pdf"); fd.append("password", $("ulPw").value);
+            return postForm("/reader/tools/unlock", fd);
+        }, function (e) { return { ok: false, error: "Couldn't take the lock off: " + err(e) }; }).then(function (res) {
             if (!res.ok) { VK.toast(res.error || "Couldn't take the lock off."); return; }
             shut("unlockDialog");
             RD.locked = false; RD.password = null;
@@ -792,7 +827,7 @@
                     if (!res || !res.ok) { VK.toast((res && res.error) || "Couldn't sign it."); return; }
                     VK.download(pdfBlob(res.bytes), title() + " (signed).pdf");
                     var name = title() + " (digitally signed)";
-                    return T.newSaveContent({ fileName: name + ".pdf", pdf: RD.toBase64(res.bytes), sizeBytes: res.bytes.length, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [], dsc: { by: c.name, at: new Date().toISOString() } }, name).then(function (r) {
+                    return T.newSaveContent({ fileName: name + ".pdf", pdfBytes: res.bytes, pages: 0, lastPage: 1, zoom: 0, bookmarks: [], notes: [], marks: [], dsc: { by: c.name, at: new Date().toISOString() } }, name).then(function (r) {
                         VK.toast("Signed with " + c.name + " and downloaded. A copy is in Recent files as “" + name + "”. Any change to a signed PDF breaks the signature, so keep working in this file and sign again at the end.");
                         if (r && r.ok) setTimeout(function () { window.open("/reader/editor?id=" + r.id, "_blank"); }, 400);
                     });
@@ -872,8 +907,28 @@
         var byPage = {}; list.forEach(function (m) { (byPage[m.page] = byPage[m.page] || []).push(m); });
         var pages = Object.keys(byPage).map(Number);
         ask("Apply redactions", "Black out " + list.length + (list.length === 1 ? " place" : " places") + " on " + pages.length + (pages.length === 1 ? " page" : " pages") + " for good? Those pages become pictures, so the hidden words can't be found or copied any more.", "Black out", doRedact);
+        function blackOut(n, img) {
+            var c = img.canvas, x = c.getContext("2d"), k = c.width / img.w;
+            x.fillStyle = "#000";
+            byPage[n].forEach(function (m) { x.fillRect(Math.floor(m.x * k), Math.floor(m.y * k), Math.ceil(m.w * k) + 1, Math.ceil(m.h * k) + 1); });
+        }
         function doRedact() {
             VK.toast("Blacking out…");
+            pages.sort(function (a, b) { return a - b; });
+            if (RD.isFile()) {
+                // large-file mode: only the redacted pages are drawn here and sent; the server puts them in place of the old ones
+                var snap = T.snapPages();
+                T.sendPictures(pages, 200, 0.88, blackOut).then(function (p) {
+                    var items = []; for (var i = 0; i < pageCount(); i++) items.push(p.items[i + 1] || { src: 0, i: i });
+                    return RD.big.build({ sources: [], pics: p.t, items: items, clearInfo: true });
+                }).then(function (r) { return RD.big.attach(r.t); }).then(function (a) {
+                    T.undoPush({ pages: snap });
+                    st().marks = (st().marks || []).filter(function (m) { return m.kind !== "redactbox"; });
+                    return RD.useVersion(a.v, a.size);
+                }).then(function () { T.paintAll(); countRedactions(); VK.toast("Redacted: " + list.length + " places blacked out for good on " + pages.length + (pages.length === 1 ? " page." : " pages.")); })
+                    .catch(function (e) { VK.toast("Couldn't redact: " + err(e)); });
+                return;
+            }
             Promise.all([T.pdfLib(), T.baseBytes()]).then(function (r) {
                 var L = r[0];
                 return L.PDFDocument.load(r[1], { updateMetadata: false }).then(function (doc) {
@@ -905,7 +960,7 @@
     VK.on("cleanPdf", function () {
         if (!need()) return; if (RD.locked) { VK.toast("This PDF is locked with a password. Take the lock off first."); return; }
         $("clList").innerHTML = "<p class='vk-muted'>Looking inside the PDF…</p>"; open("cleanDialog");
-        T.pdfLib().then(function (L) { return L.PDFDocument.load(T.originalBytes(), { updateMetadata: false }).then(function (doc) { return { L: L, doc: doc }; }); }).then(function (o) {
+        T.pdfLib().then(function (L) { return T.originalBytes().then(function (b) { return L.PDFDocument.load(b, { updateMetadata: false }); }).then(function (doc) { return { L: L, doc: doc }; }); }).then(function (o) {
             var L = o.L, doc = o.doc, N = L.PDFName, cat = doc.catalog, info = {};
             var meta = []; [["Title", doc.getTitle()], ["Author", doc.getAuthor()], ["Subject", doc.getSubject()], ["Keywords", doc.getKeywords()], ["Made with", doc.getCreator()], ["Producer", doc.getProducer()]].forEach(function (p) { if (p[1]) meta.push(p[0] + ": " + p[1]); });
             if (doc.getCreationDate()) meta.push("Created " + doc.getCreationDate().toLocaleDateString("en-IN"));
@@ -1133,7 +1188,7 @@
 
     // ---- translate
     var LANGS = [["hi", "Hindi"], ["en", "English"], ["bn", "Bengali"], ["ta", "Tamil"], ["te", "Telugu"], ["mr", "Marathi"], ["gu", "Gujarati"], ["kn", "Kannada"], ["ml", "Malayalam"], ["pa", "Punjabi"], ["ur", "Urdu"], ["ar", "Arabic"], ["fr", "French"], ["de", "German"], ["es", "Spanish"], ["zh", "Chinese"], ["ja", "Japanese"]];
-    if ($("trTo")) $("trTo").innerHTML = LANGS.map(function (l) { return "<option value='" + l[0] + "'>" + l[1] + "</option>"; }).join("");
+    (window.jQuery || function (f) { f(); })(function () { ddFill("trTo", LANGS.map(function (l) { return { value: l[0], text: l[1] }; }), "hi"); });
     function paintSetupNotes() {
         var a = $("trSetup"); if (a) a.hidden = !!cfg.translate;
         var b = $("aiSetup"); if (b) b.hidden = !!cfg.ai;
@@ -1150,14 +1205,14 @@
             text = String(text || "").replace(/\[Page (\d+)\]/g, "— Page $1 —");
             if (!text.trim()) { VK.toast("There's no text to translate. If the page is scanned, run Make searchable first."); return; }
             VK.toast("Translating…");
-            return postJson("/reader/tools/translate", { text: text, from: $("trFrom").value, to: $("trTo").value }).then(function (res) {
+            return postJson("/reader/tools/translate", { text: text, from: ddVal("trFrom") || "auto", to: ddVal("trTo") || "hi" }).then(function (res) {
                 if (!res.ok) { VK.toast(res.error); if (res.setup) { $("trSetup").hidden = false; } return; }
                 $("trOut").hidden = false; $("trText").value = res.text;
             });
         }).catch(function (e) { VK.toast("Couldn't translate: " + err(e)); });
     });
     $("trCopy") && $("trCopy").addEventListener("click", function () { navigator.clipboard && navigator.clipboard.writeText($("trText").value).then(function () { VK.toast("Copied."); }); });
-    $("trToPages") && $("trToPages").addEventListener("click", function () { textToPages($("trText").value, title() + " (" + $("trTo").selectedOptions[0].text + ")"); });
+    $("trToPages") && $("trToPages").addEventListener("click", function () { textToPages($("trText").value, title() + " (" + (ddText("trTo") || ddVal("trTo")) + ")"); });
 
     // ---- summary and questions
     var aiTab = "sum";
@@ -1399,18 +1454,19 @@
         if (!need()) return;
         var sf = st().signflow;
         if (sf && sf.status === "out") { VK.handlers.signStatus(); return; }
-        signers = []; $("ssMsg").value = ""; $("ssDue").value = ""; paintSigners();
+        signers = []; $("ssMsg").value = ""; if (window.clearModernDatePickerWithLabel) window.clearModernDatePickerWithLabel("#ssDue"); else $("ssDue").value = ""; paintSigners();
         open("sendSignDialog");
         (people ? Promise.resolve(people) : fetch("/reader/tools/people").then(function (r) { return r.json(); }).then(function (r) { people = r.people || []; return people; })).then(function (list) {
-            $("ssPick").innerHTML = "<option value=''>Add a person…</option>" + list.map(function (p) { return "<option value='" + p.id + "'>" + esc(p.name + (p.me ? " (you)" : "") + " · " + p.email) + "</option>"; }).join("");
+            ddFill("ssPick", list.map(function (p) { return { value: p.id, text: p.name + (p.me ? " (you)" : "") + " · " + p.email }; }));
         });
     });
     function paintSigners() {
         $("ssList").innerHTML = signers.length ? signers.map(function (p, i) { return "<li><span class='rd-ss-no'>" + (i + 1) + "</span><b>" + esc(p.name) + "</b><small>" + esc(p.email) + "</small><button type='button' data-ss-up='" + i + "' title='Move up'" + (i ? "" : " disabled") + "><i class='fa fa-arrow-up'></i></button><button type='button' data-ss-del='" + i + "' title='Take off'><i class='fa fa-times'></i></button></li>"; }).join("")
             : "<li class='vk-muted'>Nobody yet. Pick people from your company above.</li>";
     }
-    $("ssPick") && $("ssPick").addEventListener("change", function () {
-        var id = this.value; this.value = ""; if (!id || signers.some(function (s) { return s.id === id; })) return;
+    ddOn("ssPick", function (id) {
+        setTimeout(function () { if (window.clearModernDropdownWithLabel) window.clearModernDropdownWithLabel("#ssPick"); }, 0);
+        if (!id || signers.some(function (s) { return s.id === id; })) return;
         var p = (people || []).filter(function (x) { return x.id === id; })[0]; if (p) { signers.push(p); paintSigners(); }
     });
     $("ssList") && $("ssList").addEventListener("click", function (e) {
@@ -1477,7 +1533,7 @@
 
     // ---- live review together: marks, notes and bookmarks reach everyone who has this PDF open
     var live = null, liveSeen = {}, livePeople = {}, livePdfSig = "", liveTimer = null;
-    function sigOf() { var p = st().pdf || ""; return p.length + ":" + p.slice(0, 40) + p.slice(-40); }
+    function sigOf() { if (st().file) return "file:" + st().file; var p = st().pdf || ""; return p.length + ":" + p.slice(0, 40) + p.slice(-40); }
     function snapshot() {
         var out = {};
         T.marks().forEach(function (m) { out["m" + m.id] = JSON.stringify(m); });

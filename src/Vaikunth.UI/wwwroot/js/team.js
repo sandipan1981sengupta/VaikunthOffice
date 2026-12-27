@@ -54,6 +54,73 @@ window.VKTeam = (function ($) {
         el("pSelfNote").hidden = !p.me;
     }
 
+    // ---------- Free up space: the company's files, biggest first ----------
+    function storeApi() { return $("#storageGrid").data("mt-api"); }
+    function sizeText(n) { var u = ["B", "KB", "MB", "GB", "TB"], i = 0; n = +n || 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + u[i]; }
+    var storeChanged = false;
+    function storeTicks(rows) {
+        var b = el("storageDeleteBtn"); if (!b) return;
+        var n = rows.length, bytes = rows.reduce(function (s, r) { return s + (+r.bytes || 0); }, 0);
+        b.innerHTML = '<i class="fa fa-trash"></i> ' + (n ? "Delete " + n + " ticked · frees " + sizeText(bytes) : "Delete ticked");
+        b.disabled = !n;
+    }
+    function loadStorage() {
+        set("storeUsed", "…"); set("storeOf", ""); set("storeFree", "");
+        return fetch("/team/storage", { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (d) {
+                set("storeUsed", d.usedText); set("storeOf", d.quotaText ? "used of " + d.quotaText : "used");
+                var pct = d.quota > 0 ? Math.min(100, d.used * 100 / d.quota) : 0;
+                el("storeBar").style.width = (d.used > 0 ? Math.max(pct, 1) : 0) + "%";
+                el("storeBar").className = pct >= 90 ? "high" : pct >= 70 ? "mid" : "";
+                set("storeFree", d.quotaText ? d.freeText + " free · " + (pct < 0.1 && d.used > 0 ? "less than 0.1%" : (Math.round(pct * 10) / 10) + "%") + " used" : "");
+                el("storeApps").innerHTML = (d.byApp || []).map(function (a) {
+                    return "<span class='vk-store-app' style='--app:" + esc(a.color) + "'><img src='" + esc(a.icon) + "' alt='' /><span><b>" + esc(a.size) + "</b><small>" + esc(a.name) + " · " + a.count + (a.count === 1 ? " file" : " files") + "</small></span></span>";
+                }).join("") || "<small class='vk-muted'>No files yet.</small>";
+                var api = storeApi(); if (api) { api.setData(d.rows || []); api.clearChecked(); }
+                storeTicks([]);
+            })
+            .catch(function () { set("storeUsed", "-"); VK.toast("Couldn't load the files. Check your connection.", "error"); });
+    }
+    VK.on("freeSpace", function () {
+        storeChanged = false;
+        open("storageDialog");
+        loadStorage();
+        var d = el("storageDialog");
+        if (d && !d.__vkStore) {
+            d.__vkStore = true;
+            // the figures at the top of the page catch up once the window closes
+            d.addEventListener("close", function () { if (storeChanged && window.VKPanel) window.VKPanel.reload(); storeChanged = false; });
+        }
+    });
+    // the Storage figure at the top opens the same window
+    $(document).on("click", ".vk-kpi", function () {
+        if (!document.getElementById("storageDialog") || !$(this).find(".fa-hdd-o").length) return;
+        if (VK.handlers && VK.handlers.freeSpace) VK.handlers.freeSpace();
+    });
+    $(document).on("table:check", "#storageGrid", function (e, rows) { storeTicks(rows || []); });
+    VK.on("storageDelete", function () {
+        var api = storeApi(), rows = api ? api.getChecked() : [];
+        if (!rows.length) { VK.toast("Tick the files you want to delete first.", "info"); return; }
+        var n = rows.length, word = n === 1 ? "file" : "files", bytes = rows.reduce(function (s, r) { return s + (+r.bytes || 0); }, 0);
+        var names = rows.slice(0, 6).map(function (r) { return "<li>" + esc(r.title) + " <small>(" + esc(r.Size) + " · " + esc(r.Owner) + ")</small></li>"; }).join("") +
+            (n > 6 ? "<li><small>and " + (n - 6) + " more</small></li>" : "");
+        confirmMessageBox({
+            title: "Delete " + n + " " + word + " and free " + sizeText(bytes) + "?", type: "error", icon: "warning", danger: true,
+            confirmText: "Delete " + n + " " + word, cancelText: "Cancel", asHtml: true,
+            text: "<p class='vk-mb-lead'>These files leave everyone's list, including files other people made:</p><ul class='vk-mb-list'>" + names + "</ul>" +
+                "<p class='vk-mb-sub'>Files on legal hold or kept by your company's rules are skipped. Each delete is written in the audit log.</p>",
+            onConfirm: function () {
+                var fd = new FormData(), t = document.querySelector('input[name="__RequestVerificationToken"]');
+                rows.forEach(function (r, i) { fd.append("documentIds[" + i + "]", r.Id); });
+                fetch("/team/storage/delete", { method: "POST", credentials: "same-origin", headers: { "RequestVerificationToken": t ? t.value : "", "X-Requested-With": "XMLHttpRequest" }, body: fd })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) { VK.toast(res.message || (res.ok ? "Done." : "That didn't go through."), res.ok ? "success" : "error"); if (res.ok) storeChanged = true; return loadStorage(); })
+                    .catch(function () { VK.toast("That didn't go through. Check your connection and try again.", "error"); });
+            }
+        });
+    });
+
     // ---------- the toolbar ----------
     VK.on("refresh", function () {
         if (window.VKPanel) window.VKPanel.reload().then(function () { VK.toast("Up to date.", "success", { duration: 1800 }); });

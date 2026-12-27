@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Vaikunth.DtoLibrary;
 using Vaikunth.ServiceLibrary;
@@ -73,6 +74,60 @@ public sealed class TeamController : Controller
         ViewData["InvitedCount"] = people.Count(p => p.Status == "Invited");
         ViewData["OffCount"] = people.Count(p => p.Status == "Off");
         return View(new TeamViewModel { People = shown, Company = company, Me = User.UserId(), Show = show, EmailConfigured = _sender.IsConfigured, Selected = sel });
+    }
+
+    // ------------------------------------------------------------ Free up space: the company's files, biggest first
+
+    /// <summary>Every file of the company with its size (biggest first), the space each app takes, and the quota.</summary>
+    [HttpGet("storage")]
+    public async Task<IActionResult> Storage()
+    {
+        var t = User.TenantId();
+        var docs = await HttpContext.RequestServices.GetRequiredService<IComplianceService>().AllDocumentsAsync(t);
+        var company = (await _tenants.ListAsync()).FirstOrDefault(x => x.TenantId == t);
+        var rows = docs.OrderByDescending(d => d.SizeBytes).Select(d =>
+        {
+            var a = SuiteApps.For(d.App);
+            return new Dictionary<string, object?>
+            {
+                ["Id"] = d.DocumentId.ToString(), ["Icon"] = a.IconUrl, ["Name"] = d.Title, ["App"] = a.KindOne, ["Owner"] = d.OwnerName,
+                ["Size"] = Sizes.Bytes(d.SizeBytes), ["Modified"] = UserExtensions.Ago(d.ModifiedUtc),
+                ["bytes"] = d.SizeBytes, ["title"] = d.Title, ["AppName"] = a.Name, ["url"] = CurrentApp.EditorUrl(d.App, d.DocumentId)
+            };
+        }).ToList();
+        var byApp = docs.GroupBy(d => d.App).Select(g => { var a = SuiteApps.For(g.Key); return new { name = a.Name, color = a.Color, icon = a.IconUrl, count = g.Count(), bytes = g.Sum(x => x.SizeBytes), size = Sizes.Bytes(g.Sum(x => x.SizeBytes)) }; })
+            .OrderByDescending(x => x.bytes).ToList();
+        long used = company?.StorageUsedBytes ?? docs.Sum(d => d.SizeBytes), quota = company?.StorageQuotaBytes ?? 0;
+        return Json(new { rows, byApp, used, quota, usedText = Sizes.Bytes(used), quotaText = quota > 0 ? Sizes.Bytes(quota) : "", freeText = quota > 0 ? Sizes.Bytes(Math.Max(0, quota - used)) : "" });
+    }
+
+    /// <summary>Deletes the ticked files, whoever made them (an admin's clean-up). Legal holds and "keep" rules still win.
+    /// Deleted files go out of everyone's list and stop counting towards storage, as with any delete.</summary>
+    [HttpPost("storage/delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> StorageDelete(List<Guid>? documentIds)
+    {
+        var t = User.TenantId(); var me = User.UserId();
+        var ids = (documentIds ?? new List<Guid>()).Distinct().Take(1000).ToList();
+        if (ids.Count == 0) return Json(new { ok = false, message = "Tick the files you want to delete first." });
+        var store = HttpContext.RequestServices.GetRequiredService<IComplianceService>();
+        var desk = HttpContext.RequestServices.GetRequiredService<ComplianceDesk>();
+        var all = (await store.AllDocumentsAsync(t)).ToDictionary(d => d.DocumentId);
+        int done = 0, kept = 0; long freed = 0;
+        foreach (var id in ids)
+        {
+            if (!all.TryGetValue(id, out var doc)) continue;
+            var why = await desk.DeleteBlockAsync(t, id, doc);
+            if (why is not null) { kept++; await store.AuditAsync(t, me, "delete-blocked", id, why); continue; }
+            if (await store.AdminDeleteAsync(t, id, me))
+            {
+                done++; freed += doc.SizeBytes;
+                await store.AuditAsync(t, me, "storage-delete", id, $"{doc.Title} · {Sizes.Bytes(doc.SizeBytes)} · made by {doc.OwnerName}");
+            }
+        }
+        if (done == 0) return Json(new { ok = false, message = kept > 0 ? "None of these files could be deleted: your company's keep rules or a legal hold keep them." : "None of these files could be deleted. They may already be gone." });
+        var msg = (done == 1 ? "1 file is deleted" : $"{done} files are deleted") + $", {Sizes.Bytes(freed)} freed.";
+        if (kept > 0) msg += $" {kept} {(kept == 1 ? "is" : "are")} kept by your company's rules or a legal hold.";
+        return Json(new { ok = true, message = msg, done, kept, freed });
     }
 
     [HttpPost("invite"), ValidateAntiForgeryToken]

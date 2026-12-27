@@ -378,6 +378,9 @@ public sealed class ReaderContent
     public string? FileName { get; set; }
     /// <summary>The PDF itself, base64. Null until a PDF is opened into this file.</summary>
     public string? Pdf { get; set; }
+    /// <summary>Large-file mode: the PDF is kept as its own file on the server ({client}/Reader/{file id}.{File}.pdf) and the
+    /// browser reads it page by page. Holds that file's version; Pdf is then empty.</summary>
+    public string? File { get; set; }
     public long SizeBytes { get; set; }
     public int Pages { get; set; }
     /// <summary>Where the reader left off.</summary>

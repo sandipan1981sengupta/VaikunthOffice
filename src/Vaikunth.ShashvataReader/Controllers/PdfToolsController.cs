@@ -34,7 +34,7 @@ namespace Vaikunth.ShashvataReader.Controllers;
 public sealed class PdfToolsController(IConfiguration config, IDocumentService documents, IUserService users, IMailService mail,
     IAppEmailSender email, IComplianceService compliance, ILogger<PdfToolsController> log) : Controller
 {
-    private const long MaxPdf = 150L * 1024 * 1024;
+    private const long MaxPdf = 520L * 1024 * 1024; // room for Storage:MaxFileMb up to 500
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
 
     private string Cfg(string key) => (config[key] ?? "").Trim();

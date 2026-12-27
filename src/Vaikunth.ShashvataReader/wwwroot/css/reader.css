@@ -423,3 +423,25 @@ html[data-theme=dark] :is(.rd-result, .rd-stamp-grid button, .rd-conv-to span, .
 #dscOwn { display: flex; flex-direction: column; gap: 0; }
 .rd-note-text { min-height: 110px; }
 .vk-radio-dot.c-gold { background: #E8B04B; } .vk-radio-dot.c-green { background: #22A37A; } .vk-radio-dot.c-blue { background: #4F55C8; } .vk-radio-dot.c-pink { background: #C2477F; }
+
+/* ---- windows built from the modern controls (2026-12-26 evening) ---- */
+.rd-row4 { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.rd-row4 > .modern-input-wrapper, .rd-row4 > .modern-dropdown-with-label-wrapper, .rd-row4 > .modern-dropdown-with-label, .rd-row4 > .mdpwl-outer { flex: 1 1 130px; min-width: 0; }
+.rd-row4 > .modern-radio-wrapper { flex: 0 1 auto; }
+.rd-row4:has(> .modern-checkbox-wrapper) { align-items: center; }
+.rd-row4 > .modern-checkbox-wrapper { flex: 1 1 auto; }
+.rd-hf-grid > .modern-input-wrapper .mi-label { display: none; }
+.rd-hf-grid > .modern-input-wrapper { margin: 0; }
+.rd-stamp-own > .rd-grow { flex: 1; min-width: 180px; }
+.rd-with-btn > .modern-input-wrapper { min-width: 0; }
+.rd-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.vk-dialog .modern-checkbox-wrapper, .vk-dialog .modern-radio-wrapper { margin: 0; }
+html[data-theme=dark] .vk-dialog .rd-dlg-text, html[data-theme=dark] .vk-dialog .rd-dlg-text b { color: #D5D8F0; }
+html[data-theme=dark] .vk-dialog .vk-muted { color: #A9ADCB; }
+
+/* ---- large-file mode: upload progress in the "Opening" box ---- */
+.rd-loading .rd-load-size { opacity: .7; font-size: 12px; margin-left: 4px; }
+.rd-loading .rd-load-bar { display: block; height: 6px; margin-top: 10px; border-radius: 6px; background: rgba(142, 27, 58, .14); overflow: hidden; min-width: 260px; }
+.rd-loading .rd-load-bar > span { display: block; height: 100%; background: var(--app); border-radius: 6px; transition: width .25s; }
+[data-theme="dark"] .rd-loading .rd-load-bar { background: rgba(255, 255, 255, .14); }
+[data-theme="dark"] .rd-loading .rd-load-bar > span { background: #e98aa3; }

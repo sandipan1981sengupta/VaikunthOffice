@@ -216,6 +216,12 @@ function buildNoImage(imageSize) {
 function initTable($wrapper) {
     var pageSize = parseInt($wrapper.attr("data-page-size")) || 10;
     var selectable = $wrapper.attr("data-selectable") === "true";
+    // Vaikunth: checkable="true" adds a tick box to every row and a tick-all box in the header.
+    // Ticks are kept across pages, search and sorting; getChecked() gives the ticked rows and
+    // every change fires "table:check" with them.
+    var checkable = $wrapper.attr("data-checkable") === "true";
+    var checked = {};
+    var checkOffset = checkable ? 1 : 0;
     var enablePaging = $wrapper.attr("data-enable-paging") !== "false";
     var rowIdField = $wrapper.attr("data-row-id-field") || "id";
 
@@ -700,8 +706,34 @@ function initTable($wrapper) {
         }
     })();
 
+    function checkBox(isOn, title) {
+        return $("<label class='mt-check' title='" + title + "'><input type='checkbox'" + (isOn ? " checked" : "") + " /><span class='mt-check-box' aria-hidden='true'></span></label>")
+            .on("click", function (e) { e.stopPropagation(); });
+    }
+    function checkedRows() { return allRows.filter(function (r) { return checked[String(r[rowIdField])]; }); }
+    function fireCheck() { $wrapper.trigger("table:check", [checkedRows()]); }
+    function updateCheckAll() {
+        if (!checkable) return;
+        var view = getFilteredSortedRows(), on = 0;
+        view.forEach(function (r) { if (checked[String(r[rowIdField])]) on++; });
+        var box = $thead.find(".mt-check-all input")[0];
+        if (!box) return;
+        box.checked = view.length > 0 && on === view.length;
+        box.indeterminate = on > 0 && on < view.length;
+    }
+
     function renderHeader() {
         var $tr = $("<tr>");
+        if (checkable) {
+            var $all = checkBox(false, "Tick every row in the list (search and filters narrow it)");
+            $all.find("input").on("change", function () {
+                var view = getFilteredSortedRows(), on = this.checked;
+                view.forEach(function (r) { if (on) checked[String(r[rowIdField])] = true; else delete checked[String(r[rowIdField])]; });
+                render();
+                fireCheck();
+            });
+            $tr.append($("<th class='mt-check-cell mt-check-all'>").append($all));
+        }
         columns.forEach(function (col) {
             var $th = $("<th>").text(col.header || col.field);
             if (col.width) $th.css("width", col.width);
@@ -731,6 +763,7 @@ function initTable($wrapper) {
 
         if (anyFilterable) {
             var $filterTr = $("<tr class='mt-filter-row'>");
+            if (checkable) $filterTr.append("<th class='mt-check-cell'></th>");
             columns.forEach(function (col) {
                 var $th = $("<th>");
 
@@ -811,10 +844,10 @@ function initTable($wrapper) {
         columns.forEach(function (col, idx) {
             var hidden = !columnVisibility[col.field];
             $thead.find("tr").each(function () {
-                $(this).find("th").eq(idx).toggleClass("mt-col-hidden", hidden);
+                $(this).find("th").eq(idx + checkOffset).toggleClass("mt-col-hidden", hidden);
             });
             $tbody.find("tr").each(function () {
-                $(this).find("td").eq(idx).toggleClass("mt-col-hidden", hidden);
+                $(this).find("td").eq(idx + checkOffset).toggleClass("mt-col-hidden", hidden);
             });
         });
     }
@@ -914,6 +947,7 @@ function initTable($wrapper) {
         var filtered = getFilteredSortedRows();
         var totalRows = filtered.length;
 
+        updateCheckAll();
         if (!enablePaging) {
             renderBody(filtered);
             renderInfo(totalRows, 0, filtered.length);
@@ -945,7 +979,7 @@ function initTable($wrapper) {
 
             var $emptyTr = $("<tr class='mt-empty-row'>")
                 .append($("<td>")
-                    .attr("colspan", visibleColCount || 1)
+                    .attr("colspan", (visibleColCount || 1) + checkOffset)
                     .css({ "height": "0", "padding": "0", "border": "none" }));
 
             $tbody.append($emptyTr);
@@ -976,6 +1010,19 @@ function initTable($wrapper) {
             if (extraClass) {
                 $tr.addClass(extraClass);
             }
+        }
+
+        if (checkable) {
+            var rid = String(row[rowIdField]), isOn = !!checked[rid];
+            if (isOn) $tr.addClass("mt-row-checked");
+            var $box = checkBox(isOn, "Tick this row");
+            $box.find("input").on("change", function () {
+                if (this.checked) checked[rid] = true; else delete checked[rid];
+                $tr.toggleClass("mt-row-checked", this.checked);
+                updateCheckAll();
+                fireCheck();
+            });
+            $tr.append($("<td class='mt-check-cell'>").append($box));
         }
 
         columns.forEach(function (col) {
@@ -1120,9 +1167,18 @@ function initTable($wrapper) {
     $wrapper.data("mt-api", {
         setData: function (newRows) {
             allRows = newRows;
+            // ticks stay on the rows that are still there
+            var still = {}; (allRows || []).forEach(function (r) { var k = String(r[rowIdField]); if (checked[k]) still[k] = true; });
+            var lost = Object.keys(checked).length !== Object.keys(still).length;
+            checked = still;
+            if (lost) setTimeout(fireCheck, 0);
             state.currentPage = 1;
             render();
         },
+        // Vaikunth: the ticked rows (checkable="true"), whatever the page, search or sort.
+        getChecked: function () { return checkedRows(); },
+        // Vaikunth: untick every row.
+        clearChecked: function () { checked = {}; render(); fireCheck(); },
         getSelected: function () {
             return allRows.find(function (r) { return String(r[rowIdField]) === String(state.selectedId); });
         },
