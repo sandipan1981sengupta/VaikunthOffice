@@ -1,0 +1,154 @@
+/* Vaikunth Desk · the five editors on a phone.
+   html.vk-phone is set by _EditorLayout (narrow screens, and phones held sideways). The page or sheet takes the full
+   width, a short menu sits at the bottom, and the whole ribbon becomes a sheet that slides up from "Tools". */
+.vk-ph-bar, .vk-ph-shade, .vk-ph-quick { display: none; }
+
+html.vk-phone, html.vk-phone body.vk-editor-body { height: 100%; height: 100dvh; max-width: 100vw; overflow: hidden; overscroll-behavior: none; }
+html.vk-phone { -webkit-text-size-adjust: 100%; }
+
+/* ---- title bar: home, name, saved, share ---- */
+.vk-phone .vk-appbar { height: 52px; padding: 0 8px; gap: 6px; max-width: 100vw; }
+.vk-phone .vk-appbar-app, .vk-phone .vk-appbar-sep, .vk-phone .vk-appbar-search, .vk-phone .vk-appbar-about, .vk-phone .vk-appbar .vk-avatar,
+.vk-phone .vk-appbar [data-cmd="fileExport"], .vk-phone .vk-appbar [data-cmd="present"], .vk-phone .vk-appbar .vk-appbar-fill { display: none !important; }
+.vk-phone .vk-appbar-waffle { width: 44px; height: 44px; flex: none; font-size: 19px; }
+.vk-phone .vk-doc-title { flex: 1 1 0; width: auto; min-width: 0; height: 42px; font-size: 16px; font-weight: 600; padding: 0 6px; text-overflow: ellipsis; }
+.vk-phone .vk-save-state { display: inline-flex !important; align-items: center; width: 24px; overflow: hidden; font-size: 0; flex: none; }
+.vk-phone .vk-save-state i { font-size: 17px; }
+.vk-phone .vk-appbar .vk-share { height: 42px; width: 44px; padding: 0; justify-content: center; font-size: 0; flex: none; }
+.vk-phone .vk-appbar .vk-share i { font-size: 18px; margin: 0; }
+.vk-phone .vk-appbar > .vk-cl-chip, .vk-phone .vk-appbar > [id*="label" i]:not(input) { max-width: 40px; overflow: hidden; }
+
+/* ---- the ribbon is a sheet that slides up ---- */
+.vk-phone .vk-ribbon { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; max-height: 78vh; max-height: 78dvh; display: flex; flex-direction: column; border: 0; border-radius: 20px 20px 0 0;
+    background: var(--ph-sheet, #F4F5FB); box-shadow: 0 -24px 60px -20px rgba(16, 18, 48, .5); transform: translateY(105%); visibility: hidden; transition: transform .24s cubic-bezier(.2, .8, .25, 1), visibility 0s .24s; padding-bottom: env(safe-area-inset-bottom); }
+.vk-phone.vk-ph-tools .vk-ribbon { transform: none; visibility: visible; transition: transform .24s cubic-bezier(.2, .8, .25, 1); }
+.vk-phone .vk-ribbon::before { content: ""; flex: none; width: 44px; height: 5px; border-radius: 3px; background: #C3C6D8; margin: 9px auto 3px; }
+.vk-phone .vk-ribbon-tabs { flex: none; overflow-x: auto; overflow-y: hidden; padding: 6px 12px 8px; gap: 6px; background: transparent; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.vk-phone .vk-ribbon-tabs::-webkit-scrollbar { display: none; }
+.vk-phone .vk-ribbon-tabs button { flex: none; min-height: 42px; padding: 0 16px !important; font-size: 15px; white-space: nowrap; border-radius: 21px !important; margin: 0; }
+.vk-phone .vk-ribbon-fold { display: none !important; }
+.vk-phone .vk-ribbon-body { display: block !important; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 12px 20px; margin: 0; background: transparent; border: 0; box-shadow: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.vk-phone .vk-ribbon-panel { display: block; overflow: visible; padding: 0; background: transparent; box-shadow: none; border: 0; }
+.vk-phone .vk-ribbon-panel[hidden] { display: none; }
+.vk-phone .vk-ribbon-group { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; margin: 0 0 14px; border: 0; }
+.vk-phone .vk-ribbon-group::after, .vk-phone .vk-ribbon-group::before { display: none !important; }
+.vk-phone .vk-ribbon-group-label { text-align: left; font-size: 12px; font-weight: 700; padding: 2px 4px 7px; letter-spacing: .04em; }
+.vk-phone .vk-ribbon-group-items { flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 16px; background: var(--ph-card, #fff); border: 1px solid var(--ph-line, #E3E6F1); max-width: 100%; }
+.vk-phone .vk-ribbon-group-items > div, .vk-phone .vk-ribbon-group-items .vk-row, .vk-phone .vk-ribbon-group-items .pg-row { flex-wrap: wrap; max-width: 100%; gap: 8px; }
+.vk-phone .vk-ribbon-group-items .vk-stack, .vk-phone .vk-ribbon-group-items .pg-stack, .vk-phone .vk-ribbon-group-items [class$="-stack"] { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.vk-phone .vk-ribbon-group-items > * { max-width: 100%; }
+.vk-phone.vk-ph-tools .vk-ribbon { height: 74vh; }
+.vk-phone .vk-ribbon-group-items .pl-pcts button, .vk-phone .vk-ribbon-group-items button { min-height: 44px; min-width: 44px; }
+.vk-phone .vk-rb-lg.on i, .vk-phone .vk-rb.on i { color: var(--app) !important; }
+.vk-phone .vk-rb { min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 15px; border-radius: 11px; }
+.vk-phone .vk-rb i { font-size: 18px; width: 20px; }
+.vk-phone .vk-rb-icon { width: 46px; padding: 0; }
+.vk-phone .vk-rb-lg, .vk-phone .vk-rmenu-lg .vk-rb-drop { flex-direction: row; height: 46px; min-width: 44px; padding: 0 12px; gap: 9px; font-size: 15px; }
+.vk-phone .vk-rb-lg i, .vk-phone .vk-rmenu-lg .vk-rb-drop > i:first-child { font-size: 18px !important; width: 20px !important; height: auto !important; padding: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; }
+.vk-phone .vk-rmenu-split .vk-rb-arrow { width: 38px; min-width: 38px; }
+.vk-phone .vk-rg-tight .vk-rb span, .vk-phone .vk-ribbon .vk-rb span { display: inline; }
+.vk-phone .vk-rsel, .vk-phone .vk-ribbon .vkx-dd, .vk-phone .vk-ribbon .vkx-toggle { min-height: 44px; font-size: 16px; }
+.vk-phone .vk-ribbon input[type="number"], .vk-phone .vk-ribbon input[type="text"], .vk-phone .vk-ribbon input:not([type]) { min-height: 42px; font-size: 16px; }
+.vk-phone .vk-rmenu-pop { position: fixed !important; left: 8px !important; right: 8px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; top: auto !important; width: auto !important; max-width: none !important; max-height: 66vh !important; z-index: 120; border-radius: 18px; padding: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.vk-phone .vk-rmi { min-height: 46px; font-size: 15.5px; padding: 8px 12px; }
+.vk-phone .vk-rmi small { font-size: 12px; }
+.vk-phone .vk-rswatches button { min-width: 38px; min-height: 38px; }
+
+.vk-phone .vk-ph-shade { position: fixed; inset: 0; z-index: 80; background: rgba(16, 18, 48, .42); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.vk-phone.vk-ph-tools .vk-ph-shade { display: block; opacity: 1; pointer-events: auto; }
+
+/* ---- the short menu at the bottom ---- */
+.vk-phone .vk-ph-bar { display: flex; flex: none; align-items: stretch; justify-content: space-around; height: calc(60px + env(safe-area-inset-bottom)); padding: 4px 4px env(safe-area-inset-bottom); background: var(--ph-bar, #fff); border-top: 1px solid var(--ph-line, #E1E4EF); box-shadow: 0 -8px 24px -18px rgba(20, 22, 52, .5); z-index: 70; order: 20; }
+.vk-ph-bar button { flex: 1 1 0; min-width: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 13px; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; color: var(--ph-ink, #4A4E6B); cursor: pointer; padding: 0 2px; }
+.vk-ph-bar button i { font-size: 20px; color: var(--app); }
+.vk-ph-bar button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk-ph-bar button.on { background: color-mix(in srgb, var(--app) 14%, transparent); color: var(--app); }
+.vk-ph-bar button:active { transform: scale(.96); }
+.vk-phone .vk-ph-quick { display: flex; flex: none; gap: 6px; overflow-x: auto; padding: 6px 8px; background: var(--ph-bar, #fff); border-top: 1px solid var(--ph-line, #E1E4EF); order: 19; scrollbar-width: none; }
+.vk-phone .vk-ph-quick[hidden] { display: none; }
+.vk-ph-quick button { flex: none; min-width: 44px; height: 42px; border: 1px solid var(--ph-line, #E1E4EF); border-radius: 11px; background: transparent; font-size: 16px; color: var(--ph-ink, #2B2E4A); font-family: inherit; }
+.vk-ph-quick button.on { background: color-mix(in srgb, var(--app) 16%, transparent); color: var(--app); }
+
+/* ---- status bar gives its place to the menu ---- */
+.vk-phone .vk-status, .vk-phone .vk-statusbar, .vk-phone .vk-status-bar { display: none !important; }
+
+/* ---- work area ---- */
+.vk-phone .vk-work { min-width: 0; max-width: 100vw; flex: 1 1 0; min-height: 0; }
+.vk-phone .vk-work > aside:not([hidden]):not(.sl-rail) { position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: calc(60px + env(safe-area-inset-bottom)) !important; width: 100% !important; max-width: none !important; height: 62vh !important; max-height: none !important; z-index: 60; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -24px 60px -20px rgba(16, 18, 48, .5); overflow: auto; }
+
+/* ---- windows fill the phone ---- */
+.vk-phone dialog.vk-dialog[open] { width: 100vw !important; max-width: 100vw !important; height: auto; max-height: 94vh; max-height: 94dvh; margin: auto 0 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; border-radius: 20px 20px 0 0 !important; }
+.vk-phone dialog.vk-dialog .vk-dlg-side { display: none !important; }
+.vk-phone dialog.vk-dialog .vk-dialog-inner { display: block; max-height: 94vh; max-height: 94dvh; min-height: 0; }
+.vk-phone dialog.vk-dialog .vk-dlg-main { max-height: 94vh; max-height: 94dvh; display: flex; flex-direction: column; min-width: 0; border-radius: inherit; }
+.vk-phone dialog.vk-dialog .vk-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; max-height: none; -webkit-overflow-scrolling: touch; }
+.vk-phone dialog.vk-dialog .vk-dialog-foot { flex-wrap: wrap; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.vk-phone dialog.vk-dialog .vk-dialog-foot .vk-btn { min-height: 46px; flex: 1 1 auto; font-size: 15.5px; justify-content: center; }
+.vk-phone dialog.vk-dialog .vk-dialog-x { width: 44px; height: 44px; }
+.vk-phone dialog.vk-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), .vk-phone dialog.vk-dialog textarea, .vk-phone dialog.vk-dialog select { font-size: 16px; }
+
+/* ================= Akshara Pages ================= */
+.vk-phone body[data-app="pages"] .pg-ruler, .vk-phone body[data-app="pages"] .pgvr, .vk-phone body[data-app="pages"] [class*="pgvr"], .vk-phone body[data-app="pages"] .pg-pagelines, .vk-phone body[data-app="pages"] .pgr-guide { display: none !important; }
+.vk-phone .pg-work { grid-template-columns: minmax(0, 1fr) !important; }
+.vk-phone .pg-scroll { width: 100%; min-width: 0; overflow-x: hidden; }
+.vk-phone .pg-canvas { padding: 0 !important; min-width: 0 !important; width: 100% !important; }
+.vk-phone .pg-sheet { width: 100% !important; min-width: 0 !important; max-width: 100% !important; min-height: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 18px 18px 90px !important; box-sizing: border-box; columns: auto !important; zoom: 1 !important; }
+.vk-phone .pg-sheet .pg-page { width: 100% !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; columns: auto !important; font-size: 16.5px; line-height: 1.6; overflow-wrap: anywhere; min-height: 60vh !important; }
+.vk-phone .pg-hf { padding: 0 0 8px !important; margin: 0 !important; position: static !important; width: 100% !important; }
+.vk-phone .pg-hf:empty { display: none !important; }
+.vk-phone .pg-page img, .vk-phone .pg-page video, .vk-phone .pg-page iframe { max-width: 100% !important; height: auto; }
+.vk-phone .pg-page table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.vk-phone .pg-page h1 { font-size: 1.75em; }
+.vk-phone .pg-watermark { display: none !important; }
+.vk-phone .pg-imgbar { left: 8px !important; right: 8px !important; max-width: calc(100vw - 16px); overflow-x: auto; }
+
+/* ================= Hrishikesha Workbook ================= */
+.vk-phone .wb-formula { max-width: 100vw; padding: 6px 8px; gap: 6px; box-sizing: border-box; height: auto; }
+.vk-phone .wb-formula .wb-name { width: 66px; min-width: 0; flex: none; height: 42px; font-size: 15px; padding: 0 4px; }
+.vk-phone .wb-formula .wb-fbtn { width: 38px; height: 42px; flex: none; font-size: 17px; }
+.vk-phone .wb-formula .wb-fx { display: none; }
+.vk-phone .wb-formula .wb-input { flex: 1 1 0; min-width: 0; height: 42px; font-size: 16px; }
+.vk-phone .wb-formula .wb-fhint { display: none !important; }
+.vk-phone .wb-work, .vk-phone .wb-scroll { max-width: 100vw; min-width: 0; }
+.vk-phone .wb-tabs { max-width: 100vw; height: 44px; order: 5; box-sizing: border-box; }
+.vk-phone .wb-tabs button { min-width: 40px; min-height: 40px; }
+.vk-phone .wb-tablist { min-width: 0; overflow-x: auto; }
+
+/* ================= Vishwaroopa Slides ================= */
+.vk-phone .sl-work { display: flex; flex-direction: column; }
+.vk-phone .sl-rail { width: 100% !important; max-width: none !important; height: 92px; flex: none; order: 2; display: flex !important; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 8px; padding: 8px !important; border: 0; border-top: 1px solid var(--ph-line, #E1E4EF); box-sizing: border-box; }
+.vk-phone .sl-rail[hidden] { display: none !important; }
+.vk-phone .sl-rail > * { flex: 0 0 auto; width: 128px !important; margin: 0 !important; }
+.vk-phone .sl-stage-wrap { flex: 1 1 0; min-height: 0; min-width: 0; width: 100%; order: 1; display: flex; flex-direction: column; }
+.vk-phone .sl-stage-area { min-width: 0; flex: 1 1 0; min-height: 0; }
+.vk-phone .sl-notes { height: 96px !important; flex: none; }
+.vk-phone .sl-notes .sl-notes-text { font-size: 16px; }
+.vk-phone .sl-show-bar { opacity: 1 !important; }
+.vk-phone .sl-show-bar button { min-width: 44px; min-height: 44px; }
+
+/* ================= Shashwat Reader ================= */
+.vk-phone .rd-work { display: flex; min-width: 0; }
+.vk-phone .rd-view { flex: 1 1 0; min-width: 0; width: 100%; padding-left: 0 !important; padding-right: 0 !important; }
+.vk-phone .rd-empty { padding: 14px; box-sizing: border-box; width: 100%; }
+.vk-phone .rd-drop { width: 100% !important; max-width: 100% !important; box-sizing: border-box; padding: 26px 18px !important; }
+.vk-phone .rd-side-tabs button { min-height: 48px; }
+.vk-phone .rd-selbar button { min-width: 42px; min-height: 42px; }
+.vk-phone .rd-signbar { flex-wrap: wrap; max-width: 100vw; box-sizing: border-box; }
+
+/* ================= Dhruva Planner ================= */
+.vk-phone .pl-shell { min-width: 0; max-width: 100vw; flex: 1 1 0; min-height: 0; }
+.vk-phone .pl-summary { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px 12px; max-width: 100%; box-sizing: border-box; scrollbar-width: none; min-height: 62px; flex: none; }
+.vk-phone .pl-summary > * { flex: 0 0 auto; }
+.vk-phone .pl-summary .pl-proj img { width: 30px; height: 30px; }
+.vk-phone .pl-summary .pl-ask { order: -1; min-width: 220px; height: 44px; }
+.vk-phone .pl-summary .pl-ask input { font-size: 16px; }
+.vk-phone .pl-pane { min-width: 0; max-width: 100vw; }
+.vk-phone .pl-board { scroll-snap-type: x mandatory; }
+.vk-phone .pl-board > * { scroll-snap-align: center; min-width: 82vw; }
+
+/* ---- dark and Kesari ---- */
+html.vk-phone[data-theme="dark"] { --ph-sheet: #171A33; --ph-card: #1F2342; --ph-line: #333863; --ph-bar: #14172E; --ph-ink: #D5D8F2; }
+html.vk-phone[data-theme="dark"] .vk-ph-bar button i, html.vk-phone[data-theme="dark"] .vk-ph-bar button.on { color: color-mix(in srgb, var(--app) 40%, #fff); }
+html.vk-phone[data-theme="kesari"] { --ph-sheet: #FFF9F0; --ph-line: #F1DFC2; --ph-bar: #FFFDF8; }
+@media print { .vk-ph-bar, .vk-ph-quick, .vk-ph-shade { display: none !important; } }
+.vk-phone .pg-page td { overflow-wrap: normal; word-break: normal; }

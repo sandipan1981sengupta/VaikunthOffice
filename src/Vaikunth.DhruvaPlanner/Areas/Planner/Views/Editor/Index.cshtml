@@ -202,8 +202,11 @@
         <vk-ribbon-group label="Split view">
             <vk-ribbon-btn cmd="details" icon="columns" text="Details" size="large" toggle="true" css-class="pl-details-btn" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="simpleMode" icon="leaf" text="Simple mode" size="large" toggle="true" css-class="pl-simple-btn" tooltip="Show only the buttons most people need. Nothing in your plan changes" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Language">
-            <vk-ribbon-btn cmd="lang" icon="language" text="हिन्दी / English" size="large" toggle="true" css-class="pl-lang-btn" tooltip="Show the planner's screens in Hindi or English" />
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
         </vk-ribbon-group>
     </vk-ribbon-tab>
 
@@ -319,6 +322,7 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Start fast">
             <vk-ribbon-btn cmd="sentencePlan" icon="i-cursor" text="Plan from a sentence" size="large" tooltip="Type “Website launch in 8 weeks, 4 people” and get a starter plan" />
+            <vk-ribbon-btn cmd="readyPlans" icon="folder-open" text="Ready plans" size="large" tooltip="Construction, software, events and audits: pick a plan that is already made, then change it" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Look back">
             <vk-ribbon-btn cmd="view" arg="changes" icon="history" text="Change log" size="large" css-class="pl-view-btn" tooltip="Every change to the plan, who made it and when" />
@@ -336,9 +340,16 @@
             <vk-ribbon-btn cmd="budgetBook" icon="calculator" text="Budget sheet" size="large" tooltip="Planned against actual cost, in Hrishikesha Workbook" />
             <vk-ribbon-btn cmd="invoice" icon="inr" text="GST invoice" size="large" tooltip="Bill finished milestones or logged hours, with CGST/SGST or IGST" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Approval">
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Someone in your company approves this file, or says what must change" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Client">
             <vk-ribbon-btn cmd="portal" icon="globe" text="Client page" size="large" tooltip="A live, read-only page for your client, with milestone sign-off" />
             <vk-ribbon-btn cmd="checkSignoffs" icon="check-square-o" text="Check sign-offs" size="large" tooltip="Bring in milestone sign-offs from the client page" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Phone and reminders">
+            <vk-ribbon-btn cmd="phoneTasks" icon="mobile" text="Phone page" size="large" tooltip="Everyone updates their own tasks from a phone and adds a photo from the site, also without signing in" />
+            <vk-ribbon-btn cmd="lateRemind" icon="whatsapp" text="Remind late tasks" size="large" tooltip="Tell people about their late tasks on WhatsApp or in their Inbox, by hand or every morning" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Inbox and calendar">
             <vk-ribbon-btn cmd="mailToIssue" icon="envelope-o" text="Mail to issue" size="large" tooltip="Turn a message in Sudarshana Inbox into an issue" />
@@ -838,6 +849,7 @@
         <modern-dropdown-with-label id="rCal" name="rCal" label="Calendar" value="" menu-height="220px"><option value="">The project's</option></modern-dropdown-with-label>
         <modern-input id="rOtRate" name="rOtRate" label="Overtime rate in ₹" input-type="currency" max-length="9" placeholder="Same as rate" label-font-size="13.5px"></modern-input>
     </div>
+    <modern-input id="rPhone" name="rPhone" label="Phone (for WhatsApp reminders)" max-length="20" placeholder="98765 43210" label-font-size="13.5px"></modern-input>
     <div class="pl-pred-add pl-rate-add">
         <modern-datepicker-with-label id="rtFrom" name="rtFrom" label="New rate from" border-radius="12px"></modern-datepicker-with-label>
         <modern-input id="rtRate" name="rtRate" label="Rate in ₹" input-type="currency" max-length="9" placeholder="1500" label-font-size="13.5px"></modern-input>

@@ -1,0 +1,19 @@
+/* Dhruva Planner · ready plans, tasks on the phone, reminders, simple mode */
+.pl-simple .pl-adv { display: none !important; }
+.plr-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .plr-tabs button { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(120, 126, 160, .36); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.plr-tabs button[aria-pressed=true] { background: var(--app); border-color: var(--app); color: #fff; }
+.plr-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.plr-card { text-align: left; padding: 14px; border-radius: 14px; border: 1px solid rgba(120, 126, 160, .3); background: rgba(255, 255, 255, .6); color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.plr-card b { font-size: 14.5px; line-height: 1.3; } .plr-card span { font-size: 13px; } .plr-card small { color: var(--vk-text-2); font-size: 12.5px; margin-top: auto; padding-top: 4px; }
+.plr-card:hover { border-color: var(--app); } .plr-card[aria-pressed=true] { border-color: var(--app); box-shadow: 0 0 0 2px var(--app); }
+#plrSee { display: grid; gap: 12px; } #plrSee[hidden] { display: none; }
+.plr-list { max-height: 210px; overflow: auto; border: 1px solid rgba(120, 126, 160, .26); border-radius: 12px; padding: 8px 14px; } .plr-list b { display: block; padding: 8px 0 2px; } .plr-list div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 3px 14px; font-size: 13.5px; } .plr-list small { color: var(--vk-text-2); white-space: nowrap; } .plr-list .fa-diamond { font-size: 10px; color: var(--app); }
+.plp-list { max-height: 260px; overflow: auto; } .plp-list .vks-row em { font-style: normal; } .plp-list .vks-row b { display: inline; } .plp-list .vks-row small { margin-top: 2px; }
+.plp-tel { width: 132px; min-height: 36px; padding: 4px 10px; border: 1px solid rgba(120, 126, 160, .38); border-radius: 9px; background: #fff; color: #1B1E3C; font: inherit; font-size: 13.5px; }
+.plp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pl-photo img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; }
+body.vk-dark .plr-card, html[data-theme="dark"] .plr-card { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .18); }
+body.vk-dark .plr-list .fa-diamond, html[data-theme="dark"] .plr-list .fa-diamond { color: #A5B4FC; }
+body.vk-dark .plp-tel, html[data-theme="dark"] .plp-tel { background: rgba(255, 255, 255, .08); color: #EDEEF8; border-color: rgba(255, 255, 255, .2); }
+@media (max-width: 760px) { .plr-cards { grid-template-columns: minmax(0, 1fr); } .plp-list .vks-row { flex-wrap: wrap; } .plp-list .vks-row > span { flex-basis: 60%; } }
+.plp-list .vks-row > .vk-avatar { flex: none; }

@@ -71,7 +71,15 @@
         var a = Math.atan2(y2 - y1, x2 - x1), L = 6 + w * 3, s = 0.45;
         return " M" + num(x2 - L * Math.cos(a - s)) + " " + num(y2 - L * Math.sin(a - s)) + " L" + num(x2) + " " + num(y2) + " L" + num(x2 - L * Math.cos(a + s)) + " " + num(y2 - L * Math.sin(a + s));
     }
-    function textLines(m) { return String(m.text || "").split("\n"); }
+    /** The lines of a text mark. A paragraph (m.wrap = its width) breaks where the words reach the edge. */
+    function textLines(m) {
+        var raw = String(m.text || "").split("\n"); if (!m.wrap) return raw;
+        measureCtx.font = fontCss(m, m.fs); var out = [];
+        raw.forEach(function (l) {
+            var line = ""; l.split(/ +/).forEach(function (w) { var t = line ? line + " " + w : w; if (line && measureCtx.measureText(t).width > m.wrap) { out.push(line); line = w; } else line = t; }); out.push(line);
+        });
+        return out;
+    }
     /** The font a text box or an edited line is written in. */
     function fam(m) { return m.font === "serif" ? "Georgia, 'Times New Roman', serif" : m.font === "mono" ? "Consolas, 'Courier New', monospace" : "Inter, Segoe UI, Arial, sans-serif"; }
     function fontCss(m, px) { return (m.italic ? "italic " : "") + (m.bold ? "bold " : "") + px + "px " + fam(m); }
@@ -108,7 +116,7 @@
                 out = "<g class='" + cls + " rd-mv' data-id='" + id + "'><rect x='" + m.x + "' y='" + m.y + "' width='" + m.w + "' height='" + m.h + "' fill='" + esc(m.fill || "#ffffff") + "'/>";
                 if (m.text) {
                     out += "<text x='" + num(m.x + 1) + "' y='" + m.y + "' font-size='" + m.fs + "' fill='" + c + "' font-family=\"" + fam(m) + "\"" + (m.bold ? " font-weight='bold'" : "") + (m.italic ? " font-style='italic'" : "") + " style='white-space:pre'>";
-                    textLines(m).forEach(function (l, i) { out += "<tspan x='" + num(m.x + 1) + "' dy='" + (i ? num(m.fs * 1.2) : num(m.fs * 0.86)) + "'>" + esc(l || " ") + "</tspan>"; });
+                    textLines(m).forEach(function (l, i) { out += "<tspan x='" + num(m.x + 1) + "' dy='" + (i ? num(m.fs * (m.lead || 1.2)) : num(m.fs * 0.86)) + "'>" + esc(l || " ") + "</tspan>"; });
                     out += "</text>";
                 }
                 out += "<rect class='rd-hit' x='" + m.x + "' y='" + m.y + "' width='" + m.w + "' height='" + m.h + "' fill='transparent'/>" + (!forPrint && m.id === selId ? handle(m) : "") + "</g>";
@@ -159,7 +167,7 @@
     }
 
     // ================= picking a tool =================
-    function setTool(t) {
+    function setTool(t, quiet) {
         if (t !== "select" && !needPdf()) return;
         tool = t || "select";
         pagesEl.className = pagesEl.className.replace(/\brd-t-\w+/g, "").trim() + " rd-t-" + tool;
@@ -168,7 +176,7 @@
         hideSelBar();
         syncSwatches();
         var hint = { hl: "Select words on the page to highlight them.", ul: "Select words to underline them.", st: "Select words to strike them through.", text: "Click on the page where the text goes.", date: "Click on the page to put today's date.", erase: "Click a mark to remove it.", sign: (pendingSign && pendingSign.hint) || "Click on the page where your signature goes.", edittext: "Click a line of the PDF's own text to change it. Enter keeps it, Esc leaves it as it was.", whiteout: "Drag a box over what you want to hide. Double-click the white box to type new words in it.", redact: "Drag a box over what must be blacked out. Nothing is removed until you press Apply redactions.", field: "Drag a box where the form field goes." }[tool];
-        if (hint) VK.toast(hint);
+        if (hint && !quiet) VK.toast(hint);
     }
     VK.on("tool", function (t) { setTool(tool === t && t !== "select" ? "select" : t); });
     function syncSwatches() {
@@ -351,8 +359,10 @@
     function measure(m) {
         measureCtx.font = fontCss(m, m.fs);
         if (m.kind === "cover") {
+            var tall = function () { return m.fs * (1.12 + (m.lead || 1.2) * (textLines(m).length - 1)); };
+            if (m.wrap && m.room) { m.fs = m.fs0; while (tall() > m.room && m.fs > m.fs0 * 0.8) m.fs = num(m.fs - 0.2); m.over = tall() > m.room + 1; measureCtx.font = fontCss(m, m.fs); }   // a longer paragraph gets a little smaller before it runs into what is below
             var cw = 0; textLines(m).forEach(function (l) { cw = Math.max(cw, measureCtx.measureText(l).width); });
-            m.w = num(Math.max(m.w0 || m.w || 8, cw + 3)); m.h = num(Math.max(m.h0 || m.h || 8, m.fs * (1.12 + 1.2 * (textLines(m).length - 1))));
+            m.w = num(Math.max(m.w0 || m.w || 8, cw + 3)); m.h = num(Math.max(m.h0 || m.h || 8, tall()));
             return m;
         }
         var w = 0; textLines(m).forEach(function (l) { w = Math.max(w, measureCtx.measureText(l).width); });
@@ -374,11 +384,12 @@
         ta.className = "rd-text-edit"; ta.value = m.text || ""; ta.rows = Math.max(1, textLines(m).length);
         ta.style.left = (cx - pr.left) + "px"; ta.style.top = (cy - pr.top) + "px";
         ta.style.fontSize = (m.fs * RD.scale()) + "px"; ta.style.color = m.color; ta.style.fontFamily = fam(m); ta.style.fontWeight = m.bold ? "bold" : ""; ta.style.fontStyle = m.italic ? "italic" : "";
-        if (m.kind === "cover") { ta.classList.add("rd-cover-edit"); ta.style.background = m.fill || "#fff"; ta.style.minWidth = (m.w * RD.scale()) + "px"; ta.style.lineHeight = "1.2"; }
+        if (m.kind === "cover") { ta.classList.add("rd-cover-edit"); ta.style.background = m.fill || "#fff"; ta.style.minWidth = (m.w * RD.scale()) + "px"; ta.style.lineHeight = String(m.lead || 1.2); }
+        if (m.wrap) { ta.classList.add("rd-para-edit"); ta.style.width = (m.wrap * RD.scale() + 4) + "px"; }
         ta.placeholder = "Type here";
         el.appendChild(ta);
         var wasNew = !m.id; if (!wasNew) { m._hidden = true; var old = m.text; m.text = ""; paint(n); m.text = old; }
-        var grow = function () { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; ta.style.width = "auto"; ta.style.width = Math.max(120, ta.scrollWidth + 4) + "px"; };
+        var grow = function () { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; if (m.wrap) return; ta.style.width = "auto"; ta.style.width = Math.max(120, ta.scrollWidth + 4) + "px"; };
         ta.addEventListener("input", grow); grow();
         setTimeout(function () { ta.focus(); }, 20);
         var done = false;
@@ -390,9 +401,10 @@
             else if (keep && !v && m.kind === "cover") { m.text = ""; paint(n); RD.changed(); }
             else if (keep && !v) removeMark(m.id);
             else paint(n);
+            if (m.wrap && m.over) VK.toast("The new text is longer than its place and runs into what is below. Make it shorter, or drag it to a free spot.", "warning");
             if (tool === "text") setTool("select");
         }
-        if (m.kind === "cover") ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && textLines(m).length < 2 && !/\n/.test(ta.value)) { e.preventDefault(); finish(true); } });
+        if (m.kind === "cover") ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !m.wrap && textLines(m).length < 2 && !/\n/.test(ta.value)) { e.preventDefault(); finish(true); } });
         ta.addEventListener("blur", function () { finish(true); });
         ta.addEventListener("keydown", function (e) {
             e.stopPropagation();
@@ -767,7 +779,7 @@
         var k = 4, c = document.createElement("canvas"); c.width = Math.ceil((m.w + 4) * k); c.height = Math.ceil((m.h + 4) * k);
         var x = c.getContext("2d"); x.scale(k, k); x.fillStyle = m.color || "#1F2147"; x.font = fontCss(m, m.fs); x.textBaseline = "alphabetic";
         var cov = m.kind === "cover";
-        textLines(m).forEach(function (l, i) { x.fillText(l, cov ? 3 : 2, 2 + m.fs * (cov ? 0.86 : 0.9) + i * m.fs * (cov ? 1.2 : 1.25)); });
+        textLines(m).forEach(function (l, i) { x.fillText(l, cov ? 3 : 2, 2 + m.fs * (cov ? 0.86 : 0.9) + i * m.fs * (cov ? m.lead || 1.2 : 1.25)); });
         return { src: c.toDataURL("image/png"), x: m.x - 2, y: m.y - 2, w: m.w + 4, h: m.h + 4 };
     }
     function buildMarked(only) {

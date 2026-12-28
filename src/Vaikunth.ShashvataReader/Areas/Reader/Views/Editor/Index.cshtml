@@ -46,6 +46,7 @@
     <vk-ribbon-tab title="Edit">
         <vk-ribbon-group label="Change text">
             <vk-ribbon-btn cmd="tool" arg="edittext" icon="i-cursor" text="Edit text" size="large" tooltip="Edit text: click a line of the PDF's own text and type over it, in a matching size and font" css-class="rd-tool" />
+            <vk-ribbon-btn cmd="editPara" icon="paragraph" text="Edit paragraph" size="large" tooltip="Edit paragraph: click a paragraph and type; the words flow to the next line by themselves" />
             <vk-ribbon-btn cmd="tool" arg="whiteout" icon="square" text="Whiteout" size="large" tooltip="Whiteout: drag a box to cover anything; double-click it to type new words in it" css-class="rd-tool rd-wo-btn" />
             <vk-ribbon-btn cmd="tool" arg="text" icon="font" text="Add text" size="large" tooltip="Add text: click anywhere on the page and type" css-class="rd-tool" />
         </vk-ribbon-group>
@@ -107,6 +108,8 @@
             <vk-ribbon-btn cmd="tool" arg="date" icon="calendar" text="Date" size="large" tooltip="Date: click on the page to put today's date" css-class="rd-tool" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Get it signed">
+            <vk-ribbon-btn cmd="tokenSign" icon="usb" text="USB token" size="large" tooltip="USB token: sign this PDF with the DSC in your ePass, ProxKey or other token" />
+            <vk-ribbon-btn cmd="bulkSign" icon="files-o" text="Sign many" size="large" tooltip="Sign many PDFs at once with one certificate" />
             <vk-ribbon-btn cmd="sendSign" icon="paper-plane-o" text="Send for signature" size="large" tooltip="Send for signature: people in your company sign in order, with an audit trail" />
             <vk-ribbon-btn cmd="dsc" icon="shield" text="Digital signature" size="large" tooltip="Digital signature with your DSC certificate (.pfx / .p12)" />
         </vk-ribbon-group>
@@ -172,6 +175,9 @@
             <vk-ribbon-btn cmd="translate" icon="language" text="Translate" size="large" tooltip="Translate: this page, all pages or the words you selected, into Hindi, Bengali, Tamil and more" />
             <vk-ribbon-btn cmd="ocr" icon="eye" text="Make searchable" size="large" tooltip="Make searchable (OCR): English and Hindi" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Invoices">
+            <vk-ribbon-btn cmd="invoices" icon="list-alt" text="Read invoices" size="large" tooltip="Read invoices: GST number, invoice number, date, tax and total of many PDFs, into a workbook" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Compare">
             <vk-ribbon-btn cmd="compare" icon="columns" text="Compare versions" size="large" tooltip="Compare versions: what changed between this PDF and another version of it" />
         </vk-ribbon-group>
@@ -208,6 +214,9 @@
             <vk-ribbon-btn cmd="readAloud" icon="volume-up" text="Read aloud" size="large" tooltip="Read aloud: reads from this page on. Press again to stop" id="readBtn" />
             <vk-ribbon-btn cmd="rotate" icon="repeat" text="Rotate view" size="large" tooltip="Rotate view: turn the pages on screen only (the file stays as it is)" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
+        </vk-ribbon-group>
     </vk-ribbon-tab>
     <vk-ribbon-tab title="Review">
         <vk-ribbon-group label="Notes">
@@ -216,6 +225,9 @@
         </vk-ribbon-group>
         <vk-ribbon-group label="Comments">
             <vk-ribbon-btn cmd="downloadAnnotated" icon="commenting-o" text="Download with comments" size="large" tooltip="Download with comments: highlights, drawings and text boxes as real PDF comments that other readers can move, change and reply to" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Approval">
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Someone in your company approves this file, or says what must change" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Signatures">
             <vk-ribbon-btn cmd="sendSign" icon="paper-plane-o" text="Send for signature" size="large" tooltip="Send for signature" />
@@ -500,7 +512,7 @@
     <modern-input id="ulPw" name="ulPw" label="Password" is-password="true" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
-<vk-dialog id="dscDialog" title="Digital signature (DSC)" icon="shield" ok-text="Sign" ok-cmd="dscGo" cancel-text="Cancel" width="560px" tip="USB tokens (ePass, ProxKey and the like) can't be reached from a web page. Use a .pfx / .p12 file from your certificate provider. The certificate and its password are used once and not kept.">
+<vk-dialog id="dscDialog" title="Digital signature (DSC)" icon="shield" ok-text="Sign" ok-cmd="dscGo" cancel-text="Cancel" width="560px" tip="For a USB token (ePass, ProxKey and the like) choose USB token on the Protect tab instead. Here you use a .pfx / .p12 file from your certificate provider. The certificate and its password are used once and not kept.">
     <div id="dscCompanyRow" hidden><modern-checkbox id="dscCompany" label="Sign with the company certificate" desc-text="Set up by your admin" label-font-size="13.5px"></modern-checkbox><p class="rd-dlg-text vk-muted">Certificate: <b id="dscCompanyName"></b></p></div>
     <div id="dscOwn">
         <vk-file id="dscFile" label="Certificate file (.pfx or .p12)" accept=".pfx,.p12,application/x-pkcs12" icon="certificate" title="Pick your certificate file" hint="The .pfx or .p12 file from your certificate provider. Or drop it here." />

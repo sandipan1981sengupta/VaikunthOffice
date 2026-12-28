@@ -80,6 +80,13 @@ public sealed class SuiteOptions
     /// <summary>The address people use, for links in emails (e.g. https://pages.yourcompany.com). Empty = this request's address.</summary>
     public string PublicBaseUrl { get; set; } = "";
 
+    /// <summary>The start of links that are emailed or shown as a QR code. On localhost they point back to this computer.</summary>
+    public string BaseUrl(Microsoft.AspNetCore.Http.HttpRequest request)
+    {
+        var local = request.Host.Host is "localhost" or "127.0.0.1" or "::1" or "[::1]";
+        return string.IsNullOrWhiteSpace(PublicBaseUrl) || local ? $"{request.Scheme}://{request.Host}" : PublicBaseUrl.TrimEnd('/');
+    }
+
     /// <summary>The "set your password" page for an emailed link.</summary>
     public string SetPasswordUrl(Microsoft.AspNetCore.Http.HttpRequest request, string token)
     {

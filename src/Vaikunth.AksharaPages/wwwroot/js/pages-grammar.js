@@ -81,6 +81,7 @@
             c[0].lastIndex = 0;
             while ((m = c[0].exec(t))) { var f = c[1].apply(null, m); if (/^[A-Z]/.test(m[0])) f = f.charAt(0).toUpperCase() + f.slice(1); add(m.index, m.index + m[0].length, c[3], c[2], f); }
         });
+        if (PG.grammarExtra) PG.grammarExtra(t, add);   // verb forms: pages-verbs.js
         // long sentences (style)
         re = /[^.!?]+[.!?]*/g;
         while ((m = re.exec(t))) { var n = (m[0].match(/\S+/g) || []).length; if (n > 40) { var st = m.index + m[0].search(/\S/); add(st, Math.min(m.index + m[0].length, st + 60), "Long sentence", "This sentence has " + n + " words. Splitting it may help readers.", ""); } if (!m[0]) break; }

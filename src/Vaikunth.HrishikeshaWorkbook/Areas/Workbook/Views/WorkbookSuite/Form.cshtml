@@ -1,0 +1,87 @@
+@using Vaikunth.ServiceLibrary
+@model WorkbookForm
+@{
+    Layout = null;
+    var kit = ViewData["Kit"] as BrandKit;
+    var open = Model is not null && FormDesk.IsOpen(Model);
+    var today = DateTime.UtcNow.AddMinutes(Model?.Offset ?? 330).ToString("yyyy-MM-dd");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@(Model?.Title ?? "Form")</title>
+    <link rel="stylesheet" href="/_content/Vaikunth.UI/css/public-page.css" asp-append-version="true" />
+    @if (kit is not null) { <style>:root { --p: @kit.Primary; --a: @kit.Accent; }</style> }
+</head>
+<body>
+<div class="vkp">
+    <header class="vkp-top">
+        @if (kit is not null && kit.Logo.Length > 0) { <img src="@kit.Logo" alt="@kit.Company" /> }
+        @if (kit is not null) { <small>@kit.Company</small> }
+        <h1>@(Model?.Title ?? "This form isn't here")</h1>
+        @if (Model is not null && Model.Intro.Length > 0) { <p>@Model.Intro</p> }
+    </header>
+    @if (Model is null)
+    {
+        <div class="vkp-card"><p>The link is wrong, or the form was taken away. Ask the person who sent it for a new link.</p></div>
+    }
+    else if (!open)
+    {
+        <div class="vkp-card"><p>This form is closed and takes no more answers.</p></div>
+    }
+    else
+    {
+        <form id="f" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="vkp-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+            @foreach (var q in Model.Fields)
+            {
+                var id = "q_" + q.Id;
+                <div class="vkp-card vkp-q" data-q="@q.Id" data-type="@q.Type" data-req="@(q.Required ? "1" : "")">
+                    @if (q.Type is "choice" && q.Options.Count <= 8 || q.Type is "many" or "yesno" or "stars")
+                    {
+                        <div class="vkp-lab" id="@(id)_l">@q.Label @if (q.Required) { <em title="Must be answered">*</em> }</div>
+                        <div role="group" aria-labelledby="@(id)_l" class="@(q.Type == "stars" ? "vkp-stars" : "")">
+                            @foreach (var o in q.Type == "yesno" ? ["Yes", "No"] : q.Type == "stars" ? ["1", "2", "3", "4", "5"] : q.Options)
+                            {
+                                if (q.Type == "stars") { <label><input type="radio" name="@id" value="@o" />@o</label> }
+                                else { <label class="vkp-opt"><input type="@(q.Type == "many" ? "checkbox" : "radio")" name="@id" value="@o" /><span>@o</span></label> }
+                            }
+                        </div>
+                        @if (q.Type == "stars") { <div class="vkp-muted">1 is poor, 5 is very good</div> }
+                    }
+                    else
+                    {
+                        <label for="@id">@q.Label @if (q.Required) { <em title="Must be answered">*</em> }</label>
+                        @if (q.Type == "choice")
+                        {
+                            <select id="@id" name="@id"><option value="">Pick one</option>@foreach (var o in q.Options) { <option value="@o">@o</option> }</select>
+                        }
+                        else if (q.Type == "long") { <textarea id="@id" name="@id" maxlength="4000"></textarea> }
+                        else
+                        {
+                            <input id="@id" name="@id" maxlength="500" type="@(q.Type switch { "date" => "date", "time" => "time", "phone" => "tel", "email" => "email", _ => "text" })"
+                                   inputmode="@(q.Type == "number" ? "decimal" : null)" autocomplete="@(q.Type switch { "phone" => "tel", "email" => "email", _ => "on" })" value="@(q.Type == "date" ? today : null)" />
+                        }
+                    }
+                    <p class="vkp-err" role="alert"></p>
+                </div>
+            }
+            <button class="vkp-btn" id="send">Send</button>
+            <p class="vkp-err" id="err" role="alert"></p>
+        </form>
+        <div class="vkp-card vkp-done" id="done" hidden>
+            <div class="vkp-tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5L20 7" /></svg></div>
+            <h2 tabindex="-1">Sent</h2>
+            <p>@(Model.Thanks.Length > 0 ? Model.Thanks : "Thank you. Your answer has been saved.")</p>
+            <button type="button" class="vkp-btn light" id="again">Send another answer</button>
+        </div>
+        <script src="/_content/Vaikunth.HrishikeshaWorkbook/js/form-page.js" asp-append-version="true"></script>
+    }
+    <p class="vkp-foot">Made with Vaikunth Desk</p>
+</div>
+</body>
+</html>

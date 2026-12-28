@@ -27,11 +27,11 @@ public sealed class HelpController : Controller
 
     private static readonly (SuiteAppInfo App, string About, int Pages)[] Books =
     [
-        (SuiteApps.Pages, "Letters, reports, tables, mail merge, tracked edits, passwords and printing", 42),
-        (SuiteApps.Slides, "Themes, animations, presenter view, recording, video and handouts", 49),
-        (SuiteApps.Workbook, "Formulas, dropdowns, charts, PivotTables, linked data, protection and all 508 functions", 64),
-        (SuiteApps.Reader, "Edit, sign, stamp, fill forms, black out, lock, compare and convert PDFs", 29),
-        (SuiteApps.Planner, "Gantt chart, sprints, people and hours, baselines, client page and GST invoice", 35)
+        (SuiteApps.Pages, "Letters, reports, tables, mail merge, tracked edits, clause library, compare, passwords and printing", 49),
+        (SuiteApps.Slides, "Themes, animations, presenter view, live poll, phone remote, recording and handouts", 55),
+        (SuiteApps.Workbook, "Formulas, dropdowns, charts, PivotTables, linked data, protection, phone forms and all 508 functions", 71),
+        (SuiteApps.Reader, "Edit, sign, USB token, read invoices, fill forms, black out, lock and convert PDFs", 34),
+        (SuiteApps.Planner, "Gantt chart, sprints, people and hours, baselines, ready plans, phone page, client page and GST invoice", 42)
     ];
 
     private List<UserManual> Mine()

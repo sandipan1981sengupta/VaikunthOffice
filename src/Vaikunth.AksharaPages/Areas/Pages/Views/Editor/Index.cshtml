@@ -166,6 +166,11 @@
             <vk-ribbon-btn cmd="pggBlankPage" icon="file-o" text="Blank page" size="large" tooltip="Blank page | Add an empty page where the cursor is" />
             <vk-ribbon-btn cmd="pageBreak" icon="scissors" text="Page break" size="large" tooltip="Start a new page here (Ctrl+Enter)" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Company">
+            <vk-ribbon-btn cmd="clauseLibrary" icon="gavel" text="Clauses" size="large" tooltip="Clause library | Ready paragraphs for contracts, offer letters, notices and rent, and your company's own" />
+            <vk-ribbon-btn cmd="brandInsert" icon="building-o" text="Letterhead" size="large" tooltip="Put your company's letterhead at the top (set by your admin under Brand)" />
+            <vk-ribbon-btn cmd="makeSlides" icon="magic" text="Make slides" size="large" tooltip="Turn this document into a Vishwaroopa Slides presentation" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Tables">
             <vk-ribbon-menu icon="table" text="Table" size="large" menu-class="wide">
                 <vk-ribbon-menu-head text="Insert a table" />
@@ -521,6 +526,14 @@
             <vk-ribbon-btn cmd="grammarPane" icon="check-circle-o" text="Grammar" size="large" tooltip="Grammar and style | Our own checks for repeated words, a/an, spacing, capitals and more (F7)" />
             <vk-ribbon-btn cmd="thesaurus" icon="book" text="Thesaurus" size="large" tooltip="Thesaurus: words with the same or the opposite meaning (Shift+F7)" />
             <vk-ribbon-btn cmd="wordCount" icon="sort-numeric-asc" text="Word count" size="large" />
+            <vk-ribbon-menu icon="magic" text="Writing help" size="large" tooltip="Rewrite, shorten or translate the text you picked (needs an AI service set up by your admin)">
+                <vk-ribbon-item cmd="writeHelp" arg="rewrite" icon="magic" text="Rewrite" />
+                <vk-ribbon-item cmd="writeHelp" arg="shorten" icon="compress" text="Shorten" />
+                <vk-ribbon-item cmd="writeHelp" arg="simple" icon="smile-o" text="Simpler words" />
+                <vk-ribbon-item cmd="writeHelp" arg="fix" icon="check" text="Fix mistakes" />
+                <vk-ribbon-item cmd="writeHelp" arg="translate" icon="language" text="Translate" />
+                <vk-ribbon-item cmd="writeHelp" arg="custom" icon="commenting-o" text="Ask for something else" />
+            </vk-ribbon-menu>
         </vk-ribbon-group>
         <vk-ribbon-group label="Accessibility">
             <vk-ribbon-btn cmd="a11y" icon="universal-access" text="Check accessibility" size="large" />
@@ -554,6 +567,12 @@
                 <vk-ribbon-item cmd="changeRejectAll" icon="times-circle" text="Reject all changes" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Compare">
+            <vk-ribbon-btn cmd="compareDocs" icon="columns" text="Compare" size="large" tooltip="Compare two documents, or this one with an earlier version, word by word" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Approval">
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Someone in your company approves this file, or says what must change" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Protect">
             <vk-ribbon-btn cmd="lock" icon="lock" text="Read only" size="large" tooltip="Stop changes on this screen until you switch it off" toggle="true" />
             <vk-ribbon-btn cmd="restrict" icon="shield" text="Restrict editing" size="large" tooltip="Allow only comments, or only tracked changes" />
@@ -584,6 +603,9 @@
             <vk-ribbon-btn cmd="navPane" icon="sitemap" text="Navigation" size="large" tooltip="Headings, to jump around the document" toggle="true" />
             <vk-ribbon-btn cmd="showHeader" icon="window-maximize" text="Header & footer" size="large" toggle="true" />
             <vk-ribbon-btn cmd="marks" icon="paragraph" text="Marks" size="large" toggle="true" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Window">
             <vk-ribbon-btn cmd="newWindow" icon="window-restore" text="New window" size="large" tooltip="The same document in another tab" />

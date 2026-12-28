@@ -445,6 +445,8 @@ public sealed class PlannerContent
     public PlannerBillingDto Billing { get; set; } = new();
     /// <summary>Send Inbox messages for assignments, mentions and changes to watched issues.</summary>
     public bool Alerts { get; set; } = true;
+    /// <summary>The last update from someone's phone that is already in this plan.</summary>
+    public int PhoneSeq { get; set; }
 }
 
 public sealed class PlannerReleaseDto
@@ -689,6 +691,8 @@ public sealed class PlannerPersonDto
     public decimal Rate { get; set; }
     /// <summary>100 = full time.</summary>
     public int MaxUnits { get; set; } = 100;
+    /// <summary>Phone number for WhatsApp reminders.</summary>
+    public string Phone { get; set; } = "";
 }
 
 public sealed class PlannerCalendarDto

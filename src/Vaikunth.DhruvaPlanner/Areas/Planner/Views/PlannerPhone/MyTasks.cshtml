@@ -1,0 +1,59 @@
+@using Vaikunth.DhruvaPlanner
+@model Vaikunth.DhruvaPlanner.Controllers.MyTasksModel
+@{
+    Layout = null; var kit = Model.Kit; var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
+    var all = Model.Projects.SelectMany(p => p.Tasks).ToList(); var open = all.Where(t => !t.Done).ToList(); var late = open.Count(t => t.Due < today);
+    string When(PhoneTask t) => t.Done ? "Finished" : t.Due is not DateOnly d ? "No date" : d < today ? (today.DayNumber - d.DayNumber == 1 ? "1 day late" : $"{today.DayNumber - d.DayNumber} days late") : d == today ? "Finish today" : d == today.AddDays(1) ? "Finish tomorrow" : "Finish by " + d.ToString("d MMM");
+    string Photo(PhoneTask t, string id) => Model.Token.Length > 0 ? $"/tasks/{Model.Token}/photo/{id}" : $"/planner/phone/photo/{t.Doc}/{id}";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" /><meta name="referrer" content="same-origin" />
+    <title>My tasks</title>
+    <link rel="stylesheet" href="/_content/Vaikunth.UI/css/public-page.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/_content/Vaikunth.DhruvaPlanner/css/my-tasks.css" asp-append-version="true" />
+    @if (kit is not null) { <style>:root { --p: @kit.Primary; --a: @kit.Accent; }</style> }
+</head>
+<body>
+<div class="vkp">
+    <header class="vkp-top">
+        @if (kit is not null && kit.Logo.Length > 0) { <img src="@kit.Logo" alt="@kit.Company" /> }
+        @if (Model.Gone) { <h1>This page isn't here</h1><p>The link was replaced, or the project was deleted. Ask for a new link.</p> }
+        else { <small>@Model.Name</small><h1>My tasks</h1><p>@(open.Count == 0 ? "Nothing open. Well done." : $"{open.Count} open" + (late > 0 ? $", {late} late" : ", none late"))</p> }
+    </header>
+    @if (!Model.Gone)
+    {
+        <form id="tok" hidden>@Html.AntiForgeryToken()</form>
+        @if (all.Count == 0) { <div class="vkp-card"><p>No tasks have your name yet. They show here as soon as someone gives you one.</p></div> }
+        @foreach (var p in Model.Projects.Where(p => p.Tasks.Count > 0))
+        {
+            <h2 class="mt-proj">@p.Title</h2>
+            @foreach (var t in p.Tasks)
+            {
+                <details class="mt-task @(t.Done ? "done" : t.Due < today ? "late" : t.Due <= today.AddDays(1) ? "soon" : "")" data-doc="@t.Doc" data-task="@t.Id">
+                    <summary><span class="mt-ring" style="--n:@t.Progress"><b>@t.Progress%</b></span><span class="mt-name"><b>@t.Title</b><small>@(t.Phase.Length > 0 ? t.Phase + " · " : "")<i>@When(t)</i></small></span></summary>
+                    <div class="mt-body">
+                        @if (t.Notes.Length > 0) { <p class="mt-notes">@t.Notes</p> }
+                        <div class="mt-pct" role="group" aria-label="How far is it?"><span>How far is it?</span><div>@foreach (var n in new[] { 0, 25, 50, 75, 100 }) { <button type="button" data-n="@n" aria-pressed="@(t.Progress == n ? "true" : "false")">@(n == 100 ? "Done" : n + "%")</button> }</div></div>
+                        <label class="mt-lab">Note<textarea maxlength="1000" placeholder="What was done, or what is missing?"></textarea></label>
+                        <div class="vkp-row"><label class="vkp-btn light mt-photo"><input type="file" accept="image/*" capture="environment" />Take a photo</label><label class="vkp-btn light mt-photo"><input type="file" accept="image/*" />Pick a photo</label></div>
+                        <div class="mt-pic" hidden><img alt="Your photo" /><button type="button">Remove the photo</button></div>
+                        <label class="vkp-opt mt-stuck"><input type="checkbox" /><span>I'm stuck and need help</span></label>
+                        <button type="button" class="vkp-btn mt-send">Send update</button>
+                        <p class="vkp-err" role="alert"></p>
+                        @if (t.Files.Count(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name, @"\.(jpe?g|png|webp)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) > 0)
+                        {
+                            <div class="mt-pics">@foreach (var f in t.Files.Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name, @"\.(jpe?g|png|webp)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).TakeLast(6)) { <a href="@Photo(t, f.Id)"><img loading="lazy" src="@Photo(t, f.Id)" alt="@f.Name" /></a> }</div>
+                        }
+                        @if (t.Comments.Count > 0) { <ul class="mt-said">@foreach (var c in t.Comments) { <li><b>@c.By</b> @c.Text</li> }</ul> }
+                    </div>
+                </details>
+            }
+        }
+        <script src="/_content/Vaikunth.DhruvaPlanner/js/my-tasks.js" asp-append-version="true"></script>
+    }
+    <p class="vkp-foot">Made with Vaikunth Desk</p>
+</div>
+</body>
+</html>

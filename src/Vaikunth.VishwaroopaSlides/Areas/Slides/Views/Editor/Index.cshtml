@@ -236,6 +236,9 @@
                 <div class="sl-layouts" data-layouts="newSlide"></div>
             </vk-ribbon-menu>
         </vk-ribbon-group>
+        <vk-ribbon-group label="From a document">
+            <vk-ribbon-btn cmd="docToDeck" icon="magic" text="Slides from a document" size="large" tooltip="Turn an Akshara Pages document into slides" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Tables">
             <vk-ribbon-menu icon="table" text="Table" size="large" tooltip="Insert a table">
                 <vk-ribbon-menu-head text="Pick the size" />
@@ -307,6 +310,9 @@
                     <vk-ribbon-item cmd="insertSlideNo" icon="hashtag" text="Slide number" />
                 </vk-ribbon-menu>
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Company">
+            <vk-ribbon-btn cmd="brandInsert" icon="building-o" text="Company look" size="large" tooltip="Your company's colours and logo on every slide (set by your admin under Brand)" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Symbols">
             <vk-ribbon-menu icon="usd" text="Symbol" size="large" menu-class="wide">
@@ -462,6 +468,11 @@
                 <div class="vk-row"><label class="sl-chk"><input type="checkbox" id="optMedia" checked /> Show media controls</label></div>
             </div>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Audience and phone">
+            <vk-ribbon-btn cmd="livePoll" icon="bar-chart" text="Live poll" size="large" tooltip="A question on a slide | People scan a code and vote on their phones" />
+            <vk-ribbon-btn cmd="phoneRemote" icon="mobile" text="Phone remote" size="large" tooltip="Move the slides from your phone, with your notes on it" />
+            <vk-ribbon-btn cmd="whoViewed" icon="eye" text="Who viewed it" size="large" tooltip="Send a link and see which slides a client opened, and for how long" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Captions">
             <vk-ribbon-btn cmd="captions" icon="cc" text="Live subtitles" size="large" toggle="true" tooltip="Shows what you say as text at the bottom of the show (where the browser allows)" />
             <vk-ribbon-menu icon="sliders" text="Subtitle settings" size="large" tooltip="Spoken language, where subtitles show and how big">
@@ -528,6 +539,9 @@
             </div>
             <vk-ribbon-btn cmd="commentsPane" icon="comments-o" text="Show comments" size="large" toggle="true" />
         </vk-ribbon-group>
+        <vk-ribbon-group label="Approval">
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Someone in your company approves this file, or says what must change" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Compare">
             <vk-ribbon-btn cmd="versionsOpen" icon="history" text="Versions" size="large" tooltip="Go back to an earlier version" />
         </vk-ribbon-group>
@@ -557,6 +571,9 @@
                 <vk-ribbon-btn cmd="guides" icon="plus" text="Guides" toggle="true" />
             </div>
             <vk-ribbon-btn cmd="notesToggle" icon="sticky-note-o" text="Notes" size="large" toggle="true" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Zoom">
             <vk-ribbon-btn cmd="zoomFit" icon="arrows-alt" text="Fit to window" size="large" />

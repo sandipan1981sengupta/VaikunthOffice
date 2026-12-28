@@ -55,6 +55,7 @@
                 {
                     <a class="vk-rail-item @(section == "inbox" ? "on" : "")" data-section="inbox" href="/inbox" title="Sudarshana Inbox" aria-current="@(section == "inbox" ? "page" : null)"><i class="fa fa-envelope-o" aria-hidden="true"></i><span>Inbox</span><b class="vk-rail-count" id="railUnread" hidden></b></a>
                 }
+                <a class="vk-rail-item @(section == "approvals" ? "on" : "")" data-section="approvals" href="/approvals" title="Files waiting for a yes or no" aria-current="@(section == "approvals" ? "page" : null)"><i class="fa fa-check-square-o" aria-hidden="true"></i><span>Approvals</span><b class="vk-rail-count" id="railApprovals" hidden></b></a>
                 @if (User.IsInRole(AppRoles.TenantAdmin))
                 {
                     <a class="vk-rail-item @(section == "team" ? "on" : "")" data-section="team" href="/team" aria-current="@(section == "team" ? "page" : null)">
@@ -63,6 +64,10 @@
                     <a class="vk-rail-item vk-rail-long @(section == "compliance" ? "on" : "")" data-section="compliance" href="/compliance" title="Labels, retention, holds, eDiscovery, add-ins, audit" aria-current="@(section == "compliance" ? "page" : null)">
                         <i class="fa fa-shield" aria-hidden="true"></i><span>Compliance</span>
                     </a>
+                }
+                @if (User.IsInRole(AppRoles.TenantAdmin))
+                {
+                    <a class="vk-rail-item @(section == "brand" ? "on" : "")" data-section="brand" href="/brand" title="Logo, colours, fonts and letterhead for every new file" aria-current="@(section == "brand" ? "page" : null)"><i class="fa fa-paint-brush" aria-hidden="true"></i><span>Brand</span></a>
                 }
             }
             <a class="vk-rail-item @(section == "help" ? "on" : "")" data-section="help" href="/help" aria-current="@(section == "help" ? "page" : null)"><i class="fa fa-life-ring" aria-hidden="true"></i><span>Help</span></a>
@@ -101,6 +106,7 @@
                         <button type="button" data-open-dialog="aboutDialog" role="menuitem"><i class="fa fa-question-circle-o"></i> About Vaikunth Desk</button>
                         <button type="button" data-open-dialog="accountDialog" role="menuitem"><i class="fa fa-user-circle-o"></i> My account</button>
                         <button type="button" data-open-dialog="photoDialog" role="menuitem"><i class="fa fa-camera"></i> Profile photo</button>
+                        <button type="button" data-open-dialog="langDialog" role="menuitem"><i class="fa fa-language" aria-hidden="true"></i> <span>Language</span> <small class="vk-lang-now" translate="no"></small></button>
                         <button type="button" data-cmd="maximize" role="menuitem"><i class="fa fa-expand" data-max-ic></i> <span data-max-text>Maximize</span></button>
                         <div class="vk-menu-theme" role="group" aria-label="Theme">
                             <span><i class="fa fa-adjust"></i> Theme</span>
@@ -122,10 +128,15 @@
     </div>
 
     <partial name="_AboutDialog" />
+    <partial name="_LanguageDialog" />
     <partial name="_AccountDialogs" />
 
     @* jQuery, flatpickr, Chart.js, the ShankhNaad controls, toasts, message boxes and the suite scripts: one request *@
     <vk-bundle name="workspace.js" />
+    @if (!User.IsSuperAdmin())
+    {
+        <script>fetch("/approvals/count", { headers: { "Accept": "application/json" } }).then(function (r) { return r.json(); }).then(function (r) { var b = document.getElementById("railApprovals"); if (b && r.waiting) { b.textContent = r.waiting; b.hidden = false; } }).catch(function () { });</script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

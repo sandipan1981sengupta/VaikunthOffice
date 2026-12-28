@@ -1,0 +1,15 @@
+/* Akshara Pages · windows of pages-suite.js: compare, clause library, writing help */
+.pgc-sum { display: flex; flex-wrap: wrap; gap: 8px; min-height: 26px; align-items: center; }
+.pgc-out { max-height: 46vh; overflow: auto; border: 1px solid rgba(120, 126, 160, .28); border-radius: 12px; background: #fff; color: #23263A; padding: 14px 18px; font-size: 14.5px; line-height: 1.6; }
+.pgc-out:empty { display: none; }
+.pgcd-row { padding: 4px 10px; border-left: 3px solid transparent; margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pgcd-row.hd { font-weight: 700; font-size: 16px; } .pgcd-row.kadd { border-color: #178A5B; background: #F0FAF5; } .pgcd-row.kdel { border-color: #C2410C; background: #FEF4EF; } .pgcd-row.kchg { border-color: #B27A10; background: #FFFBF0; }
+.pgcd-row ins { text-decoration: none; background: #C9F0DB; color: #0B5237; border-radius: 3px; padding: 0 2px; } .pgcd-row del { background: #FBD9CB; color: #8A2D08; border-radius: 3px; padding: 0 2px; }
+.pgc-gap { margin: 8px 0; text-align: center; font-size: 12.5px; color: #6B7086; }
+.pgc-tools { display: inline-flex; gap: 14px; align-items: center; margin-right: auto; } .pgc-tools[hidden] { display: none; }
+.pgcl-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .pgcl-q { flex: 1 1 220px; margin: 0; } .pgcl-cats, .pgw-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.pgcl-two { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; } .pgcl-list, .pgcl-view { max-height: 48vh; overflow: auto; padding: 2px; }
+.pgcl-view h4 { margin: 0 0 8px; font-size: 16px; color: var(--vk-ink); }
+.pgcl-text { background: #fff; color: #23263A; border: 1px solid rgba(120, 126, 160, .28); border-radius: 12px; padding: 12px 16px; font-size: 14.5px; line-height: 1.6; } .pgcl-text p { margin: 0 0 8px; }
+mark.pgcl-blank { background: #FFF1B8; color: inherit; border-radius: 3px; padding: 0 2px; } .pgcl-fields { margin-top: 12px; }
+@media (max-width: 760px) { .pgcl-two { grid-template-columns: minmax(0, 1fr); } .pgcl-list { max-height: 26vh; } .pgcl-view { max-height: none; } .pgc-tools { flex-wrap: wrap; } }

@@ -1,0 +1,45 @@
+/* Vaikunth Desk · the Approvals (/approvals) and Brand kit (/brand) pages */
+.vks-card { padding: 18px 20px; margin-bottom: 14px; }
+.vks-card h2 { margin: 0 0 12px; font-size: 16px; color: var(--vk-ink); display: flex; align-items: center; gap: 9px; }
+.vks-card h2:not(:first-child) { margin-top: 22px; }
+.vks-count { font-size: 12.5px; padding: 1px 10px; border-radius: 999px; background: #C24A1C; color: #fff; }
+.vks-empty { margin: 0; color: var(--vk-text-2); font-size: 14px; }
+.vks-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--ws-line); }
+.vks-card h2 + .vks-item { border-top: 0; padding-top: 4px; }
+.vks-item.small { align-items: center; padding: 10px 0; }
+.vks-item-text { flex: 1; min-width: 0; font-size: 14px; color: var(--vk-text); }
+.vks-item-text a { color: var(--vk-ink); text-decoration: none; font-size: 15px; overflow-wrap: anywhere; }
+.vks-item-text a:hover { text-decoration: underline; }
+.vks-item-text small { display: block; margin-top: 2px; color: var(--vk-text-2); font-size: 13px; }
+.vks-quote { margin: 8px 0 0; padding: 7px 12px; border-left: 3px solid #E8B04B; background: var(--ws-hover); border-radius: 0 10px 10px 0; font-size: 13.5px; white-space: pre-wrap; }
+.vks-note { width: 100%; margin-top: 10px; min-height: 54px; resize: vertical; box-sizing: border-box; padding: 9px 12px; }
+.vks-item-do { display: flex; flex-direction: column; gap: 8px; min-width: 164px; }
+.vks-item-do .vk-btn { justify-content: center; display: inline-flex; gap: 7px; align-items: center; text-decoration: none; }
+.vk-btn.vks-yes { background: #11744F; border-color: #11744F; color: #fff; }
+.vk-btn.vks-no { background: transparent; border: 1px solid #C2410C; color: #C2410C; }
+html[data-theme="dark"] .vk-btn.vks-no { color: #FDBA74; border-color: #FDBA74; }
+.vks-late { color: #DC2626; }
+.vks-state { font-size: 12.5px; font-weight: 700; padding: 4px 12px; border-radius: 999px; white-space: nowrap; background: var(--ws-hover); color: var(--vk-text); }
+.vks-state.s-approved { background: rgba(17, 116, 79, .15); color: #11744F; }
+.vks-state.s-rejected { background: rgba(194, 65, 12, .15); color: #C2410C; }
+.vks-state.s-waiting { background: rgba(232, 176, 75, .22); color: #8A5A00; }
+html[data-theme="dark"] .vks-state.s-approved { color: #6EE7B7; } html[data-theme="dark"] .vks-state.s-rejected { color: #FDBA74; } html[data-theme="dark"] .vks-state.s-waiting { color: #FCD34D; }
+.vks-brand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 460px); gap: 14px; align-items: start; }
+.vks-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.vks-brand .vks-card > * + * { margin-top: 12px; }
+.vks-colors { display: flex; flex-wrap: wrap; gap: 18px; }
+.vks-colors label { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: var(--vk-ink); }
+.vks-colors input { width: 54px; height: 38px; border: 1px solid var(--ws-line); border-radius: 10px; background: none; padding: 3px; cursor: pointer; }
+.vks-preview { position: sticky; top: 0; }
+.vks-paper { background: #fff; color: #1F2238; border-radius: 6px; padding: 22px; min-height: 230px; box-shadow: 0 14px 34px -20px rgba(20, 22, 52, .6); overflow: hidden; font-size: 12px; line-height: 1.5; }
+.vks-paper h4 { margin: 4px 0 6px; font-size: 18px; }
+.vks-paper footer { margin-top: 18px; border-top: 1px solid #E3E6F1; padding-top: 6px; font-size: 10px; color: #6B7088; }
+.vks-slide { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; background: #fff; box-shadow: 0 14px 34px -20px rgba(20, 22, 52, .6); padding: 9% 7%; box-sizing: border-box; color: #1F2238; }
+.vks-slide b { display: block; font-size: 23px; } .vks-slide i { display: block; width: 64px; height: 5px; border-radius: 3px; margin: 8px 0; } .vks-slide img { position: absolute; top: 5%; right: 3%; max-width: 15%; max-height: 14%; }
+.vks-sheet { display: flex; align-items: flex-end; gap: 9px; height: 84px; background: #fff; border-radius: 6px; padding: 10px 18px; box-shadow: 0 14px 34px -20px rgba(20, 22, 52, .6); box-sizing: border-box; }
+.vks-sheet span { flex: 1; border-radius: 4px 4px 0 0; }
+@media (max-width: 1000px) { .vks-brand { grid-template-columns: minmax(0, 1fr); } .vks-preview { position: static; } }
+@media (max-width: 640px) {
+    .vks-item { flex-wrap: wrap; } .vks-item-do { width: 100%; } .vks-item-do .vk-btn { min-height: 46px; } .vks-two { grid-template-columns: minmax(0, 1fr); }
+    .vks-card { padding: 14px; }
+}

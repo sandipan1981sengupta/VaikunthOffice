@@ -1,0 +1,5 @@
+/* Vishwaroopa Slides · live poll, phone remote, who viewed it */
+.sls-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .sls-chip { min-height: 32px; padding: 5px 13px; border-radius: 999px; border: 1px solid rgba(120, 126, 160, .35); background: rgba(255, 255, 255, .8); color: var(--vk-ink); font: inherit; font-size: 13px; cursor: pointer; } .sls-chip:hover { border-color: var(--app); }
+.sls-steps { margin: 0; padding-left: 20px; line-height: 1.7; } .sls-bar { display: block; height: 9px; border-radius: 5px; background: var(--app); opacity: .8; }
+.sls-dot { position: absolute; z-index: 60; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #FF2D2D 0 35%, rgba(255, 45, 45, .35) 60%, transparent 72%); pointer-events: none; transition: left .05s linear, top .05s linear; } .sls-dot[hidden] { display: none; }
+body.vk-dark .sls-chip, html[data-theme="dark"] .sls-chip { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .18); }

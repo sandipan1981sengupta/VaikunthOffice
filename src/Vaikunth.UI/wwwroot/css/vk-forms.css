@@ -96,3 +96,21 @@ html[data-theme=dark] .vk-file { border-color: rgba(255, 255, 255, .28); }
 .vk-dialog .vk-input-box .vkx-toggle { min-height: 40px; }
 /* password boxes: typed text stays clear of the eye button */
 .vk-input-box:has(> .vk-input-eye) > .vk-input { padding-right: 46px !important; }
+
+/* ---- choosing the language of the screens (_LanguageDialog.cshtml, vk-lang.js) ---- */
+.vk-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.vk-lang-pick { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 60px; padding: 10px 12px; border: 1px solid rgba(110, 100, 170, .24); border-radius: 12px; background: rgba(255, 255, 255, .7); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vk-lang-pick b { font-size: 16px; font-weight: 600; line-height: 1.45; }
+.vk-lang-pick small { font-size: 12px; opacity: .72; }
+.vk-lang-pick i { display: none; position: absolute; top: 9px; right: 10px; color: var(--app, #5B4FD0); }
+.vk-lang-pick:hover { border-color: var(--app, #5B4FD0); }
+.vk-lang-pick:focus-visible { outline: 2px solid var(--app, #5B4FD0); outline-offset: 2px; }
+.vk-lang-pick.on { border-color: var(--app, #5B4FD0); box-shadow: inset 0 0 0 1px var(--app, #5B4FD0); }
+.vk-lang-pick.on i { display: block; }
+.vk-lang-note { margin: 14px 0 0; font-size: 13px; opacity: .8; }
+html[data-theme="dark"] .vk-lang-pick { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .18); }
+html[data-theme="dark"] .vk-lang-pick i { color: #B9B0FF; }
+/* Indian scripts have marks above and below the line, so they need a little more height */
+html.vk-local body { font-family: "Segoe UI", system-ui, "Nirmala UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", sans-serif; }
+html.vk-local .vk-ribbon, html.vk-local .vk-dialog, html.vk-local .vk-ws { line-height: 1.45; }
+html.vk-local .vk-ribbon-group-label { line-height: 1.5; }

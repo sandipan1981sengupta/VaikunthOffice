@@ -132,7 +132,7 @@ window.VKPanel = (function () {
        Only the content inside <main> is fetched (X-Partial: 1, the page's _PanelLayout); the side rail, header, theme,
        fonts, jQuery and the controls stay. Styles a page needs are added to <head> once, its scripts run once; a link
        hovered for a moment is fetched ahead, so the click shows it at once. Back and Forward work the same way. */
-    var PAGES = /^\/(team|admin|days|inbox|compliance|help)?\/?$/i;
+    var PAGES = /^\/(team|admin|days|inbox|compliance|help|approvals|brand)?\/?$/i;
     var cache = {}, TTL = 20000, seq = 0;
 
     function wsMain() { return document.querySelector(".vk-ws-main"); }
@@ -259,4 +259,18 @@ window.VKPanel = (function () {
     function handles(a) { return !!(pageUrl(a) && wsMain()); }
 
     return { reload: reload, post: post, send: send, start: start, nav: nav, handles: handles };
+})();
+
+/* On a phone the side bar is one row at the bottom that slides sideways: keep the page you're on in sight. */
+(function () {
+    "use strict";
+    var rail = document.querySelector(".vk-rail");
+    if (!rail || !window.matchMedia) return;
+    function show() {
+        var on = rail.querySelector(".vk-rail-item.on");
+        if (on && window.matchMedia("(max-width: 760px)").matches) rail.scrollLeft = on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2;
+    }
+    show();
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".vk-rail-item")) setTimeout(show, 50); });
+    window.addEventListener("resize", show);
 })();

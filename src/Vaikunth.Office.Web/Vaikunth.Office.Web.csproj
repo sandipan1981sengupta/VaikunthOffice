@@ -29,4 +29,9 @@
     <ProjectReference Include="..\Vaikunth.SudarshanaInbox\Vaikunth.SudarshanaInbox.csproj" />
   </ItemGroup>
 
+  <!-- the small Windows program people download to sign with a USB token (made from src/Vaikunth.SignHelper) -->
+  <ItemGroup>
+    <None Update="SignHelper\VaikunthSignHelper.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

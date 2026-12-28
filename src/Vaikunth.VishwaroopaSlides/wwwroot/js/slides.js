@@ -523,14 +523,15 @@
     var scale = 1;
     function fit() {
         if (!area.clientWidth) return;
-        var W = SL.W(), s = Math.min((area.clientWidth - 48) / W, (area.clientHeight - 40) / H);
+        var ph = document.documentElement.classList.contains("vk-phone"), mx = ph ? 8 : 24, my = ph ? 8 : 20;
+        var W = SL.W(), s = Math.min((area.clientWidth - 2 * mx) / W, (area.clientHeight - 2 * my) / H);
         scale = Math.max(.15, s * SL.userZoom);
         stage.style.transform = "scale(" + scale + ")";
-        stage.style.left = Math.max(24, (area.clientWidth - W * scale) / 2) + "px";
-        stage.style.top = Math.max(20, (area.clientHeight - H * scale) / 2) + "px";
+        stage.style.left = Math.max(mx, (area.clientWidth - W * scale) / 2) + "px";
+        stage.style.top = Math.max(my, (area.clientHeight - H * scale) / 2) + "px";
         var pad = document.getElementById("stagePad");
         if (!pad) { pad = document.createElement("div"); pad.id = "stagePad"; pad.className = "sl-pad"; area.appendChild(pad); }
-        pad.style.width = (W * scale + 48) + "px"; pad.style.height = (H * scale + 40) + "px";
+        pad.style.width = (W * scale + 2 * mx) + "px"; pad.style.height = (H * scale + 2 * my) + "px";
         if (SL.onFit) SL.onFit(scale);
     }
     SL.fit = fit;
@@ -1025,7 +1026,7 @@
             chain = chain.then(function () {
                 host.innerHTML = SL.slideHtml(s, "show", i + 1);
                 return new Promise(function (ok) { setTimeout(ok, 60); }).then(function () {
-                    return VK.html2canvas(host.firstChild, { width: W, height: H, backgroundColor: null, foreignObjectRendering: true });
+                    return VK.html2canvas(host.firstChild, { width: W, height: H, backgroundColor: null, foreignObjectRendering: true, ignoreElements: function (e) { return e.parentNode === document.body && e !== host && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName); } })   // the ribbon and windows aren't copied: 100 times quicker;
                 }).then(function (c) { out.push({ canvas: c, w: W * 0.75, h: H * 0.75 }); });
             });
         });

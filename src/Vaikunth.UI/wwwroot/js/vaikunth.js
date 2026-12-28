@@ -723,6 +723,7 @@
     var box = document.getElementById("vkTellMe"), pop = document.getElementById("vkTellPop");
     if (!box || !pop) return;
     var index = null, hits = [], on = 0;
+    document.addEventListener("vk-lang", function () { index = null; });
     function words(s) { return String(s || "").replace(/\s+/g, " ").replace(/[…▾]/g, "").trim(); }
     function build() {
         index = []; var seen = {};
@@ -740,7 +741,7 @@
                 var k = (label + "|" + cmd + "|" + el.getAttribute("data-arg")).toLowerCase(); if (seen[k]) return; seen[k] = 1;
                 var ic = el.querySelector("i[class*='fa-']");
                 index.push({ el: el, label: label, tip: tip === label ? "" : tip, path: [tab, group, menuName].filter(Boolean).join(" › "), tab: key,
-                    icon: ic ? ic.className.replace(/\bvk-rb-caret\b/, "") : "fa fa-bolt", hay: (label + " " + tip + " " + menuName + " " + group + " " + tab + " " + cmd).toLowerCase() });
+                    icon: ic ? ic.className.replace(/\bvk-rb-caret\b/, "") : "fa fa-bolt", hay: (label + " " + tip + " " + menuName + " " + group + " " + tab + " " + cmd + (window.VK && VK.enWords ? " " + VK.enWords(el) : "")).toLowerCase() });
             });
         });
     }

@@ -1,0 +1,28 @@
+/* Vaikunth Desk · pages people open from a link or a QR code without signing in: forms, polls, the phone remote, shared slides, my tasks.
+   Made for a phone first. --p is the brand colour, --a the accent. */
+:root { --p: #1E2060; --a: #E8B04B; --ink: #1F2238; --soft: #5A6078; --line: #D9DCE8; --bg: #F3F5FA; --card: #fff; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.5 Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; min-height: 100dvh; }
+.vkp { max-width: 620px; margin: 0 auto; padding: 0 16px 40px; }
+.vkp-top { margin: 0 -16px 18px; padding: 24px 20px 22px; background: var(--p); color: #fff; border-bottom: 5px solid var(--a); }
+.vkp-top img { max-height: 52px; max-width: 170px; background: #fff; border-radius: 10px; padding: 6px; display: block; margin-bottom: 14px; }
+.vkp-top small { opacity: .85; font-size: 14px; } .vkp-top h1 { margin: 2px 0 4px; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; } .vkp-top p { margin: 4px 0 0; white-space: pre-line; }
+.vkp-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 0 0 14px; }
+.vkp-q > label, .vkp-q > .vkp-lab { display: block; font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; } .vkp-q em { color: #C2410C; font-style: normal; } .vkp-help { color: var(--soft); font-size: 14px; margin: -4px 0 8px; }
+.vkp input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), .vkp select, .vkp textarea { width: 100%; min-height: 48px; padding: 11px 13px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid #A9AFC4; border-radius: 12px; }
+.vkp textarea { min-height: 104px; resize: vertical; }
+.vkp :focus-visible { outline: 3px solid color-mix(in srgb, var(--p) 45%, transparent); outline-offset: 2px; }
+.vkp-opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; margin: 0 0 8px; cursor: pointer; overflow-wrap: anywhere; }
+.vkp-opt input { width: 20px; height: 20px; accent-color: var(--p); flex: none; margin: 0; } .vkp-opt:has(input:checked) { border-color: var(--p); background: color-mix(in srgb, var(--p) 8%, #fff); }
+.vkp-stars { display: flex; gap: 8px; } .vkp-stars label { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 0; font-weight: 700; cursor: pointer; } .vkp-stars input { position: absolute; opacity: 0; }
+.vkp-stars label:has(input:checked) { background: var(--p); color: #fff; border-color: var(--p); } .vkp-stars label:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--p) 45%, transparent); }
+.vkp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; padding: 12px 20px; border: 0; border-radius: 14px; background: var(--p); color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; text-decoration: none; }
+.vkp-btn.light { background: #fff; color: var(--p); border: 1px solid #A9AFC4; } .vkp-btn:disabled { opacity: .55; cursor: default; }
+.vkp-err { color: #A33208; font-weight: 600; margin: 8px 0 0; font-size: 15px; } .vkp-err:empty { display: none; }
+.vkp-done { text-align: center; padding: 34px 18px; } .vkp-tick { width: 72px; height: 72px; border-radius: 50%; background: #17794F; margin: 0 auto 14px; display: grid; place-items: center; } .vkp-tick svg { width: 38px; }
+.vkp-muted { color: var(--soft); font-size: 14px; } .vkp-foot { text-align: center; color: var(--soft); font-size: 13px; margin-top: 22px; }
+.vkp-row { display: flex; gap: 10px; } .vkp-row > * { flex: 1; }
+.vkp-hp { position: absolute; left: -6000px; width: 1px; height: 1px; overflow: hidden; }
+@media print { .vkp-btn { display: none; } }
+.vkp-res { margin: 0 0 14px; } .vkp-res div { display: flex; justify-content: space-between; gap: 12px; } .vkp-res i { display: block; height: 12px; border-radius: 6px; background: #E8EBF4; overflow: hidden; margin-top: 4px; } .vkp-res u { display: block; height: 100%; width: 0; background: var(--p); border-radius: 6px; transition: width .4s; }

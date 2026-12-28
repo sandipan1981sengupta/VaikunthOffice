@@ -218,4 +218,6 @@
         else if (v === "outline") VK.handlers.printOutline();
         else VK.handlers.printHandouts(v.split(":")[1]);
     });
+    // slides.js has already drawn the deck once, before this file could add the master's pieces: draw it again when there are any
+    (function () { var m = deck().master; if (m && ((m.boxes && m.boxes.length) || m.bg || m.styles || m.layouts)) SL.draw(); })();
 })();

@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- runs workbook-engine.js on the server, so a scheduled report shows the same numbers as the screen -->
+    <PackageReference Include="Jint" Version="4.19.0" />
   </ItemGroup>
 
 </Project>

@@ -371,6 +371,9 @@
                 <vk-ribbon-btn cmd="checkbox" icon="check-square-o" text="Tick box" />
             </div>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Company">
+            <vk-ribbon-btn cmd="brandInsert" icon="building-o" text="Letterhead" size="large" tooltip="Put your company's name, address and logo in the first rows (set by your admin under Brand)" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Symbols">
             <vk-ribbon-menu cmd="equation" arg="new" icon="superscript" text="Equation" size="large" menu-class="wide" tooltip="Equation: a formula drawn as real maths, such as x = frac(-b +- sqrt(b^2 - 4ac), 2a)">
                 <div data-vk-eqgal="money"></div>
@@ -392,6 +395,10 @@
             <vk-ribbon-btn cmd="share" icon="user-plus" text="Share" size="large" tooltip="Invite people to this workbook" />
             <vk-ribbon-btn cmd="copyLink" icon="link" text="Copy link" size="large" />
             <vk-ribbon-btn cmd="emailLink" icon="envelope-o" text="Email" size="large" tooltip="Send the link in an email" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Collect and report">
+            <vk-ribbon-btn cmd="phoneForms" icon="mobile" text="Phone form" size="large" tooltip="People fill in a form on their phone and every answer becomes a row here" />
+            <vk-ribbon-btn cmd="scheduleReport" icon="calendar-check-o" text="Schedule" size="large" tooltip="Email this sheet every day, week or month, by itself" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Send a copy">
             <vk-ribbon-btn cmd="fileExport" icon="file-excel-o" text="Excel file" size="large" />
@@ -565,6 +572,9 @@
                 <vk-ribbon-item cmd="getSql" icon="database" text="From SQL Server" hint="Saved, read-only queries" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Collect">
+            <vk-ribbon-btn cmd="phoneForms" icon="mobile" text="Phone form" size="large" tooltip="People fill in a form on their phone and every answer becomes a row here" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Linked data">
             <vk-ribbon-btn cmd="vkLinkOpen" icon="link" text="From a link" size="large" tooltip="Link a Google Sheet, OneDrive / SharePoint file or a public .csv / .xlsx | It comes in as a sheet that refreshes" />
             <div class="vk-stack">
@@ -583,6 +593,9 @@
                 <vk-ribbon-btn cmd="queryRefreshAll" icon="refresh" text="Refresh all" />
                 <vk-ribbon-btn cmd="pivotRefreshAll" icon="cubes" text="Refresh PivotTables" />
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Ask">
+            <vk-ribbon-btn cmd="askSheet" icon="question-circle-o" text="Ask" size="large" tooltip="Ask in plain words | Total sales of Pune in March, top 5 customers, amount by month" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Sort and filter">
             <div class="vk-stack">
@@ -666,6 +679,9 @@
                 <vk-ribbon-item cmd="noteToComment" icon="comments-o" text="Turn notes into comments" />
             </vk-ribbon-menu>
         </vk-ribbon-group>
+        <vk-ribbon-group label="Approval">
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Someone in your company approves this file, or says what must change" />
+        </vk-ribbon-group>
         <vk-ribbon-group label="Protect">
             <vk-ribbon-btn cmd="protect" icon="lock" text="Protect sheet" size="large" toggle="true" tooltip="Stop changes to this sheet until you turn it off" />
             <div class="vk-stack">
@@ -695,6 +711,9 @@
                 <vk-ribbon-btn cmd="headings" icon="font" text="Headings" toggle="true" />
                 <vk-ribbon-btn cmd="formulaBar" icon="terminal" text="Formula bar" toggle="true" />
             </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
         </vk-ribbon-group>
         <vk-ribbon-group label="Zoom">
             <vk-ribbon-select cmd="zoomTo" options="50|50%,75|75%,90|90%,100|100%,110|110%,125|125%,150|150%,175|175%,200|200%" selected="100" width="78" tooltip="Zoom" />

@@ -27,6 +27,10 @@ public static class ServiceRegistration
         services.Configure<StorageOptions>(config.GetSection("Storage"));
         services.AddSingleton<IDocumentFileStore, DocumentFileStore>();
 
+        // brand kit, approvals, forms, schedules, viewer links: small JSON files beside the client's documents
+        services.AddSingleton<SuiteData>();
+        services.AddScoped<ApprovalDesk>();
+
         // billing: who is paid, late or blocked (BillingDesk), checked every hour by BillingSweepService
         services.AddSingleton<TenantGate>();
         services.AddScoped<BillingDesk>();

@@ -2,6 +2,7 @@
    goes back to its title when a script clears the input (checked whenever a dialog opens). ES5, no libraries. */
 (function () {
     "use strict";
+    if (window.VK && window.VK.fileRefresh) return;   // the Reader and the Planner load it with their own files
     function show(zone) {
         var input = zone.querySelector("input[type=file]"), title = zone.querySelector("[data-vk-file-title]");
         if (!input || !title) return;

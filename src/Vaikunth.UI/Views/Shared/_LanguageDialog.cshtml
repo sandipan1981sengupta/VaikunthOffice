@@ -1,0 +1,20 @@
+@* The language of the screens: each language is named in its own script, so a person can find theirs without
+   reading English. Open it with data-open-dialog="langDialog" or data-cmd="lang". vk-lang.js does the work. *@
+@{
+    var langs = new (string Code, string Own, string English)[]
+    {
+        ("en", "English", "English"), ("hi", "हिन्दी", "Hindi"), ("bn", "বাংলা", "Bengali"), ("mr", "मराठी", "Marathi"),
+        ("te", "తెలుగు", "Telugu"), ("ta", "தமிழ்", "Tamil"), ("gu", "ગુજરાતી", "Gujarati"), ("kn", "ಕನ್ನಡ", "Kannada"),
+        ("ml", "മലയാളം", "Malayalam"), ("pa", "ਪੰਜਾਬੀ", "Punjabi"), ("or", "ଓଡ଼ିଆ", "Odia"), ("as", "অসমীয়া", "Assamese"),
+        ("bho", "भोजपुरी", "Bhojpuri"), ("mai", "मैथिली", "Maithili"), ("kok", "कोंकणी", "Konkani"), ("ne", "नेपाली", "Nepali")
+    };
+}
+<vk-dialog id="langDialog" title="Show the screens in your language" icon="language" cancel-text="Close" width="640px">
+    <div class="vk-langs" role="group" aria-label="Language">
+        @foreach (var l in langs)
+        {
+            <button type="button" class="vk-lang-pick" data-vk-lang="@l.Code" aria-pressed="false" translate="no"><b lang="@l.Code">@l.Own</b><small>@l.English</small><i class="fa fa-check-circle" aria-hidden="true"></i></button>
+        }
+    </div>
+    <p class="vk-lang-note">Your own text, file names and numbers stay as you typed them.</p>
+</vk-dialog>

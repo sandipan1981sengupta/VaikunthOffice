@@ -1,0 +1,63 @@
+@model BrandKit
+@using Vaikunth.ServiceLibrary
+@{
+    ViewData["Title"] = "Brand kit";
+    ViewData["Section"] = "brand";
+    ViewData["HeadSub"] = User.TenantName();
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";
+    var fonts = new List<(string, string)> { ("modern", "Modern · Inter"), ("classic", "Classic · Georgia"), ("clean", "Clean · Segoe UI"), ("friendly", "Friendly · Trebuchet"), ("book", "Book · Palatino"), ("report", "Report · Calibri and Cambria") };
+}
+@section Styles { <link rel="stylesheet" href="~/_content/Vaikunth.UI/css/suite-pages.css" asp-append-version="true" /> }
+<div class="vk-admin-ws vks-page" id="brandPage">
+    <vk-action-header id="BrandHeader" heading="Brand kit" icon="paint-brush" subtitle="Set your logo, colours, fonts and letterhead once. Every new file uses them.">
+        <vk-action-btn text="Save" icon="check" cmd="brandSave" tone="green" tooltip="Save the brand kit" />
+    </vk-action-header>
+    <div class="vks-brand">
+        <section class="vk-glass-card vks-card">
+            <modern-checkbox label-font-size="14px" id="bkOn" name="On" label="Use the brand kit on new files" desc-text="Files that already exist stay as they are" checked="@(Model.On || Model.SavedUtc is null)" is-toggle-button="true"></modern-checkbox>
+            <h2>Company</h2>
+            <div class="vks-two">
+                <modern-input label-font-size="13.5px" id="bkCompany" name="Company" label="Company name" mandatory="true" max-length="120" value="@Model.Company"></modern-input>
+                <modern-input label-font-size="13.5px" id="bkTagline" name="Tagline" label="Tagline" max-length="140" value="@Model.Tagline"></modern-input>
+                <modern-input label-font-size="13.5px" id="bkPhone" name="Phone" label="Phone" max-length="60" value="@Model.Phone"></modern-input>
+                <modern-input label-font-size="13.5px" id="bkEmail" name="Email" label="Email" max-length="120" value="@Model.Email"></modern-input>
+                <modern-input label-font-size="13.5px" id="bkWeb" name="Web" label="Website" max-length="120" value="@Model.Web"></modern-input>
+                <modern-input label-font-size="13.5px" id="bkGstin" name="Gstin" label="GSTIN" max-length="15" is-caps="true" value="@Model.Gstin"></modern-input>
+            </div>
+            <modern-input label-font-size="13.5px" id="bkAddress" name="Address" label="Address" multiline="true" rows="2" max-length="300" value="@Model.Address"></modern-input>
+            <modern-input label-font-size="13.5px" id="bkFooter" name="Footer" label="Footer line on every page" max-length="200" value="@Model.Footer"></modern-input>
+            <h2>Look</h2>
+            <vk-file id="bkLogo" label="Logo" accept="image/png,image/jpeg" title="Pick your logo" hint="PNG with a clear background looks best" icon="picture-o" />
+            <button type="button" class="vk-link-btn" data-cmd="brandLogoOff" id="bkLogoOff" hidden="@(Model.Logo.Length == 0)">Remove the logo</button>
+            <div class="vks-colors">
+                <label>Main colour <input type="color" id="bkPrimary" value="@Model.Primary" /></label>
+                <label>Second colour <input type="color" id="bkAccent" value="@Model.Accent" /></label>
+            </div>
+            <modern-dropdown-with-label id="bkFonts" name="Fonts" label="Fonts" items="fonts" value="@Model.Fonts"></modern-dropdown-with-label>
+            <vk-radio-group name="bkLetterhead" label="Letterhead" look="cards">
+                <vk-radio value="left" title="Logo on the left" hint="Address on the right" icon="align-left" checked="@(Model.Letterhead == "left")" />
+                <vk-radio value="center" title="Centred" hint="Everything in the middle" icon="align-center" checked="@(Model.Letterhead == "center")" />
+                <vk-radio value="band" title="Colour band" hint="On a soft band of your colour" icon="square" checked="@(Model.Letterhead == "band")" />
+            </vk-radio-group>
+            <h2>Use it in</h2>
+            <div class="vks-two">
+                <modern-checkbox label-font-size="14px" id="bkOnPages" name="OnPages" label="Akshara Pages" desc-text="Letterhead, colours, fonts, footer" checked="@Model.OnPages"></modern-checkbox>
+                <modern-checkbox label-font-size="14px" id="bkOnSlides" name="OnSlides" label="Vishwaroopa Slides" desc-text="Colours, fonts, logo on every slide" checked="@Model.OnSlides"></modern-checkbox>
+                <modern-checkbox label-font-size="14px" id="bkOnWorkbook" name="OnWorkbook" label="Hrishikesha Workbook" desc-text="Chart colours, fonts, printed header" checked="@Model.OnWorkbook"></modern-checkbox>
+                <modern-checkbox label-font-size="14px" id="bkOnPlanner" name="OnPlanner" label="Dhruva Planner" desc-text="Your details on GST invoices" checked="@Model.OnPlanner"></modern-checkbox>
+                <modern-checkbox label-font-size="14px" id="bkSheetTop" name="SheetTop" label="Letterhead on new sheets" desc-text="Logo and name in the first rows" checked="@Model.SheetTop"></modern-checkbox>
+            </div>
+        </section>
+        <aside class="vk-glass-card vks-card vks-preview">
+            <h2>How it looks</h2>
+            <div class="vks-paper" id="bkPaper" aria-live="polite"></div>
+            <div class="vks-slide" id="bkSlide"></div>
+            <div class="vks-sheet" id="bkSheet"></div>
+        </aside>
+    </div>
+    <script type="application/json" id="bkLogoData">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { logo = Model.Logo, ratio = Model.LogoRatio }))</script>
+</div>
+@section Scripts {
+    <script src="~/_content/Vaikunth.UI/js/suite-pages.js" asp-append-version="true"></script>
+    <script>VKSuitePages.brand();</script>
+}

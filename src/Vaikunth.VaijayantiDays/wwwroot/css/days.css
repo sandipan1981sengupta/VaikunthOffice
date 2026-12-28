@@ -281,3 +281,13 @@ html:not([data-theme=dark]) .vk-mini-months button { color: var(--cal-ink); }
 @media (prefers-reduced-motion: reduce) {
     .vk-days-title .vk-tt-m, .vk-days-title .vk-tt-y, .vk-days-view.vk-days-in > *, .vk-days-view.vk-days-in .vk-mo-cell, .vk-mini-grid, .vk-mini-months, .vk-mini-months button { animation: none !important; }
 }
+
+/* on a phone the month's name has the first line for itself and the view buttons fill the second */
+@media (max-width: 760px) {
+    .vk-days-bar { flex-wrap: wrap; row-gap: 8px; }
+    .vk-days-bar h2 { flex: 1 1 0; min-width: 0; }
+    .vk-days-bar .vk-fill { display: none; }
+    .vk-days-bar .vk-days-seg { flex: 1 0 100%; display: flex; }
+    .vk-days-bar .vk-days-seg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 760px) { .vk-mo-head span { min-width: 0; padding-left: 2px; padding-right: 2px; overflow: hidden; text-align: center; } }

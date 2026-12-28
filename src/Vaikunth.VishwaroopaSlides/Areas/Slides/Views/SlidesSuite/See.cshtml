@@ -1,0 +1,33 @@
+@using Vaikunth.ServiceLibrary
+@model SlideLink
+@{ Layout = null; var kit = ViewData["Kit"] as BrandKit; var open = Model is not null && SlidesDesk.IsOpen(Model); }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" />
+    <title>@(Model?.Title ?? "Slides")</title>
+    <link rel="stylesheet" href="/_content/Vaikunth.UI/css/public-page.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/_content/Vaikunth.VishwaroopaSlides/css/view-page.css" asp-append-version="true" />
+    @if (kit is not null) { <style>:root { --p: @kit.Primary; --a: @kit.Accent; }</style> }
+</head>
+<body>
+@if (!open)
+{
+    <div class="vkp"><header class="vkp-top"><h1>@(Model is null ? "These slides aren't here" : Model.Title)</h1></header><div class="vkp-card"><p>@(Model is null ? "The link is wrong, or it was taken away." : "This link is closed.") Ask the person who sent it for a new one.</p></div></div>
+}
+else
+{
+    <header class="vw-top">@if (kit is not null && kit.Logo.Length > 0) { <img src="@kit.Logo" alt="@kit.Company" /> }<div><h1>@Model!.Title</h1><small>Shared by @Model.OwnerName, who can see which slides you open.</small></div></header>
+    <main id="vw" data-token="@ViewData["Token"]" data-slides="@Model.Slides">
+        @Html.AntiForgeryToken()
+        @if (Model.AskName) { <form id="who" class="vkp-card vw-who"><label for="name">Your name or email</label><input id="name" type="text" maxlength="120" autocomplete="name" required /><button class="vkp-btn">See the slides</button><p class="vkp-err" id="err" role="alert"></p></form> }
+        <div id="show" hidden="@Model.AskName">
+            <div class="vw-stage"><img id="pic" alt="" /></div>
+            <nav class="vw-nav" aria-label="Slides"><button type="button" id="prev">Back</button><span id="no" aria-live="polite"></span><button type="button" id="full">Full screen</button><button type="button" id="next">Next</button></nav>
+            <ol class="vw-strip" id="strip">@for (var i = 1; i <= Model.Slides; i++) { <li><button type="button" data-n="@i" aria-label="Slide @i"><img loading="lazy" src="/view/@ViewData["Token"]/@(i).jpg" alt="@(Model.Titles.ElementAtOrDefault(i - 1))" /></button></li> }</ol>
+        </div>
+    </main>
+    <script src="/_content/Vaikunth.VishwaroopaSlides/js/view-page.js" asp-append-version="true"></script>
+}
+</body>
+</html>

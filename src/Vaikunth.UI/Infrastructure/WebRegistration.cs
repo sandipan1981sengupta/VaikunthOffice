@@ -67,6 +67,7 @@ public static class WebRegistration
             : suite.DataProtectionKeysPath;
         services.AddDataProtection().SetApplicationName("VaikunthOffice").PersistKeysToFileSystem(new DirectoryInfo(keys));
         services.AddScoped<LinkAccounts>();
+        services.AddSingleton<BrandDesk>();   // the company brand kit on new files
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>
@@ -139,6 +140,7 @@ public static class WebRegistration
         app.MapVaikunthBundles();
         // /pages/editor, /workbook/editor, /slides/editor: each app's editor lives in its own area
         app.MapHub<CoeditHub>("/hubs/coedit");
+        app.MapHub<RemoteHub>("/hubs/remote");
         app.MapControllerRoute("apps", "{area:exists}/{controller=Editor}/{action=Index}/{id?}").WithStaticAssets();
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
         return app;

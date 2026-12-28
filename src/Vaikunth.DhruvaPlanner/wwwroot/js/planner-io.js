@@ -14,7 +14,17 @@
         $("importDrop").hidden = false;
         var b = $("importGoBtn"); if (b) b.disabled = true;
     }
+    // "Open a project file" sits first in the File window, where people look for it
+    (function () {
+        var list = document.querySelector("#fileDialog .vk-file-actions"), b;
+        if (!list) return;
+        b = document.createElement("button");
+        b.type = "button"; b.className = "vk-file-act"; b.setAttribute("data-cmd", "importPlan");
+        b.innerHTML = "<i class='fa fa-folder-open-o'></i><span><b>Open a project file</b><small>Choose a Microsoft Project file (.xml, .mpx or .mpp) from this computer.</small></span>";
+        list.insertBefore(b, list.firstChild);
+    })();
     VK.on("importPlan", function () {
+        if ($("fileDialog") && $("fileDialog").open) $("fileDialog").close();
         reset();
         PL.dd("#imMode", plan.tasks.length > 5 ? "append" : "replace");
         setModernCheckboxValue("#imIssues", true);
@@ -57,6 +67,8 @@
     ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
     ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
     drop.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; send(f); });
+    drop.style.cursor = "pointer";
+    drop.addEventListener("click", function (e) { if (!e.target.closest("label")) $("importFile").click(); });
     drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("importFile").click(); } });
     $("importInfo").addEventListener("click", function (e) { if (e.target.id === "importAgain") reset(); });
 

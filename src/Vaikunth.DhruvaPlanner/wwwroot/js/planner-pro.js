@@ -372,7 +372,7 @@
             return "<li><a href='#' data-goto='" + esc(o.id) + "'><small class='vk-muted'>" + esc(LINK[x.type] || x.type) + "</small> <span class='pl-key'>" + esc(o.key) + "</span>" + esc(o.title) + "</a></li>";
         }).join("") + "</ul>" : "";
         var filesHtml = t.files.length ? "<h3>Files · " + t.files.length + "</h3><ul class='pl-ip-files'>" + t.files.map(function (f, i) {
-            return "<li><i class='fa fa-file-o'></i><a href='/planner/suite/files/" + esc(VK.docId) + "/" + esc(f.id) + "?name=" + encodeURIComponent(f.name) + "'>" + esc(f.name) + "</a><small>" + fmtSize(f.size) + " · " + esc(f.by) + "</small><button type='button' class='pl-icon-btn' data-del-file='" + i + "' aria-label='Remove " + esc(f.name) + "'><i class='fa fa-times'></i></button></li>";
+            return "<li>" + (/\.(jpe?g|png|webp)$/i.test(f.name) ? "<a class='pl-photo' target='_blank' rel='noopener' href='/planner/phone/photo/" + esc(VK.docId) + "/" + esc(f.id) + "'><img loading='lazy' alt='' src='/planner/phone/photo/" + esc(VK.docId) + "/" + esc(f.id) + "'></a>" : "<i class='fa fa-file-o'></i>") + "<a href='/planner/suite/files/" + esc(VK.docId) + "/" + esc(f.id) + "?name=" + encodeURIComponent(f.name) + "'>" + esc(f.name) + "</a><small>" + fmtSize(f.size) + " · " + esc(f.by) + "</small><button type='button' class='pl-icon-btn' data-del-file='" + i + "' aria-label='Remove " + esc(f.name) + "'><i class='fa fa-times'></i></button></li>";
         }).join("") + "</ul>" : "";
         var anchor = body.querySelector(".pl-ip-fields");
         var div = document.createElement("div");

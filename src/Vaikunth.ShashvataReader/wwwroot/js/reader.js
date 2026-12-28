@@ -414,9 +414,10 @@
     VK.onZoom = function () { rezoom(); };
     function fitWidth() {
         if (!sizes.length) return;
-        var w = (viewer.clientWidth - 64) / (viewMode === "spread" ? 2 : 1) - (viewMode === "spread" ? 10 : 0), s = pageSize(1);
+        var ph = document.documentElement.classList.contains("vk-phone");   // a phone: nearly no margin, and the page may be smaller than half size
+        var w = (viewer.clientWidth - (ph ? 14 : 64)) / (viewMode === "spread" ? 2 : 1) - (viewMode === "spread" ? 10 : 0), s = pageSize(1);
         VK.zoom = -1;   // force the redraw even if the number is the same
-        VK.setZoom(Math.max(50, Math.min(200, Math.floor(w / (s.w * CSS_UNITS) * 100))));
+        VK.setZoom(Math.max(ph ? 20 : 50, Math.min(200, Math.floor(w / (s.w * CSS_UNITS) * 100))));
     }
     function fitPage() {
         if (!sizes.length) return;

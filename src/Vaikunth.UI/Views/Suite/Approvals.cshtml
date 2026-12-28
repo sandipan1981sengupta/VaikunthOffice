@@ -1,0 +1,78 @@
+@model List<ApprovalItem>
+@using Vaikunth.ServiceLibrary
+@{
+    ViewData["Title"] = "Approvals";
+    ViewData["Section"] = "approvals";
+    ViewData["HeadSub"] = User.TenantName();
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";
+    var me = User.UserId();
+    var forMe = Model.Where(i => i.ToId == me && i.State == "waiting").ToList();
+    var sent = Model.Where(i => i.FromId == me).Take(60).ToList();
+    var done = Model.Where(i => i.ToId == me && i.State is "approved" or "rejected").Where(i => i.ToId == me).Take(60).ToList();
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    string Word(ApprovalItem i) => i.State switch { "approved" => "Approved", "rejected" => "Changes needed", "cancelled" => "Taken back", _ => "Waiting" };
+}
+@section Styles { <link rel="stylesheet" href="~/_content/Vaikunth.UI/css/suite-pages.css" asp-append-version="true" /> }
+@functions {
+    static string When(DateTime utc) => UserExtensions.Ago(utc);
+}
+<div class="vk-admin-ws vks-page" id="apprPage">
+    <vk-action-header id="ApprovalsHeader" heading="Approvals" icon="check-square-o" subtitle="Files that wait for a yes or no" />
+    <section class="vk-glass-card vks-card">
+        <h2><i class="fa fa-hourglass-half" aria-hidden="true"></i> Waiting for you <b class="vks-count">@forMe.Count</b></h2>
+        @if (forMe.Count == 0) { <p class="vks-empty">Nothing is waiting for you.</p> }
+        @foreach (var i in forMe)
+        {
+            var a = SuiteApps.For(i.App);
+            <article class="vks-item" data-appr="@i.Id">
+                <vk-app-icon app="@a.Key" size="42" />
+                <div class="vks-item-text">
+                    <a href="@CurrentApp.EditorUrl(i.App, i.Doc)" target="_blank"><b>@i.Title</b></a>
+                    <small>@i.FromName asked @When(i.SentUtc)@if (i.Due is DateOnly d) { <text> · needed by <b class="@(d < today ? "vks-late" : "")">@d.ToString("d MMM yyyy")</b></text> }</small>
+                    @if (i.Note.Length > 0) { <p class="vks-quote">@i.Note</p> }
+                    <textarea class="vk-input vks-note" rows="2" maxlength="1000" placeholder="Comment (needed when you ask for changes)" aria-label="Comment"></textarea>
+                </div>
+                <div class="vks-item-do">
+                    <a class="vk-btn vk-btn-light" href="@CurrentApp.EditorUrl(i.App, i.Doc)" target="_blank"><i class="fa fa-external-link"></i> Open</a>
+                    <button type="button" class="vk-btn vks-yes" data-cmd="apprYes" data-arg="@i.Id"><i class="fa fa-check"></i> Approve</button>
+                    <button type="button" class="vk-btn vks-no" data-cmd="apprNo" data-arg="@i.Id"><i class="fa fa-undo"></i> Ask for changes</button>
+                </div>
+            </article>
+        }
+    </section>
+    <section class="vk-glass-card vks-card">
+        <h2><i class="fa fa-paper-plane-o" aria-hidden="true"></i> Sent by you</h2>
+        @if (sent.Count == 0) { <p class="vks-empty">Open a file and choose <b>Share</b>, then <b>Send it for approval</b>. It shows here until you get an answer.</p> }
+        @foreach (var i in sent)
+        {
+            <article class="vks-item small">
+                <vk-app-icon app="@SuiteApps.For(i.App).Key" size="34" />
+                <div class="vks-item-text"><a href="@CurrentApp.EditorUrl(i.App, i.Doc)" target="_blank"><b>@i.Title</b></a>
+                    <small>To @i.ToName · @When(i.DoneUtc ?? i.SentUtc)</small>
+                    @if (i.Answer.Length > 0) { <p class="vks-quote">@i.Answer</p> }
+                </div>
+                <span class="vks-state s-@i.State">@Word(i)</span>
+                @if (i.State == "waiting") { <button type="button" class="vk-btn vk-btn-light" data-cmd="apprCancel" data-arg="@i.Id">Take back</button> }
+            </article>
+        }
+    </section>
+    @if (done.Count > 0)
+    {
+        <section class="vk-glass-card vks-card">
+            <h2><i class="fa fa-history" aria-hidden="true"></i> Answered by you</h2>
+            @foreach (var i in done)
+            {
+                <article class="vks-item small">
+                    <vk-app-icon app="@SuiteApps.For(i.App).Key" size="34" />
+                    <div class="vks-item-text"><a href="@CurrentApp.EditorUrl(i.App, i.Doc)" target="_blank"><b>@i.Title</b></a><small>From @i.FromName · @When(i.DoneUtc ?? i.SentUtc)</small>
+                        @if (i.Answer.Length > 0) { <p class="vks-quote">@i.Answer</p> }</div>
+                    <span class="vks-state s-@i.State">@Word(i)</span>
+                </article>
+            }
+        </section>
+    }
+</div>
+@section Scripts {
+    <script src="~/_content/Vaikunth.UI/js/suite-pages.js" asp-append-version="true"></script>
+    <script>VKSuitePages.approvals();</script>
+}

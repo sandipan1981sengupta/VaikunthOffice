@@ -87,9 +87,11 @@
     RD.on("loaded", function () { textCache = {}; });
     /** Text pieces of page n in page units (top-left origin): { str, x, y, w, h, fs, base, font, bold, italic, flat }. */
     function textItems(n) {
-        if (textCache[n]) return textCache[n];
-        var pdf = RD.pdf();
-        textCache[n] = pdf.getPage(n).then(function (page) {
+        return textCache[n] || (textCache[n] = itemsOf(RD.pdf(), n));
+    }
+    /** The same for a page of any PDF that pdf.js has open. */
+    function itemsOf(pdf, n) {
+        return pdf.getPage(n).then(function (page) {
             var vp = page.getViewport({ scale: 1 });
             return page.getTextContent().then(function (tc) {
                 return tc.items.filter(function (it) { return it.str && /\S/.test(it.str); }).map(function (it) {
@@ -107,11 +109,12 @@
                 });
             });
         });
-        return textCache[n];
     }
     /** Lines of page n: pieces on the same baseline joined, left to right. */
     function textLines(n) {
-        return textItems(n).then(function (items) {
+        return textItems(n).then(function (items) { return joinLines(items, n); });
+    }
+    function joinLines(items, n) {
             var list = items.filter(function (i) { return i.flat; }).slice().sort(function (a, b) { return a.base - b.base || a.x - b.x; }), lines = [];
             list.forEach(function (it) {
                 var l = lines[lines.length - 1];
@@ -129,7 +132,6 @@
                 l.bold = l.items.every(function (i) { return i.bold; });
             });
             return lines;
-        });
     }
     /** All the text of some pages, with [Page N] markers. */
     function allText(list) {
@@ -171,8 +173,19 @@
 
     // ================================================================ EDIT
     // ---- edit the PDF's own text: click a line, it is covered and written again with your words
-    VK.on("editText", function () { if (!need()) return; T.setTool(T.tool() === "edittext" ? "select" : "edittext"); });
+    VK.on("editText", function () { if (!need()) return; RD.paraMode = false; T.setTool(T.tool() === "edittext" ? "select" : "edittext"); });
+    /** The colour the letters in a box are drawn in: what differs most from the paper. */
+    function inkColour(n, x, y, w, h) {
+        var el = RD.pageEls()[n - 1], c = el && el.querySelector("canvas"); if (!c || RD.rotation()) return "#000000";
+        try {
+            var k = c.width / RD.sizes()[n - 1].w, d = c.getContext("2d").getImageData(Math.max(0, Math.round(x * k)), Math.max(0, Math.round(y * k)), Math.max(1, Math.round(Math.min(w, 260) * k)), Math.max(1, Math.round(h * k))).data, paper = T.hexParts(paperColour(n, x, y, w, h)), far = 60, best = null;
+            for (var i = 0; i < d.length; i += 4) { var f = Math.abs(d[i] - paper[0]) + Math.abs(d[i + 1] - paper[1]) + Math.abs(d[i + 2] - paper[2]); if (f > far) { far = f; best = [d[i], d[i + 1], d[i + 2]]; } }
+            return best ? "#" + best.map(function (v) { return (v < 16 ? "0" : "") + v.toString(16); }).join("") : "#000000";
+        } catch (e) { return "#000000"; }
+    }
+    T.hexParts = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) || 0; }); };
     T.onEditClick = function (n, p) {
+        if (RD.paraMode && T.onParaClick) { T.onParaClick(n, p); return; }
         textItems(n).then(function (items) {
             var hit = null, d = 1e9;
             items.forEach(function (it) {
@@ -184,7 +197,7 @@
             if (!hit) { VK.toast("There's no PDF text just there. Click on a line of text, or use Whiteout to cover a picture and type over it."); return; }
             if (T.marks().some(function (m) { return m.kind === "cover" && m.page === n && m.src0 === hit.x + ":" + hit.base; })) { VK.toast("You changed this line already. Double-click your new text to change it again (switch to Select)."); return; }
             var x = num(hit.x - 0.8), y = num(hit.y), w = num(hit.w + 1.6), h = num(hit.h);
-            var m = { page: n, kind: "cover", x: x, y: y, w: w, h: h, w0: w, h0: h, fill: paperColour(n, x, y, w, h), text: hit.str, orig: hit.str, fs: num(hit.fs), font: hit.font, bold: hit.bold, italic: hit.italic, color: "#000000", src0: hit.x + ":" + hit.base };
+            var m = { page: n, kind: "cover", x: x, y: y, w: w, h: h, w0: w, h0: h, fill: paperColour(n, x, y, w, h), text: hit.str, orig: hit.str, fs: num(hit.fs), font: hit.font, bold: hit.bold, italic: hit.italic, color: inkColour(n, hit.x, hit.y, hit.w, hit.h), src0: hit.x + ":" + hit.base };
             var el = RD.pageEls()[n - 1], r = el.getBoundingClientRect(), k = RD.scale();
             T.editText(n, m, r.left + x * k, r.top + y * k);
         });
@@ -1618,7 +1631,6 @@
         document.querySelectorAll(".rd-ftool").forEach(function (b) { b.classList.toggle("on", cur === "field" && b.getAttribute("data-arg") === fieldType); });
     };
 
-
-
-
+    // what reader-suite.js builds on
+    RD.pro = { textItems: textItems, textLines: textLines, itemsOf: itemsOf, joinLines: joinLines, paperColour: paperColour, inkColour: inkColour, postForm: postForm, tess: tess, tessPath: TESS, saveAs: saveAs, opened: opened, finalBytes: finalBytes, title: title, pdfBlob: pdfBlob, stampPng: dscStampPng, config: function () { return cfg; }, need: need, err: err, ask: ask };
 })();

@@ -1,0 +1,17 @@
+/* The workspace pages on a phone: the side bar becomes one row at the bottom of the screen that slides sideways,
+   the header is one line, and long words (in any language) wrap inside their card. */
+@media (max-width: 760px) {
+    .vk-ws { padding: 8px 8px calc(84px + env(safe-area-inset-bottom)); gap: 8px; }
+    .vk-ws .vk-rail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; width: 100%; height: auto; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 2px; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; border-radius: 16px 16px 0 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; background: rgba(250, 250, 255, .97); box-shadow: 0 -8px 24px -14px rgba(30, 30, 80, .45); }
+    .vk-ws .vk-rail::-webkit-scrollbar { display: none; }
+    html[data-theme="dark"] .vk-ws .vk-rail { background: rgba(22, 24, 54, .97); }
+    .vk-ws .vk-rail-logo, .vk-ws .vk-rail-div, .vk-ws .vk-rail-fill, .vk-ws .vk-rail-ind { display: none; }
+    .vk-ws .vk-rail-item { flex: 1 0 68px; max-width: 104px; flex-direction: column; gap: 3px; padding: 7px 4px; font-size: 11px; text-align: center; }
+    .vk-ws .vk-rail-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vk-ws .vk-rail-btn { flex: none; }
+    .vk-ws .vk-ws-head { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+    .vk-ws .vk-ws-head .vk-ws-brand { min-width: 0; }
+    .vk-ws-main, .vk-ws-main > *, .vk-ws-main .vk-kpis > * { min-width: 0; }
+    .vk-ws-main .vk-kpis { overflow-wrap: anywhere; }
+    .vk-shortcuts, .vk-keys { display: none; }
+}

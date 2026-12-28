@@ -191,6 +191,10 @@ public abstract class EditorControllerBase : Controller
     /// <summary>The body of a brand-new file of this app.</summary>
     protected abstract string BlankContent();
 
+    /// <summary>A brand-new file with the company's brand kit on it (logo, colours, fonts, letterhead), when the admin has set one.</summary>
+    protected async Task<string> NewContentAsync() =>
+        await HttpContext.RequestServices.GetRequiredService<BrandDesk>().ApplyAsync(User.TenantId(), Current.Info.App, BlankContent());
+
     /// <summary>Turns the editor's content into a Microsoft Office file (.docx / .xlsx), or null when the browser builds it (Slides).</summary>
     protected virtual Task<ExportedFile?> ExportAsync(string content, string title, CancellationToken ct) => Task.FromResult<ExportedFile?>(null);
 
@@ -222,7 +226,7 @@ public abstract class EditorControllerBase : Controller
         var name = (title ?? "").Trim();
         if (name.Length == 0) return Json(new { ok = false, error = "Type a name for the file." });
         if (name.Length > 200) return Json(new { ok = false, error = "Keep the name under 200 characters." });
-        var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = name, Content = BlankContent() });
+        var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = name, Content = await NewContentAsync() });
         if (result.Succeeded && result.Id is Guid made) await Desk.ApplyDefaultLabelAsync(User.TenantId(), made, User.UserId());
         return result.Succeeded
             ? Json(new { ok = true, id = result.Id, url = CurrentApp.EditorUrl(Current.Info.App, result.Id) })
@@ -231,9 +235,9 @@ public abstract class EditorControllerBase : Controller
 
     public virtual async Task<IActionResult> New()
     {
-        var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = "Untitled", Content = BlankContent() });
+        var result = await Documents.SaveAsync(User.TenantId(), User.UserId(), new DocumentSave { App = Current.Info.App, Title = "Untitled", Content = await NewContentAsync() });
         if (result.Succeeded && result.Id is Guid made) await Desk.ApplyDefaultLabelAsync(User.TenantId(), made, User.UserId());
-        return Redirect(CurrentApp.EditorUrl(Current.Info.App, result.Id));
+        return Redirect(CurrentApp.EditorUrl(Current.Info.App, result.Id) + (Guid.TryParse(Request.Query["fromdoc"], out var from) ? "&fromdoc=" + from : ""));   // fromdoc: the document new slides are made from
     }
 
     /// <summary>Download a saved file from the home page's Recent files: the server makes the Office file (or the PDF);

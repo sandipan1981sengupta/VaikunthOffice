@@ -84,7 +84,10 @@
             });
             return out + "</svg>";
         }
-        var left = L + (o.axisY ? fs * 3 : 4) + (o.titleY ? fs * 1.4 : 0), bottom = (o.axisX ? fs * 1.8 : 4) + (o.titleX ? fs * 1.4 : 0), pw = w - left - R, py = ph - bottom, nL = Math.max(1, labels.length);
+        // names of the bars get the room they need (at most a third of the chart)
+        var nameW = horiz && o.axisX ? Math.min(w * .34, Math.max.apply(null, labels.map(function (l) { return String(l).length; }).concat([3])) * fs * .5 + 10) : 0, fits = Math.floor((nameW - 10) / (fs * .47));
+        if (horiz && (o.labels === "end" || o.labels === "out")) R += fs * 1.6;
+        var left = L + (horiz ? Math.max(4, nameW) : o.axisY ? fs * 3 : 4) + (o.titleY ? fs * 1.4 : 0), bottom = (o.axisX ? fs * 1.8 : 4) + (o.titleX ? fs * 1.4 : 0), pw = w - left - R, py = ph - bottom, nL = Math.max(1, labels.length);
         var scale = function (v) { return (v - mn) / (mx - mn || 1); };
         // scatter: x from the labels (numbers), y from each series
         var xs = scatter ? labels.map(function (l) { return parseFloat(l) || 0; }) : null, xmx = scatter ? nice(Math.max.apply(null, xs.concat([0]))) : 0;
@@ -98,7 +101,7 @@
         if (o.axisX) {
             if (scatter) for (var t2 = 0; t2 <= 4; t2++) out += "<text x='" + (left + pw * t2 / 4) + "' y='" + (top + py + fs * 1.2) + "' text-anchor='middle' font-size='" + fs * .85 + "' fill='" + col + "'>" + fmt(xmx * t2 / 4) + "</text>";
             else labels.forEach(function (l, i) {
-                if (horiz) out += "<text x='" + (left - 6) + "' y='" + (top + band * (i + .5) + fs * .32) + "' text-anchor='end' font-size='" + fs * .85 + "' fill='" + col + "'>" + esc(l) + "</text>";
+                if (horiz) out += "<text x='" + (left - 6) + "' y='" + (top + band * (i + .5) + fs * .32) + "' text-anchor='end' font-size='" + fs * .85 + "' fill='" + col + "'>" + esc(String(l).length > fits ? String(l).slice(0, Math.max(3, fits - 1)) + "…" : l) + "</text>";
                 else out += "<text x='" + (left + band * (i + .5)) + "' y='" + (top + py + fs * 1.2) + "' text-anchor='middle' font-size='" + fs * .85 + "' fill='" + col + "'>" + esc(l) + "</text>";
             });
             out += "<line x1='" + left + "' y1='" + (top + py) + "' x2='" + (left + pw) + "' y2='" + (top + py) + "' stroke='" + col + "' stroke-opacity='.35'/>";
