@@ -144,6 +144,8 @@ public static class ImportJobs
             sb.Append(",\"freezeRows\":").Append(s.FreezeRows).Append(",\"freezeCols\":").Append(s.FreezeCols);
             if (s.TabColor is not null) sb.Append(",\"tabColor\":").Append(XlsxImport.Q(s.TabColor));
             if (s.Hidden) sb.Append(",\"hiddenSheet\":true");
+            if (s.Lock is not null) sb.Append(",\"protected\":true,\"lock\":").Append(s.Lock);
+            if (s.OpenCols.Count > 0) sb.Append(",\"openCols\":").Append(System.Text.Json.JsonSerializer.Serialize(s.OpenCols));
             if (!s.Gridlines) sb.Append(",\"gridlines\":false");
             if (s.Filter is not null) sb.Append(",\"filter\":").Append(XlsxImport.Q(s.Filter));
             if (s.Comments.Count > 0) sb.Append(",\"comments\":{").Append(string.Join(",", s.Comments.Select(kv => XlsxImport.Q(kv.Key) + ":" + kv.Value))).Append('}');
@@ -152,7 +154,7 @@ public static class ImportJobs
             sb.Append('}');
         }
         var names = sheets.Count > 0 ? sheets[0].BookNames : new();
-        sb.Append("],\"names\":{").Append(string.Join(",", names.Select(kv => XlsxImport.Q(kv.Key) + ":" + XlsxImport.Q(kv.Value)))).Append("},\"versions\":[],\"meta\":{}");
+        sb.Append("],\"names\":{").Append(string.Join(",", names.Select(kv => XlsxImport.Q(kv.Key) + ":" + XlsxImport.Q(kv.Value)))).Append("},\"versions\":[],\"meta\":{\"xl\":1").Append(sheets.Count > 0 && sheets[0].BookLock is string bl ? ",\"structure\":true,\"structLock\":" + bl : "").Append('}');
         if (!withCells)
             sb.Append(",\"big\":{\"v\":1,\"tileRows\":").Append(BigBook.TileRows).Append(",\"tileCols\":").Append(BigBook.TileCols)
               .Append(docId is Guid d ? ",\"doc\":\"" + d.ToString("D") + "\"" : "").Append('}');

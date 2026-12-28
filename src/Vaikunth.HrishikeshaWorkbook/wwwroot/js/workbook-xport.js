@@ -153,7 +153,7 @@
         Object.keys(bySheet).forEach(function (k) {
             chain = chain.then(function () {
                 var list = bySheet[k], needDom = list.some(function (p) { return !p.svg; });
-                if (needDom && +k !== WB.si) WB.goSheet(+k);
+                if (needDom && +k !== WB.si) { WB.showHidden = true; WB.goSheet(+k); WB.showHidden = false; }
                 return list.reduce(function (pr, p) {
                     return pr.then(function () { return p.svg ? svgPng(p.svg, p.o.w, p.o.h) : snap(p.id); }).then(function (png) { if (png && p.cx) { p.cx.png = png; return; } if (png) p.x.pics.push({ x: p.o.x, y: p.o.y, w: p.o.w, h: p.o.h, z: p.o.z, src: png, name: p.name }); });
                 }, new Promise(function (ok) { setTimeout(ok, needDom ? 120 : 0); }));

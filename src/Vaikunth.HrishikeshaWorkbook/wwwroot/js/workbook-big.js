@@ -127,6 +127,11 @@
     }
     BIG.need = need;
 
+    // bring the cells of drop-down lists early, so the first click on one shows its choices
+    setTimeout(function () {
+        sheets().forEach(function (s, si) { if (si === WB.si) s.validations.slice(0, 40).forEach(function (v) { if (v.kind === "list" && String(v.value)[0] === "=" && WB.choices) WB.choices(v, String(v.range).split(":")[0]); }); });
+    }, 1200);
+
     /** Every tile that a window of the current sheet needs (with one tile row of margin, and the frozen rows and columns). */
     function wantWindow() {
         var s = WB.sh(), w = WB.drawnWindow(); if (!w || !s.bigId) return;
@@ -343,7 +348,10 @@
     // sorting a whole list
     function bigSort(desc) {
         var s = WB.sh(), g = WB.range(), col = WB.cur().c;
+        var fg = s.filter ? E.parseRange(s.filter) : null;
+        if (g.r1 === g.r2 && g.c1 === g.c2 && fg && g.r1 >= fg.r1 && g.r1 <= fg.r2 && col >= fg.c1 && col <= fg.c2) { WB.bigSort(fg, col, desc); return true; }   // inside the filtered list: its rows, below the heading
         if (g.r1 === g.r2 && g.c1 === g.c2) {   // one cell: the whole sheet's used rows and columns
+            if (s.protected) { VK.toast("Select the rows to sort.", "info"); return true; }
             g = { c1: 0, r1: 1, c2: s.cols - 1, r2: s.rows };
         }
         var miss = missingIn(g);
@@ -355,6 +363,13 @@
         });
         return true;
     }
+    /** Sorts list g (its first row is the heading) by column col on the server. */
+    WB.bigSort = function (g, col, desc) {
+        var s = WB.sh(), before = WB.snapNow();
+        server("sort", { c1: g.c1, r1: g.r1, c2: g.c2, r2: g.r2, by: col, desc: desc, header: true }, "Sorting").then(function (r) {
+            reloadSheets([s]); canUndo(before, r); VK.toast("Sorted " + (r.n || 0).toLocaleString("en-IN") + " rows by column " + E.colName(col) + ". Ctrl+Z takes it back.", "success");
+        });
+    };
     wrap("sortAsc", function (f0) { if (!bigSort(false)) f0(); });
     wrap("sortDesc", function (f0) { if (!bigSort(true)) f0(); });
 
@@ -364,7 +379,7 @@
     function findAll() {
         var t = fval("findText"); if (!t) return Promise.resolve([]);
         return server("find", { text: t, matchCase: fval("findCase"), whole: fval("findWhole"), formulas: fval("findFormulas") }).then(function (r) {
-            hits = r.hits || []; hitAt = -1;
+            hits = (r.hits || []).filter(function (h) { return !sheets().some(function (s) { return s.bigId === h.sheet && s.hiddenSheet; }); }); hitAt = -1;
             var el = document.getElementById("findCount");
             if (el) el.textContent = hits.length ? hits.length + (r.more ? "+" : "") + (hits.length === 1 ? " cell matches" : " cells match") : "No matches";
             return hits;

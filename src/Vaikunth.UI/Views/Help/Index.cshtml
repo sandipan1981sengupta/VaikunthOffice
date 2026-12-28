@@ -1,0 +1,48 @@
+@model List<UserManual>
+@{
+    ViewData["Title"] = "Help";
+    ViewData["Section"] = "help";
+    ViewData["HeadSub"] = User.IsSuperAdmin() ? "All client workspaces" : User.TenantName();
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";   // the side rail fetches only the content (js/ajax-panel.js)
+    var ready = Model.Where(m => m.File is not null).ToList();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/_content/Vaikunth.UI/css/help.css" asp-append-version="true" />
+}
+<div class="vk-admin-ws">
+    <vk-action-header id="HelpHeader" heading="Help" icon="life-ring"
+                      subtitle="User manuals with screenshots: every feature, step by step">
+        @if (ready.Count > 1)
+        {
+            <a class="vk-abtn tone-green" href="/help/download-all" download title="All @ready.Count manuals in one zip file"><i class="fa fa-download" aria-hidden="true"></i><span>Download all</span></a>
+        }
+    </vk-action-header>
+
+    <div class="vk-ws-scroll">
+        <section class="vk-help-grid" aria-label="User manuals">
+            @foreach (var m in Model)
+            {
+                <article class="vk-help-card vk-glass-card" style="--book:@m.App.Color">
+                    <div class="vk-help-top">
+                        <img src="@m.App.IconUrl" alt="" width="58" height="58" />
+                        <div><h2>@m.App.Name</h2><span class="vk-help-kind">@m.App.Kind</span></div>
+                    </div>
+                    <p>@m.About</p>
+                    @if (m.File is not null)
+                    {
+                        <div class="vk-help-info"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> PDF · @m.Pages pages · @m.SizeText</div>
+                        <div class="vk-help-do">
+                            <a class="vk-btn vk-btn-light" href="/help/read/@m.App.Key" target="_blank" rel="noopener" aria-label="Read the @m.App.Name manual"><i class="fa fa-book" aria-hidden="true"></i> Read</a>
+                            <a class="vk-btn vk-btn-primary" href="/help/download/@m.App.Key" download="@m.FileName" aria-label="Download the @m.App.Name manual"><i class="fa fa-download" aria-hidden="true"></i> Download</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="vk-help-info">This manual isn't on the server yet.</div>
+                    }
+                </article>
+            }
+        </section>
+        <p class="vk-help-tip vk-glass-card"><i class="fa fa-lightbulb-o" aria-hidden="true"></i><span>Looking for one button? In any app press <kbd>Alt</kbd> + <kbd>Q</kbd> and type what you want to do.</span></p>
+    </div>
+</div>

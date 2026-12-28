@@ -61,6 +61,8 @@ public sealed class WorkbookContent
     public Dictionary<string, string> Names { get; set; } = new();
     /// <summary>Earlier versions kept with the file (File › Versions), newest first.</summary>
     public List<WorkbookVersionDto> Versions { get; set; } = new();
+    /// <summary>Settings of the whole file (theme, properties, protection of the sheet list...).</summary>
+    public System.Text.Json.JsonElement? Meta { get; set; }
 }
 
 public sealed class WorkbookVersionDto
@@ -92,6 +94,11 @@ public sealed class SheetDto
     public bool Gridlines { get; set; } = true;
     public bool Headings { get; set; } = true;
     public bool Protected { get; set; }
+    /// <summary>With Protected: the password's hash and what people may still do.</summary>
+    public System.Text.Json.JsonElement? Lock { get; set; }
+    /// <summary>Columns whose empty cells are unlocked, as [first, last] pairs (0 = A).</summary>
+    public List<int[]>? OpenCols { get; set; }
+    public bool HiddenSheet { get; set; }
     public Dictionary<string, SheetCommentDto> Comments { get; set; } = new();
     public List<SheetTableDto> Tables { get; set; } = new();
     public List<SheetChartDto> Charts { get; set; } = new();
@@ -139,6 +146,8 @@ public sealed class CellDto
     /// <summary>Borders: any of t, r, b, l (thin) or T, R, B, L (thick), e.g. "tblr".</summary>
     public string? Border { get; set; }
     public string? Link { get; set; }
+    /// <summary>Can be changed while the sheet is protected.</summary>
+    public bool? Unlocked { get; set; }
 }
 
 public sealed class SheetCommentDto

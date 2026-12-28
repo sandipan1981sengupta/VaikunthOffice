@@ -501,7 +501,7 @@
     });
 
     VK.on("printPlan", function () {
-        document.body.classList.add("pl-printing");
-        setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pl-printing"); }, 400); }, 50);
+        document.body.classList.add("pl-printing"); PL.draw();
+        setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pl-printing"); PL.draw(); }, 400); }, 50);
     });
 })();

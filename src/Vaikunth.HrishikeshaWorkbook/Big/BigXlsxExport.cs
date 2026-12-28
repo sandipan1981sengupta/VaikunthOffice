@@ -11,7 +11,7 @@ namespace Vaikunth.HrishikeshaWorkbook.Big;
 public static class BigXlsxExport
 {
     private sealed record Look(bool Bold, bool Italic, bool Underline, bool Strike, string? Font, double? Size, string? Color,
-        string? Fill, string? Align, string? VAlign, bool Wrap, int Indent, int Rot, string? Format, int? Decimals, string? Code, string? Border);
+        string? Fill, string? Align, string? VAlign, bool Wrap, int Indent, int Rot, string? Format, int? Decimals, string? Code, string? Border, bool Unlocked = false);
 
     private const string NsMain = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private const string NsRel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -21,7 +21,7 @@ public static class BigXlsxExport
     public static void Write(BigBook book, JsonElement stub, string path, CancellationToken ct)
     {
         var looks = new Dictionary<Look, uint> { [new Look(false, false, false, false, null, null, null, null, null, null, false, 0, 0, null, null, null, null)] = 0 };
-        var sheets = new List<(string name, int n)>();
+        var sheets = new List<(string name, int n, bool hidden)>();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var xs = new System.Xml.XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false), CloseOutput = false };
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
@@ -36,7 +36,7 @@ public static class BigXlsxExport
                 name = new string(name.Select(ch => "[]:*?/\\".Contains(ch) ? ' ' : ch).ToArray()); if (name.Length > 31) name = name[..31];
                 if (name.Trim().Length == 0) name = "Sheet" + n;
                 while (!used.Add(name)) name = (name.Length > 28 ? name[..28] : name) + " " + n;
-                sheets.Add((name, n));
+                sheets.Add((name, n, s.TryGetProperty("hiddenSheet", out var hs) && hs.ValueKind == JsonValueKind.True));
                 var bigId = s.TryGetProperty("bigId", out var b) ? b.GetString() : null;
                 var entry = zip.CreateEntry($"xl/worksheets/sheet{n}.xml", System.IO.Compression.CompressionLevel.Fastest);
                 using var es = entry.Open();
@@ -56,7 +56,35 @@ public static class BigXlsxExport
                     w.WriteAttributeString("state", "frozen");
                     w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
                 }
-                if (s.TryGetProperty("colW", out var cw) && cw.ValueKind == JsonValueKind.Object && cw.EnumerateObject().Any())
+                // columns whose empty cells are unlocked, with their widths
+                var open = s.TryGetProperty("openCols", out var oc) && oc.ValueKind == JsonValueKind.Array
+                    ? oc.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 && x[0].TryGetInt32(out _) && x[1].TryGetInt32(out _)).Select(x => (a: x[0].GetInt32(), b: x[1].GetInt32())).Where(x => x.a >= 0 && x.b < 16384 && x.a <= x.b).ToList() : new();
+                if (open.Count > 0)
+                {
+                    var widths = s.TryGetProperty("colW", out var ow) && ow.ValueKind == JsonValueKind.Object ? ow.EnumerateObject().Where(p => int.TryParse(p.Name, out _) && p.Value.TryGetDouble(out _)).ToDictionary(p => int.Parse(p.Name, CultureInfo.InvariantCulture), p => p.Value.GetDouble()) : new();
+                    var ul = new Look(false, false, false, false, null, null, null, null, null, null, false, 0, 0, null, null, null, null, true);
+                    if (!looks.TryGetValue(ul, out var us)) { us = (uint)looks.Count; looks[ul] = us; }
+                    w.WriteStartElement("cols", NsMain);
+                    bool IsOpen(int c) => open.Any(x => c >= x.a && c <= x.b);
+                    // one entry for each run of columns that share a width and a lock
+                    var starts = new SortedSet<int>();
+                    foreach (var (a, z) in open) { starts.Add(a); starts.Add(z + 1); }
+                    foreach (var c in widths.Keys) if (c is >= 0 and < 16384) { starts.Add(c); starts.Add(c + 1); }
+                    var marks = starts.ToList();
+                    for (var k = 0; k + 1 < marks.Count; k++)
+                    {
+                        int from = marks[k], to = marks[k + 1] - 1; var has = widths.TryGetValue(from, out var px); var free = IsOpen(from);
+                        if (!has && !free) continue;
+                        w.WriteStartElement("col", NsMain);
+                        w.WriteAttributeString("min", (from + 1).ToString(CultureInfo.InvariantCulture)); w.WriteAttributeString("max", (to + 1).ToString(CultureInfo.InvariantCulture));
+                        w.WriteAttributeString("width", has ? Math.Max(1, (px - 5) / 7).ToString("0.##", CultureInfo.InvariantCulture) : "9.140625");
+                        if (free) w.WriteAttributeString("style", us.ToString(CultureInfo.InvariantCulture));
+                        if (has) w.WriteAttributeString("customWidth", "1");
+                        w.WriteEndElement();
+                    }
+                    w.WriteEndElement();
+                }
+                else if (s.TryGetProperty("colW", out var cw) && cw.ValueKind == JsonValueKind.Object && cw.EnumerateObject().Any())
                 {
                     w.WriteStartElement("cols", NsMain);
                     foreach (var p in cw.EnumerateObject().Select(p => (i: int.TryParse(p.Name, out var i) ? i : -1, px: p.Value.TryGetDouble(out var d) ? d : 96)).Where(p => p.i >= 0).OrderBy(p => p.i))
@@ -90,12 +118,20 @@ public static class BigXlsxExport
                         }
                     });
                 w.WriteEndElement();   // sheetData
+                if (s.TryGetProperty("protected", out var pt) && pt.ValueKind == JsonValueKind.True)
+                {
+                    w.WriteStartElement("sheetProtection", NsMain);
+                    foreach (var (an, av) in ExcelLock.SheetAttributes(s.TryGetProperty("lock", out var lk) ? lk : null)) w.WriteAttributeString(an, av);
+                    w.WriteEndElement();
+                }
+                if (s.TryGetProperty("filter", out var fl) && fl.ValueKind == JsonValueKind.String && IsRange(fl.GetString())) { w.WriteStartElement("autoFilter", NsMain); w.WriteAttributeString("ref", fl.GetString()); w.WriteEndElement(); }
                 if (s.TryGetProperty("merges", out var ms) && ms.ValueKind == JsonValueKind.Array && ms.GetArrayLength() > 0)
                 {
                     w.WriteStartElement("mergeCells", NsMain);
                     foreach (var m in ms.EnumerateArray()) if (m.GetString() is string mr) { w.WriteStartElement("mergeCell", NsMain); w.WriteAttributeString("ref", mr); w.WriteEndElement(); }
                     w.WriteEndElement();
                 }
+                WriteValidations(w, s);
                 w.WriteEndElement();   // worksheet
                 w.WriteEndDocument();
             }
@@ -106,9 +142,15 @@ public static class BigXlsxExport
                 sw.Write(xml);
             }
             static string X(string v) => System.Security.SecurityElement.Escape(v) ?? "";
+            var bookLock = stub.TryGetProperty("meta", out var mt) && mt.ValueKind == JsonValueKind.Object && mt.TryGetProperty("structure", out var sx) && sx.ValueKind == JsonValueKind.True
+                ? "<workbookProtection " + string.Join(" ", ExcelLock.BookAttributes(mt.TryGetProperty("structLock", out var sl) ? sl : null).Select(a => $"{a.name}=\"{X(a.value)}\"")) + "/>" : "";
+            // names given to cells: linked drop-down lists look their choices up through them
+            var names = stub.TryGetProperty("names", out var nms) && nms.ValueKind == JsonValueKind.Object
+                ? string.Concat(nms.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String && System.Text.RegularExpressions.Regex.IsMatch(p.Name, @"^[\p{L}_][\p{L}\p{N}_.]*$"))
+                    .Select(p => $"<definedName name=\"{X(p.Name)}\">{X(Clean(p.Value.GetString()!.TrimStart('=')))}</definedName>")) : "";
             Text("xl/styles.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + Styles(looks).OuterXml);
-            Text("xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"" + NsMain + "\" xmlns:r=\"" + NsRel + "\"><sheets>" +
-                string.Concat(sheets.Select(x => $"<sheet name=\"{X(x.name)}\" sheetId=\"{x.n}\" r:id=\"rId{x.n}\"/>")) + "</sheets><calcPr fullCalcOnLoad=\"1\"/></workbook>");
+            Text("xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"" + NsMain + "\" xmlns:r=\"" + NsRel + "\">" + bookLock + "<sheets>" +
+                string.Concat(sheets.Select(x => $"<sheet name=\"{X(x.name)}\" sheetId=\"{x.n}\"{(x.hidden && sheets.Any(o => !o.hidden) ? " state=\"hidden\"" : "")} r:id=\"rId{x.n}\"/>")) + "</sheets>" + (names.Length > 0 ? "<definedNames>" + names + "</definedNames>" : "") + "<calcPr fullCalcOnLoad=\"1\"/></workbook>");
             Text("xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
                 string.Concat(sheets.Select(x => $"<Relationship Id=\"rId{x.n}\" Type=\"{NsRel}/worksheet\" Target=\"worksheets/sheet{x.n}.xml\"/>")) +
                 $"<Relationship Id=\"rId{sheets.Count + 1}\" Type=\"{NsRel}/styles\" Target=\"styles.xml\"/></Relationships>");
@@ -116,6 +158,51 @@ public static class BigXlsxExport
             Text("[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
                 "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>" +
                 string.Concat(sheets.Select(x => $"<Override PartName=\"/xl/worksheets/sheet{x.n}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>")) + "</Types>");
+        }
+    }
+
+    private static bool IsRange(string? r) => r is not null && System.Text.RegularExpressions.Regex.IsMatch(r, @"^[A-Za-z]{1,3}\d{1,7}(:[A-Za-z]{1,3}\d{1,7})?$");
+
+    /// <summary>Allowed values and drop-down lists.</summary>
+    private static void WriteValidations(System.Xml.XmlWriter w, JsonElement sheet)
+    {
+        if (!sheet.TryGetProperty("validations", out var list) || list.ValueKind != JsonValueKind.Array) return;
+        static string S(JsonElement v, string k) => v.TryGetProperty(k, out var x) ? x.ValueKind == JsonValueKind.String ? x.GetString()!.Trim() : x.ValueKind == JsonValueKind.Number ? x.GetRawText() : "" : "";
+        var rules = new List<(string range, string type, string f1, string f2, string msg)>();
+        foreach (var v in list.EnumerateArray())
+        {
+            string range = S(v, "range"), kind = S(v, "kind"), v1 = S(v, "value"), v2 = S(v, "value2");
+            if (!IsRange(range) || v1.Length == 0) continue;
+            if (kind == "list")
+            {
+                var f = v1[0] == '=' ? v1[1..] : "\"" + string.Join(",", v1.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0)).Replace("\"", "") + "\"";
+                if (v1[0] != '=' && f.Length > 257) continue;   // Excel takes at most 255 characters of typed choices
+                rules.Add((range, "list", f, "", S(v, "message")));
+                continue;
+            }
+            var type = kind switch { "whole" => "whole", "decimal" => "decimal", "date" => "date", "length" => "textLength", _ => null };
+            if (type is null || Num(v1, kind) is not string n1) continue;
+            rules.Add((range, type, n1, Num(v2, kind) ?? "", S(v, "message")));
+        }
+        if (rules.Count == 0) return;
+        w.WriteStartElement("dataValidations", NsMain); w.WriteAttributeString("count", rules.Count.ToString(CultureInfo.InvariantCulture));
+        foreach (var (range, type, f1, f2, msg) in rules)
+        {
+            w.WriteStartElement("dataValidation", NsMain);
+            w.WriteAttributeString("type", type);
+            if (type != "list" && f2.Length == 0) w.WriteAttributeString("operator", "greaterThanOrEqual");
+            w.WriteAttributeString("allowBlank", "1"); w.WriteAttributeString("showErrorMessage", "1");
+            if (msg.Length > 0) w.WriteAttributeString("error", Clean(msg.Length > 225 ? msg[..225] : msg));
+            w.WriteAttributeString("sqref", range);
+            w.WriteElementString("formula1", NsMain, Clean(f1));
+            if (f2.Length > 0) w.WriteElementString("formula2", NsMain, Clean(f2));
+            w.WriteEndElement();
+        }
+        w.WriteEndElement();
+        static string? Num(string t, string kind)
+        {
+            if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d.ToString("R", CultureInfo.InvariantCulture);
+            return kind == "date" && DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.ToOADate().ToString("R", CultureInfo.InvariantCulture) : null;
         }
     }
 
@@ -129,7 +216,7 @@ public static class BigXlsxExport
         double? D(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
         string? N(string k) { var s = S(k); return s.Length == 0 ? null : s; }
         var look = new Look(B("bold"), B("italic"), B("underline"), B("strike"), N("font"), D("size"), N("color"), N("fill"), N("align"), N("valign"), B("wrap"), I("indent"), I("rot"),
-            N("format"), e.TryGetProperty("decimals", out var dv) && dv.ValueKind == JsonValueKind.Number ? dv.GetInt32() : null, N("code"), N("border"));
+            N("format"), e.TryGetProperty("decimals", out var dv) && dv.ValueKind == JsonValueKind.Number ? dv.GetInt32() : null, N("code"), N("border"), B("unlocked"));
         if (!looks.TryGetValue(look, out var si)) { si = (uint)looks.Count; looks[look] = si; }
         var input = S("input");
         void Open(string? t)
@@ -239,6 +326,7 @@ public static class BigXlsxExport
                 if (l.Rot != 0) al.TextRotation = (uint)(l.Rot == 255 ? 255 : l.Rot > 0 ? l.Rot : 90 - l.Rot);
                 xf.Append(al); xf.ApplyAlignment = true;
             }
+            if (l.Unlocked) { xf.Append(new Protection { Locked = false }); xf.ApplyProtection = true; }
             xfs.Add(xf);
         }
         var ss = new Stylesheet();

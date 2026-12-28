@@ -38,6 +38,12 @@ public sealed class ImportedSheet
     public List<string> Validations { get; } = new();
     /// <summary>The workbook's defined names (kept on the first sheet only).</summary>
     public Dictionary<string, string> BookNames { get; } = new();
+    /// <summary>On the first sheet: the protection of the sheet list, as JSON.</summary>
+    public string? BookLock { get; set; }
+    /// <summary>The sheet's protection, as JSON (null = not protected).</summary>
+    public string? Lock { get; set; }
+    /// <summary>Columns unlocked as a whole, as [first, last] pairs (0 = A).</summary>
+    public List<int[]> OpenCols { get; } = new();
 }
 
 /// <summary>
@@ -124,6 +130,8 @@ public static class XlsxImport
             result.Add(info);
         }
         if (result.Count == 0) throw new InvalidDataException("This file has no sheets with cells.");
+        if (wb.Workbook.GetFirstChild<WorkbookProtection>() is { } wp && wp.LockStructure?.Value == true)
+            result[0].BookLock = ExcelLock.FromBook(wp);
         // defined names that belong to the whole workbook (print areas and other built-in _xlnm names are left out)
         foreach (var dn in wb.Workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>())
         {
@@ -196,6 +204,7 @@ public static class XlsxImport
                 var col = (Column)rd.LoadCurrentElement()!;
                 int a = (int)(col.Min?.Value ?? 1) - 1, b = Math.Min((int)(col.Max?.Value ?? 1) - 1, 16383);
                 if (b - a > 2000) b = a + 2000;   // "all columns" settings
+                if (col.Style?.Value is uint cst && styles.Unlocked((int)cst)) info.OpenCols.Add([a, Math.Min((int)(col.Max?.Value ?? 1) - 1, 16383)]);
                 for (var c = a; c <= b; c++)
                 {
                     if (col.Hidden?.Value == true) info.HiddenCols.Add(c);
@@ -228,6 +237,11 @@ public static class XlsxImport
             else if (t == typeof(SheetView))
             {
                 if (rd.Attributes.FirstOrDefault(a => a.LocalName == "showGridLines").Value is "0" or "false") info.Gridlines = false;
+            }
+            else if (t == typeof(SheetProtection))
+            {
+                var pr = (SheetProtection)rd.LoadCurrentElement()!;
+                if (pr.Sheet?.Value == true) info.Lock = ExcelLock.FromSheet(pr);
             }
             else if (t == typeof(AutoFilter))
             {
@@ -278,6 +292,15 @@ public static class XlsxImport
                     {
                         var dv = (DataValidation)rd.LoadCurrentElement()!;
                         if (ValidationJson(dv) is string j) info.Validations.Add(j);
+                    }
+                    // newer Excel files keep lists that read another sheet in an extra block at the end
+                    else if (t == typeof(DocumentFormat.OpenXml.Office2010.Excel.DataValidation))
+                    {
+                        var xv = (DocumentFormat.OpenXml.Office2010.Excel.DataValidation)rd.LoadCurrentElement()!;
+                        var plain = new DataValidation { Type = xv.Type, Prompt = xv.Prompt, Error = xv.Error, SequenceOfReferences = new ListValue<StringValue> { InnerText = xv.ReferenceSequence?.Text ?? "" } };
+                        if (xv.DataValidationForumla1?.Formula?.Text is string x1) plain.Formula1 = new Formula1(x1);
+                        if (xv.DataValidationForumla2?.Formula?.Text is string x2) plain.Formula2 = new Formula2(x2);
+                        if (ValidationJson(plain) is string j) info.Validations.Add(j);
                     }
                 }
             if (part.WorksheetCommentsPart?.Comments is { } cm)
@@ -343,7 +366,8 @@ public static class XlsxImport
         var kind = t == DataValidationValues.List ? "list" : t == DataValidationValues.Whole ? "whole" : t == DataValidationValues.Decimal ? "decimal" : t == DataValidationValues.Date ? "date" : t == DataValidationValues.TextLength ? "length" : null;
         if (kind is null) return null;
         var v1 = dv.Formula1?.Text; var v2 = dv.Formula2?.Text;
-        if (kind == "list" && v1 is not null && v1.StartsWith('"')) v1 = v1.Trim('"');
+        // typed choices come in quotes; anything else is the cells (or the formula) the choices are read from
+        if (kind == "list" && v1 is not null) v1 = v1.StartsWith('"') && v1.IndexOf('"', 1) == v1.Length - 1 ? v1.Trim('"') : "=" + v1;
         var msg = dv.Prompt?.Value ?? dv.Error?.Value;
         return "{\"range\":" + Q(range) + ",\"kind\":" + Q(kind) + (v1 is null ? "" : ",\"value\":" + Q(v1)) + (v2 is null ? "" : ",\"value2\":" + Q(v2)) + (msg is null ? "" : ",\"message\":" + Q(msg)) + "}";
     }
@@ -406,6 +430,7 @@ public static class XlsxImport
     {
         private readonly string[] _frag;
         private readonly bool[] _date;
+        private readonly bool[] _open;
         public StyleMap(WorkbookPart wb)
         {
             var ss = wb.WorkbookStylesPart?.Stylesheet;
@@ -415,7 +440,7 @@ public static class XlsxImport
             var fills = ss?.Fills?.Elements<Fill>().ToList() ?? new();
             var borders = ss?.Borders?.Elements<Border>().ToList() ?? new();
             var codes = ss?.NumberingFormats?.Elements<NumberingFormat>().ToDictionary(n => (int)(n.NumberFormatId?.Value ?? 0), n => n.FormatCode?.Value ?? "") ?? new();
-            _frag = new string[xfs.Count]; _date = new bool[xfs.Count];
+            _frag = new string[xfs.Count]; _date = new bool[xfs.Count]; _open = new bool[xfs.Count];
             for (var i = 0; i < xfs.Count; i++)
             {
                 var xf = xfs[i]; var parts = new List<string>();
@@ -439,6 +464,7 @@ public static class XlsxImport
                     if (al.Indent?.Value is uint ind && ind > 0) parts.Add("\"indent\":" + ind);
                     if (al.TextRotation?.Value is uint rot && rot > 0) parts.Add("\"rot\":" + (rot == 255 ? 255 : rot <= 90 ? (int)rot : -(int)(rot - 90)));
                 }
+                if (xf.Protection?.Locked?.Value == false) { parts.Add("\"unlocked\":true"); _open[i] = true; }
                 var nf = (int)(xf.NumberFormatId?.Value ?? 0);
                 var (fmtParts, isDate) = NumberFormat(nf, codes.TryGetValue(nf, out var code) ? code : null);
                 parts.AddRange(fmtParts); _date[i] = isDate;
@@ -446,6 +472,7 @@ public static class XlsxImport
             }
         }
         public string Frag(int i) => i >= 0 && i < _frag.Length ? _frag[i] : "";
+        public bool Unlocked(int i) => i >= 0 && i < _open.Length && _open[i];
         public bool IsDate(int i) => i >= 0 && i < _date.Length && _date[i];
 
         private static void FontParts(Font f, string[] theme, List<string> parts)

@@ -53,7 +53,7 @@
         if (pop) { closeList(); return; }
         var sheets = WB.book.sheets;
         pop = document.createElement("div"); pop.className = "wb-sheetlist"; pop.setAttribute("role", "listbox"); pop.setAttribute("aria-label", "All sheets");
-        pop.innerHTML = "<div class='wb-sheetlist-h'>" + sheets.length + " sheets</div><input type='search' placeholder='Find a sheet' aria-label='Find a sheet'/><div class='wb-sheetlist-l'>" + sheets.map(function (s, i) {
+        pop.innerHTML = "<div class='wb-sheetlist-h'>" + sheets.filter(function (s) { return !s.hiddenSheet; }).length + " sheets</div><input type='search' placeholder='Find a sheet' aria-label='Find a sheet'/><div class='wb-sheetlist-l'>" + sheets.map(function (s, i) {
             if (s.hiddenSheet) return "";
             return "<button type='button' role='option' data-go='" + i + "' class='" + (i === WB.si ? "on" : "") + "'>" + (s.link ? "<i class='fa fa-link' title='Linked'></i>" : "<i class='fa fa-table'></i>") + "<span>" + esc(s.name) + "</span></button>";
         }).join("") + "</div>";

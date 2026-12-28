@@ -311,22 +311,131 @@
         if (!document.getElementById("commentsPane").hidden) WB.drawComments();
     };
     WB.onBuild = function () { sizeInk(); };
+    /** The arrow button beside a cell with a list. */
+    function placeListBtn() {
+        var b = WB.frameBox({ c1: WB.cur().c, r1: WB.cur().r, c2: WB.cur().c, r2: WB.cur().r }); if (!b) return false;
+        listBtn.hidden = false; WB.pinAt(listBtn, b.x + b.w, b.y - 1, b); listBtn.style.height = (b.h + 1) + "px"; return true;
+    }
+    WB.onReframe = function () { if (!listBtn.hidden) placeListBtn(); };
     WB.onSelect = function (a) {
+        if (lCell && lCell !== a) closeList();
         var v = WB.ruleFor && WB.ruleFor(a);
-        if (v && v.kind === "list" && !sh().protected) {
-            var b = WB.boxOf({ c1: WB.cur().c, r1: WB.cur().r, c2: WB.cur().c, r2: WB.cur().r });
-            if (b) { listBtn.hidden = false; listBtn.style.left = (b.x + b.w + 1) + "px"; listBtn.style.top = b.y + "px"; listBtn.style.height = b.h + "px"; return; }
+        if (v && v.kind === "list" && !WB.isLocked(a)) {
+            if (placeListBtn()) return;
         }
         listBtn.hidden = true;
     };
     listBtn.addEventListener("mousedown", function (e) { e.preventDefault(); e.stopPropagation(); });
-    listBtn.addEventListener("click", function () {
-        var a = WB.curAddr(), v = WB.ruleFor(a), r = listBtn.getBoundingClientRect(), now = String((WB.cell(a) || {}).input || "");
-        popAt(r.left - 140, r.bottom + 2, String(v.value).split(",").map(function (x) { x = x.trim(); return "<button type='button' class='vk-rmi" + (x.toLowerCase() === now.toLowerCase() ? " on" : "") + "' data-pick='" + esc(x) + "'>" + esc(x) + "</button>"; }).join(""), "list");
+    listBtn.addEventListener("click", function () { if (listPop.hidden) openList(); else closeList(); });
+
+    // the drop-down itself: a search box, the choices, and edges that drag to make it bigger
+    var LISTKEY = "vk-wb-list-size", LSTEP = 200, listPop = document.createElement("div"), lAll = [], lHits = [], lShown = 0, lAt = 0, lCell = null, lNow = "";
+    listPop.id = "listPop"; listPop.className = "wb-list"; listPop.hidden = true;
+    listPop.innerHTML = "<div class='wb-list-top'><i class='fa fa-search'></i><input type='text' placeholder='Search the list' aria-label='Search the list' autocomplete='off' spellcheck='false' /><small></small></div><div class='wb-list-items' role='listbox'></div>" +
+        "<span class='wb-list-e' data-size='w'></span><span class='wb-list-s' data-size='h'></span><span class='wb-list-c' data-size='wh' title='Drag to make the list bigger'></span>";
+    document.body.appendChild(listPop);
+    var lIn = listPop.querySelector("input"), lBox = listPop.querySelector(".wb-list-items"), lNum = listPop.querySelector("small");
+    function savedSize() { try { return JSON.parse(localStorage.getItem(LISTKEY)) || {}; } catch (x) { return {}; } }
+    function closeList() { if (listPop.hidden) return; listPop.hidden = true; lIn.blur(); lCell = null; }
+    function openList() {
+        var a = WB.curAddr(), v = WB.ruleFor(a); if (!v || v.kind !== "list") return;
+        hidePop();
+        lAll = WB.choices(v, a); lCell = a; lNow = String((WB.cell(a) || {}).input || "").trim().toLowerCase();
+        lIn.value = ""; listPop.hidden = false; listPop.style.height = "";
+        filterList(true); placeList(); showAt();
+        lIn.focus();
+        if (lAll.loading) waitList(v, a, 0);
+    }
+    /** A large file is still bringing the list's cells: show them as soon as they come. */
+    function waitList(v, a, n) {
+        setTimeout(function () {
+            if (listPop.hidden || lCell !== a) return;
+            lAll = WB.choices(v, a);
+            if (lAll.loading && n < 100) { waitList(v, a, n + 1); return; }
+            filterList(!lIn.value); placeList(); showAt();
+        }, 100);
+    }
+    function placeList() {
+        var r = listBtn.getBoundingClientRect(), b = WB.boxOf({ c1: WB.cur().c, r1: WB.cur().r, c2: WB.cur().c, r2: WB.cur().r }), size = savedSize();
+        var cw = b ? b.w : 100, left = Math.max(8, r.left - 1 - cw), below = innerHeight - r.bottom - 12, above = r.top - 12;
+        var w = Math.min(size.w || Math.max(cw + 20, 260), innerWidth - 16);
+        listPop.style.width = w + "px"; listPop.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + "px";
+        var need = Math.min(listPop.offsetHeight + lBox.scrollHeight - lBox.clientHeight, size.h || 320), up = below < Math.min(need, 220) && above > below;
+        listPop.classList.toggle("up", up);
+        listPop.style.top = up ? "auto" : (r.bottom + 2) + "px"; listPop.style.bottom = up ? (innerHeight - r.top + 2) + "px" : "auto";
+        listPop.style.height = Math.max(110, Math.min(need, up ? above : below)) + "px";
+    }
+    function filterList(first) {
+        var q = lIn.value.trim().toLowerCase(), starts = [], has = [];
+        if (!q) lHits = lAll;
+        else {
+            lAll.forEach(function (x) { var i = x.text.toLowerCase().indexOf(q); if (i === 0) starts.push(x); else if (i > 0) has.push(x); });
+            lHits = starts.concat(has);
+        }
+        lAt = 0;
+        if (first && lNow) lHits.some(function (x, i) { if (isNow(x)) { lAt = i; return true; } return false; });
+        lNum.textContent = q ? lHits.length + " of " + lAll.length : String(lAll.length);
+        lShown = 0; lBox.innerHTML = lHits.length ? "" : "<p>" + (lAll.loading ? "Bringing in the list…" : lAll.length ? "Nothing in the list matches." : "This list is empty. If it depends on another cell, fill that one first.") + "</p>";
+        moreList(lAt + LSTEP); lBox.scrollTop = 0; showAt();
+    }
+    function isNow(x) { return lNow !== "" && (x.text.toLowerCase() === lNow || x.input.trim().toLowerCase() === lNow); }
+    function moreList(to) {
+        var q = lIn.value.trim().toLowerCase(), html = "", end = Math.min(lHits.length, to);
+        for (var i = lShown; i < end; i++) {
+            var t = lHits[i].text, k = q ? t.toLowerCase().indexOf(q) : -1;
+            html += "<button type='button' tabindex='-1' role='option' data-li='" + i + "' title='" + esc(t) + "'" + (isNow(lHits[i]) ? " class='on'" : "") + ">" + (k < 0 ? esc(t) : esc(t.slice(0, k)) + "<mark>" + esc(t.slice(k, k + q.length)) + "</mark>" + esc(t.slice(k + q.length))) + "</button>";
+        }
+        if (html) lBox.insertAdjacentHTML("beforeend", html);
+        lShown = Math.max(lShown, end);
+    }
+    function showAt() {
+        var old = lBox.querySelector(".at"); if (old) old.classList.remove("at");
+        if (lAt >= lShown) moreList(lAt + LSTEP);
+        var b = lBox.children[lAt]; if (!b || !lHits.length) return;
+        b.classList.add("at");
+        if (b.offsetTop < lBox.scrollTop) lBox.scrollTop = b.offsetTop; else if (b.offsetTop + b.offsetHeight > lBox.scrollTop + lBox.clientHeight) lBox.scrollTop = b.offsetTop + b.offsetHeight - lBox.clientHeight;
+    }
+    function pickList(i) {
+        var x = lHits[i], a = lCell; if (!x || !a) return;
+        closeList(); if (a !== WB.curAddr() || !WB.mark()) return;
+        WB.setInput(a, x.input); WB.commit();
+    }
+    lIn.addEventListener("input", function () { filterList(false); });
+    lIn.addEventListener("keydown", function (e) {
+        var step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key];
+        if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); closeList(); }
+        else if (step) { e.preventDefault(); lAt = Math.max(0, Math.min(lHits.length - 1, lAt + step)); showAt(); }
+        else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); pickList(lAt); }
+        else if (e.key === "Tab") { e.preventDefault(); closeList(); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeList(); }
     });
-    pop.addEventListener("click", function (e) {
-        var b = e.target.closest("[data-pick]"); if (!b || pop.dataset.kind !== "list") return;
-        hidePop(); if (!WB.mark()) return; WB.setInput(WB.curAddr(), b.getAttribute("data-pick")); WB.commit();
+    lBox.addEventListener("scroll", function () { if (lShown < lHits.length && lBox.scrollTop + lBox.clientHeight > lBox.scrollHeight - 300) moreList(lShown + LSTEP); });
+    lBox.addEventListener("mousedown", function (e) { if (e.target !== lBox) e.preventDefault(); });
+    lBox.addEventListener("click", function (e) { var b = e.target.closest("[data-li]"); if (b) pickList(+b.getAttribute("data-li")); });
+    document.addEventListener("mousedown", function (e) { if (!listPop.hidden && !e.target.closest("#listPop") && !e.target.closest("#listBtn")) closeList(); });
+    wrap.addEventListener("scroll", closeList);
+    window.addEventListener("resize", closeList);
+    listPop.addEventListener("pointerdown", function (e) {
+        var how = e.target.getAttribute("data-size"); if (!how) return;
+        e.preventDefault();
+        var el = e.target, r = listPop.getBoundingClientRect(), up = listPop.classList.contains("up"), x0 = e.clientX, y0 = e.clientY, size = savedSize();
+        el.setPointerCapture(e.pointerId); listPop.classList.add("sizing");
+        function drag(m) {
+            if (how.indexOf("w") >= 0) { size.w = Math.round(Math.max(180, Math.min(innerWidth - r.left - 8, r.width + m.clientX - x0))); listPop.style.width = size.w + "px"; }
+            if (how.indexOf("h") >= 0) { size.h = Math.round(Math.max(110, Math.min(up ? r.bottom - 8 : innerHeight - r.top - 8, r.height + (up ? y0 - m.clientY : m.clientY - y0)))); listPop.style.height = size.h + "px"; }
+            if (lBox.scrollHeight - lBox.clientHeight < 300) moreList(lShown + LSTEP);
+        }
+        function done() {
+            el.removeEventListener("pointermove", drag); el.removeEventListener("pointerup", done); el.removeEventListener("pointercancel", done);
+            listPop.classList.remove("sizing"); try { localStorage.setItem(LISTKEY, JSON.stringify(size)); } catch (x) { /* private window */ }
+            lIn.focus();
+        }
+        el.addEventListener("pointermove", drag); el.addEventListener("pointerup", done); el.addEventListener("pointercancel", done);
+    });
+    // Alt+Down opens the list of the cell
+    document.addEventListener("keydown", function (e) {
+        if (!e.altKey || e.key !== "ArrowDown" || listBtn.hidden || !listPop.hidden || document.querySelector("dialog[open]") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+        e.preventDefault(); openList();
     });
     gridEl.addEventListener("click", function (e) {
         var b = e.target.closest(".wb-fbtn-f"); if (!b) return;
@@ -352,10 +461,10 @@
         var s = sh(), g = E.parseRange(s.filter);
         if (e.target.closest("[data-fcancel]")) { hidePop(); return; }
         var so = e.target.closest("[data-fsort]");
-        if (so) { hidePop(); if (!WB.mark()) return; WB.sortRows(g, [{ c: fcol, dir: +so.getAttribute("data-fsort") }], true); WB.commit(true); return; }
+        if (so) { hidePop(); if (!WB.may("sort") || !WB.openFor({ c1: g.c1, c2: g.c2, r1: g.r1 + 1, r2: WB.big ? g.r1 + 1 : g.r2 })) return; if (WB.bigSort) { WB.bigSort(g, fcol, so.getAttribute("data-fsort") === "-1"); return; } if (!WB.mark(sh().protected)) return; WB.sortRows(g, [{ c: fcol, dir: +so.getAttribute("data-fsort") }], true); WB.commit(true); return; }
         if (e.target.closest("[data-fok]")) {
             var out = []; pop.querySelectorAll("[data-fval]").forEach(function (i) { if (!i.checked) out.push(i.getAttribute("data-fval")); });
-            hidePop(); if (!WB.mark()) return;
+            hidePop(); if (!WB.may("autoFilter") || !WB.mark(sh().protected)) return;
             if (out.length) s.filterOut[fcol] = out; else delete s.filterOut[fcol];
             WB.commit(true);
             var hidden = Object.keys(WB._filtered).length; VK.toast(hidden ? hidden + " rows hidden by the filter." : "Showing every row.");

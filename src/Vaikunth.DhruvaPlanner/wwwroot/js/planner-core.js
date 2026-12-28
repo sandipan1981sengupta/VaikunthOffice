@@ -20,7 +20,8 @@
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function initials(n) { var p = String(n || "").trim().split(/\s+/); return (((p[0] || "")[0] || "") + ((p.length > 1 ? p[p.length - 1][0] : "") || "")).toUpperCase(); }
     function tone(n) { var h = 0; String(n || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) | 0; }); return Math.abs(h) % 6; }
-    function uid(p) { return (p || "t") + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+    var uidN = 0;   // a running number: a big import makes thousands of ids in the same millisecond
+    function uid(p) { return (p || "t") + Date.now().toString(36) + (uidN++).toString(36) + "x" + Math.floor(Math.random() * 46656).toString(36); }
     function rupees(n) {
         n = Math.round(n || 0);
         if (n >= 1e7) return "₹" + (n / 1e7).toFixed(2).replace(/\.?0+$/, "") + " Cr";
@@ -59,6 +60,8 @@
             var m = /-(\d+)$/.exec(t.key || ""); if (m) maxNum = Math.max(maxNum, +m[1]);
         });
         plan.nextNum = Math.max(plan.nextNum || 1, maxNum + 1);
+        var ids = {};
+        plan.tasks.forEach(function (t) { if (t.id && ids[t.id]) t.id = uid(); ids[t.id] = 1; });   // two tasks must never share an id
         plan.tasks.forEach(function (t) {
             if (!t.id) t.id = uid();
             ["start", "due", "bStart", "bDue", "cDate", "deadline", "aStart", "aFinish"].forEach(function (k) { if (t[k] && isNaN(dn(t[k]))) t[k] = null; });
@@ -89,10 +92,10 @@
     function buildHolidays() { (plan.calendars || []).forEach(function (c) { delete c._h; }); holi = {}; plan.calendar.holidays.forEach(function (h) { holi[dn(h.d)] = h.name || "Holiday"; }); }
     /** Is day number n a working day? */
     function isWork(n) {
-        var c = plan.calendar, d = new Date(n * DAY), wd = d.getUTCDay();
+        var c = plan.calendar, wd = ((n + 4) % 7 + 7) % 7;   // day 0 (1 Jan 1970) was a Thursday
         if (!c.week[wd]) return false;
         if (holi[n]) return false;
-        if (wd === 6 && c.altSat) { var k = Math.ceil(d.getUTCDate() / 7); if (k === 2 || k === 4) return false; }
+        if (wd === 6 && c.altSat) { var k = Math.ceil(new Date(n * DAY).getUTCDate() / 7); if (k === 2 || k === 4) return false; }
         return true;
     }
     function whyOff(n) {
@@ -188,8 +191,20 @@
     ];
 
     // ---------- the task tree ----------
-    function byId(id) { for (var i = 0; i < plan.tasks.length; i++) if (plan.tasks[i].id === id) return plan.tasks[i]; return null; }
-    function indexOf(t) { return plan.tasks.indexOf(t); }
+    // Where each task sits, remembered so big plans don't search the whole list each time. A remembered place is
+    // always checked against the list, so adding, moving or deleting tasks needs no extra step.
+    var spot = {};
+    function reindex() { spot = {}; for (var i = plan.tasks.length - 1; i >= 0; i--) { spot[plan.tasks[i].id] = i; plan.tasks[i]._i = i; } }
+    function byId(id) {
+        var x = plan.tasks[spot[id]]; if (x && x.id === id) return x;
+        for (var i = 0; i < plan.tasks.length; i++) if (plan.tasks[i].id === id) { reindex(); return plan.tasks[spot[id]]; }
+        return null;
+    }
+    function indexOf(t) {
+        if (t && plan.tasks[t._i] === t) return t._i;
+        var i = plan.tasks.indexOf(t); if (i >= 0) reindex();
+        return i;
+    }
     /** A task followed by a deeper one is a summary (a phase): its dates come from the tasks under it. */
     function isSummary(t) { var i = indexOf(t), n = plan.tasks[i + 1]; return !!n && n.level > t.level; }
     function children(t) {
@@ -474,6 +489,8 @@
     /** Call before a change you want Undo to reverse. */
     PL.remember = function () {
         undo.push(PL.content()); if (undo.length > 60) undo.shift();
+        // big plans: keep fewer steps, so the browser doesn't run out of memory
+        var size = 0; for (var i = undo.length - 1; i >= 0; i--) { size += undo[i].length; if (size > 4e7 && i < undo.length - 5) { undo.splice(0, i + 1); break; } }
         redo.length = 0;
     };
     function restore(json) {

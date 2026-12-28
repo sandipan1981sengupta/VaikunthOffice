@@ -70,7 +70,7 @@
         tasks.forEach(function (t) { map[t.id] = PL.uid("t"); });
         tasks.forEach(function (t, i) {
             t.id = map[t.id];
-            t.deps = (t.deps || []).filter(function (d) { return map[d.id]; }).map(function (d) { return { id: map[d.id], type: d.type || "FS", lag: d.lag || 0 }; });
+            t.deps = (t.deps || []).filter(function (d) { return map[d.id]; }).map(function (d) { return { id: map[d.id], type: d.type || "FS", lag: d.lag || 0, lagUnit: d.lagUnit || null }; });
             if (issues && i + 1 < tasks.length && (tasks[i + 1].level || 0) > (t.level || 0) && t.type === "task") t.type = "epic";
             PL.logOn(t, "brought it in from " + picked.name);
         });

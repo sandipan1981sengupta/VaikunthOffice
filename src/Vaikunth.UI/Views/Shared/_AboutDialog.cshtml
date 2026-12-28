@@ -31,6 +31,10 @@
             <div class="vk-kv"><span>Company</span><b>@(User.IsSuperAdmin() ? "All clients" : User.TenantName())</b></div>
         }
         <div class="vk-kv"><span>You are in</span><b>@Current.Info.Name</b></div>
+        @if (signedIn)
+        {
+            <div class="vk-kv"><span>Help</span><b><a href="/help" target="_blank" rel="noopener">User manuals</a></b></div>
+        }
         <vk-verse variant="box" />
     </div>
     <vk-dialog-foot>

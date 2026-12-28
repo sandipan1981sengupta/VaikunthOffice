@@ -51,6 +51,8 @@ public static partial class XlsxExport
             ws.Style.Font.FontSize = 11;
             WriteSheet(ws, sheet);
         }
+        if (sheets.Any(s => !s.HiddenSheet))
+            for (var i = 0; i < sheets.Count; i++) if (sheets[i].HiddenSheet) wb.Worksheet(names[i]).Visibility = XLWorksheetVisibility.Hidden;
         for (var i = 0; i < sheets.Count; i++)
             foreach (var pv in sheets[i].Xport?.Pivots ?? new()) AddPivot(wb, wb.Worksheet(names[i]), names, pv);
 
@@ -72,8 +74,16 @@ public static partial class XlsxExport
             try { XlsxDrawings.Add(ms, sheets, names); }
             catch (Exception ex) { Console.Error.WriteLine("xlsx drawings left out: " + ex); ms.SetLength(0); wb.SaveAs(ms); }   // never lose the download over a drawing: send it without them
         }
+        // passwords and permissions of protected sheets, as they were in the file that was opened
+        if (sheets.Any(s => s.Protected) || BookLocked(book))
+        {
+            try { ExcelLock.Apply(ms, sheets, names, book); }
+            catch (Exception ex) { Console.Error.WriteLine("xlsx protection left out: " + ex); throw new InvalidOperationException("The protected copy couldn't be made."); }   // never hand out an unprotected copy without saying so
+        }
         return ms.ToArray();
     }
+
+    private static bool BookLocked(WorkbookContent b) => b.Meta is { ValueKind: System.Text.Json.JsonValueKind.Object } m && m.TryGetProperty("structure", out var x) && x.ValueKind == System.Text.Json.JsonValueKind.True;
 
     private static void WriteSheet(IXLWorksheet ws, SheetDto sheet)
     {
@@ -85,6 +95,7 @@ public static partial class XlsxExport
         foreach (var (k, px) in sheet.RowH ?? new())
             if (int.TryParse(k, out var r) && r >= 1 && r <= 1048576 && px > 0) ws.Row(r).Height = Math.Round(px * 0.75, 2);
         foreach (var r in sheet.HiddenRows ?? new()) if (r >= 1 && r <= 1048576) ws.Row(r).Hide();
+        foreach (var oc in sheet.OpenCols ?? new()) if (oc is [>= 0, < 16384] && oc[0] <= oc[1]) ws.Columns(oc[0] + 1, oc[1] + 1).Style.Protection.Locked = false;
         foreach (var c in sheet.HiddenCols ?? new()) if (c >= 0 && c < 16384) ws.Column(c + 1).Hide();
 
         foreach (var (key, cell) in sheet.Cells)
@@ -198,6 +209,7 @@ public static partial class XlsxExport
     {
         var input = cell.Input ?? "";
         var fmt = cell.Format;
+        if (cell.Unlocked == true) x.Style.Protection.Locked = false;
 
         if (input.StartsWith('=') && input.Length > 1 && fmt != "text")
         {
@@ -477,6 +489,9 @@ public static partial class XlsxExport
             var hasHi = double.TryParse(v.Value2, NumberStyles.Float, CultureInfo.InvariantCulture, out var hi);
             switch (v.Kind)
             {
+                case "list" when (v.Value ?? "").TrimStart().StartsWith('='):
+                    dv.List(v.Value!.Trim()[1..], true);
+                    break;
                 case "list":
                     var items = string.Join(",", (v.Value ?? "").Split(',').Select(s => s.Trim()).Where(s => s.Length > 0));
                     dv.List("\"" + items.Replace("\"", "") + "\"", true);

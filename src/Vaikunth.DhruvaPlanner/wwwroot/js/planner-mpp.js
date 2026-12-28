@@ -998,8 +998,8 @@
         var what = PL.ddv("#prWhat") || "gantt";
         VK.closeDialog($("printDialog"));
         if (what === "view") {
-            document.body.classList.add("pl-printing");
-            setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pl-printing"); }, 400); }, 50);
+            document.body.classList.add("pl-printing"); PL.draw();
+            setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("pl-printing"); PL.draw(); }, 400); }, 50);
             return;
         }
         var paper = PAPER[PL.ddv("#prPaper") || "A4"], land = (PL.ddv("#prOrient") || "landscape") === "landscape";

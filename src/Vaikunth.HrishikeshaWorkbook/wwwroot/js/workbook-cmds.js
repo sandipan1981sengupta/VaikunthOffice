@@ -295,6 +295,7 @@
         s.merges = s.merges.map(function (m) { return shiftRange(m, axis, at, delta); }).filter(Boolean);
         s.rules.forEach(function (r) { r.range = shiftRange(r.range, axis, at, delta); }); s.rules = s.rules.filter(function (r) { return r.range; });
         s.validations.forEach(function (r) { r.range = shiftRange(r.range, axis, at, delta); }); s.validations = s.validations.filter(function (r) { return r.range; });
+        WB.book.sheets.forEach(function (o) { o.validations.forEach(function (r) { if (r.kind === "list" && r.value) r.value = E.adjust(r.value, o.name, name, axis, at, delta); }); });
         s.tables.forEach(function (r) { r.range = shiftRange(r.range, axis, at, delta); }); s.tables = s.tables.filter(function (r) { return r.range; });
         s.charts.forEach(function (r) { r.range = shiftRange(r.range, axis, at, delta) || r.range; });
         if (s.filter) s.filter = shiftRange(s.filter, axis, at, delta);
@@ -567,7 +568,7 @@
     on("goTo", function () {
         WB.ask("Go to", "A cell (C5), a range (A1:D9), a name, or Sheet2!B4", "", function (v) {
             var m = /^(?:'?([^'!]+)'?!)?(.+)$/.exec(v.trim()); if (!m) return;
-            if (m[1]) { var i = E.host.sheetIndex(m[1]); if (i < 0) { VK.toast("There's no sheet called " + m[1] + ".", "info"); return; } WB.goSheet(i); }
+            if (m[1]) { var i = E.host.sheetIndex(m[1]); if (i < 0) { VK.toast("There's no sheet called " + m[1] + ".", "info"); return; } WB.goSheet(i); if (WB.si !== i) return; }
             var nb = document.getElementById("nameBox"); nb.value = m[2]; nb.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
         });
     });
@@ -592,7 +593,7 @@
         WB.book.sheets.splice(WB.si + 1, 0, WB.norm({ name: WB.uniqueName("Sheet" + (WB.book.sheets.length + 1)) }));
         WB.goSheet(WB.si + 1); WB.changed();
     });
-    on("sheetNav", function (d) { var i = WB.si + (+d); if (i >= 0 && i < WB.book.sheets.length) WB.goSheet(i); });
+    on("sheetNav", function (d) { var i = WB.si + (+d); while (WB.book.sheets[i] && WB.book.sheets[i].hiddenSheet) i += +d; if (i >= 0 && i < WB.book.sheets.length) WB.goSheet(i); });
     on("deleteSheet", function () {
         if (WB.book.sheets.length < 2) { VK.toast("A workbook needs at least one sheet.", "info"); return; }
         var name = sh().name;
@@ -789,24 +790,57 @@
         set("vKind", ex ? ex.kind : "list"); set("vV1", ex ? ex.value : ""); set("vV2", ex ? ex.value2 : ""); set("vMsg", ex ? ex.message : "");
         vLabels(); dlg("validDialog");
     });
-    function vLabels() { var k = val("vKind"); document.getElementById("vV1Label").textContent = k === "list" ? "Choices, separated by commas" : k === "length" ? "Fewest characters" : "Lowest"; document.getElementById("vV2Wrap").hidden = k === "list"; document.getElementById("vV1").placeholder = k === "list" ? "Yes, No, Maybe" : k === "date" ? "2026-01-01" : "0"; }
+    function vLabels() { var k = val("vKind"); document.getElementById("vV1Label").textContent = k === "list" ? "Choices, separated by commas, or the cells that hold them" : k === "length" ? "Fewest characters" : "Lowest"; document.getElementById("vV2Wrap").hidden = k === "list"; document.getElementById("vV1").placeholder = k === "list" ? "Yes, No, Maybe   or   =Sheet2!A2:A50" : k === "date" ? "2026-01-01" : "0"; }
     document.getElementById("vKind").addEventListener("change", vLabels);
     on("validOk", function () {
         var g = WB.range(), k = val("vKind"); if (!val("vV1")) { VK.toast("Fill in the allowed values.", "info"); return; }
+        var v1 = val("vV1").trim();
+        // Sheet2!A2:A50 or A2:A50 typed without the "="
+        if (k === "list" && v1[0] !== "=" && /^(('[^']+'|[^\s,!:]+)!)?\$?[A-Za-z]{1,3}\$?\d+:\$?[A-Za-z]{1,3}\$?\d+$/.test(v1)) v1 = "=" + v1;
+        // typed cells stay put for every row; a list worked out from another cell (INDIRECT and so on) follows the row
+        if (k === "list" && /^=(('[^']+'|[^\s,!:()]+)!)?[A-Za-z]{1,3}\d+:[A-Za-z]{1,3}\d+$/.test(v1)) v1 = v1.replace(/([A-Za-z]{1,3})(\d+):([A-Za-z]{1,3})(\d+)$/, "$$$1$$$2:$$$3$$$4");
         close("validDialog"); if (!WB.mark()) return;
         var r = E.rangeStr(g);
         sh().validations = sh().validations.filter(function (v) { return v.range !== r; });
-        sh().validations.push({ range: r, kind: k, value: val("vV1"), value2: val("vV2") || null, message: val("vMsg") || null });
+        sh().validations.push({ range: r, kind: k, value: k === "list" ? v1 : val("vV1"), value2: val("vV2") || null, message: val("vMsg") || null });
         WB.commit(); VK.toast(k === "list" ? "A ▾ list shows when you click these cells." : "Values outside the rule are refused.", "success");
     });
     on("clearValidation", function () { var g = WB.range(); if (!WB.mark()) return; sh().validations = sh().validations.filter(function (v) { var h = E.parseRange(v.range); return h.c2 < g.c1 || h.c1 > g.c2 || h.r2 < g.r1 || h.r1 > g.r2; }); WB.commit(); });
     function ruleFor(a) { var p = E.parseAddr(a); return sh().validations.filter(function (v) { var h = E.parseRange(v.range); return h && E.inRange(h, p.c, p.r); })[0]; }
     WB.ruleFor = ruleFor;
-    function allowed(v, input) {
+    /** The choices of a list rule for cell a, as { text, input }. They are typed in the rule, or read from cells when it starts with "=". */
+    // Large files bring their cells in pieces: until the list's cells are here the answer carries loading = true.
+    function lastRow(s) { return WB.big ? Math.min(s.rows, 20000) : WB.used(s).r2; }
+    WB.choices = function (v, a) {
+        var src = String(v.value || "").trim(), out = [], seen = {};
+        function add(text, input) { text = String(text).trim(); var k = text.toLowerCase(); if (text === "" || seen["$" + k]) return; seen["$" + k] = 1; out.push({ text: text, input: input == null ? text : String(input) }); }
+        if (src[0] !== "=") { src.split(",").forEach(function (x) { add(x); }); return out; }
+        try {
+            var g = E.parseRange(v.range), p = E.parseAddr(a), f = E.shift(src, p.c - g.c1, p.r - g.r1);
+            // a whole column is read down to the last filled row only
+            f = f.replace(/((?:'[^']+'|[^\s,!:()=]+)!)?\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})(?![\w(])/g, function (m, s, c1, c2) {
+                var i = s ? E.host.sheetIndex(s.slice(0, -1).replace(/^'|'$/g, "")) : WB.si; if (i < 0) return m;
+                return (s || "") + c1 + "1:" + c2 + lastRow(WB.book.sheets[i]);
+            });
+            var miss = E.bigMiss || 0, r = E.run(f, WB.si);
+            if ((E.bigMiss || 0) > miss) { out.loading = true; return out; }
+            if (r && r.g) {
+                var s = WB.book.sheets[r.si], last = Math.min(r.g.r2, lastRow(s));
+                for (var y = r.g.r1; y <= last; y++) for (var x = r.g.c1; x <= r.g.c2; x++) {
+                    var at = E.addr(x, y), c = s.cells[at], val0 = E.value(r.si, at);
+                    if (val0 === "" || val0 == null || E.isErr(val0)) continue;
+                    add(WB.show(val0, c), c && c.input && String(c.input)[0] !== "=" ? c.input : null);
+                }
+            } else if (r && r.rows) r.rows.forEach(function (row) { row.forEach(function (x) { if (x !== "" && x != null && !E.isErr(x)) add(WB.show(x)); }); });
+            else if (r != null && r !== "" && !E.isErr(r)) add(WB.show(r));
+        } catch (x) { return []; }
+        return out;
+    };
+    function allowed(v, input, a) {
         if (input === "" || input == null) return true;
         var lit = E.literal(input).v, lo = v.value, hi = v.value2;
         switch (v.kind) {
-            case "list": return String(v.value).split(",").map(function (x) { return x.trim().toLowerCase(); }).indexOf(String(input).trim().toLowerCase()) >= 0;
+            case "list": var typed = String(input).trim().toLowerCase(), list = WB.choices(v, a); return list.loading || list.some(function (x) { return x.text.toLowerCase() === typed || x.input.trim().toLowerCase() === typed; });
             case "whole": return typeof lit === "number" && Number.isInteger(lit) && (lo === "" || lit >= +lo) && (!hi || lit <= +hi);
             case "decimal": return typeof lit === "number" && (lo === "" || lit >= +lo) && (!hi || lit <= +hi);
             case "date": var l = E.literal(lo).v, h = hi ? E.literal(hi).v : Infinity; return typeof lit === "number" && lit >= l && lit <= h;
@@ -815,13 +849,14 @@
         return true;
     }
     WB.validate = function (a, input) {
-        var v = ruleFor(a); if (!v || String(input)[0] === "=" || allowed(v, input)) return true;
-        VK.toast(v.message || (v.kind === "list" ? "Pick one of: " + v.value : "That value isn't allowed here."), "error");
+        var v = ruleFor(a); if (!v || String(input)[0] === "=" || allowed(v, input, a)) return true;
+        var few = v.kind === "list" ? WB.choices(v, a) : [];
+        VK.toast(v.message || (v.kind !== "list" ? "That value isn't allowed here." : !few.length ? "The list for this cell is empty, so nothing can be typed yet." : few.length > 8 ? "Pick a value from the list (▾)." : "Pick one of: " + few.map(function (x) { return x.text; }).join(", ")), "error");
         return false;
     };
     on("circleInvalid", function () {
         var bad = [];
-        sh().validations.forEach(function (v) { var g = E.parseRange(v.range); WB.eachSel(function (a) { var c = sh().cells[a]; if (c && c.input !== "" && !allowed(v, c.input)) bad.push(a); }, g); });
+        sh().validations.forEach(function (v) { var g = E.parseRange(v.range); WB.eachSel(function (a) { var c = sh().cells[a]; if (c && c.input !== "" && !allowed(v, c.input, a)) bad.push(a); }, g); });
         if (!bad.length) { VK.toast("Every value follows its rule.", "success"); return; }
         WB.flash(bad); VK.toast(bad.length + (bad.length === 1 ? " value breaks" : " values break") + " the rules (outlined).", "info");
     });

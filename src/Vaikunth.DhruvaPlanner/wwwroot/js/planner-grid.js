@@ -111,17 +111,23 @@
         var c = cellEl(cur); if (c) c.classList.add("pl-cell-on");
         return c;
     }
-    PL.onDraw(function () {
+    PL.onDraw(redrawn); PL.ganttDrawn.push(redrawn);
+    function redrawn() {
         if (PL.view !== "gantt") { ed = null; return; }
         var c = mark();
         if (!ed || ed.box.isConnected) return;
         // the table was redrawn while typing: put the box back where it was
-        if (!c) { ed = null; return; }
+        if (!c) {   // scrolled out of sight: keep what was typed
+            var e = ed; ed = null;
+            if (e.box.value !== e.start && (e.t._blank || PL.byId(e.t.id))) setTimeout(function () { var r = commit(e.t._blank ? e.t : PL.byId(e.t.id), e.k, e.box.value.trim()); if (r && r.warn) VK.toast(r.warn, "warning"); }, 0);
+            return;
+        }
         var a = ed.box.selectionStart, b = ed.box.selectionEnd;
         c.classList.add("pl-cell-editing"); c.appendChild(ed.box); ed.box.focus({ preventScroll: true }); ed.box.setSelectionRange(a, b);
-    });
+    }
     function show(c) { if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "nearest" }); }
     function go(dr, dc) {
+        if (cur && !isBlank(cur.id) && !cellEl(cur) && PL.byId(cur.id)) { PL.ganttScrollTo(PL.byId(cur.id), true); PL.draw(); }   // long plan: bring its row back first
         var rows = rowsNow(); if (!rows.length) return;
         var ri = 0, ci = 0;
         rows.forEach(function (r, i) { if (rowKey(r) === (cur && cur.id)) ri = i; });
@@ -514,11 +520,18 @@
     // =====================================================================================
     // hours by day: by task or by person, type to change a day
     // =====================================================================================
-    var hFrom = null, hBy = "task";
+    var hFrom = null, hBy = "task", hCut = 0;
     PL.addView("hours", "Hours by day");
     function hoursRows() {
         var leaves = plan.tasks.filter(function (t) { return !t._sum && !t.milestone && !t.inactive && !t.sub && PL.team(t).length && PL.team(t).every(function (m) { var p = PL.person(m.name); return !p || !p.kind || p.kind === "work"; }); });
         var out = [];
+        // big plans: only the tasks with work in the two weeks on show
+        hCut = 0;
+        if (leaves.length > 150) {
+            var all = leaves.length;
+            leaves = leaves.filter(function (t) { return (t._s <= hFrom + 13 && t._f >= hFrom) || Object.keys(t.hours || {}).some(function (n) { return Object.keys(t.hours[n]).some(function (k) { return dn(k) >= hFrom && dn(k) <= hFrom + 13; }); }); });
+            hCut = all - leaves.length;
+        }
         if (hBy === "task") leaves.forEach(function (t) {
             out.push({ head: true, label: "<span class='pl-key'>" + esc(t.key) + "</span> " + esc(t.title), sub: nice(t.start) + " → " + nice(t.due), t: t, names: PL.team(t).map(function (m) { return m.name; }) });
             PL.team(t).forEach(function (m) { out.push({ t: t, n: m.name, label: PL.avatar(m.name, "sm") + " " + esc(m.name) + (m.units !== 100 ? " <small>" + m.units + "%</small>" : "") }); });
@@ -569,7 +582,8 @@
         h.innerHTML = "<div class='pl-u-top'><button type='button' class='vk-btn' data-hw='-7' aria-label='A week earlier'><i class='fa fa-angle-left'></i></button><b>" + nice(ds(hFrom)) + " → " + nice(ds(hFrom + 13), true) + "</b>" +
             "<button type='button' class='vk-btn' data-hw='7' aria-label='A week later'><i class='fa fa-angle-right'></i></button><button type='button' class='vk-btn' data-hw='0'>This week</button><span class='vk-fill'></span>" +
             "<span class='pl-h-by' role='group' aria-label='Group by'><button type='button' class='pl-seg" + (hBy === "task" ? " on" : "") + "' data-hby='task' aria-pressed='" + (hBy === "task") + "'>By task</button><button type='button' class='pl-seg" + (hBy === "person" ? " on" : "") + "' data-hby='person' aria-pressed='" + (hBy === "person") + "'>By person</button></span></div>" +
-            (rows.length ? "<div class='pl-u-wrap'><table class='pl-u pl-h'>" + head + body + "</table></div>" : "<p class='vk-empty'>Give tasks people and their hours show here, day by day.</p>") +
+            (rows.length ? "<div class='pl-u-wrap'><table class='pl-u pl-h'>" + head + body + "</table></div>" : "<p class='vk-empty'>" + (hCut ? "No work in these two weeks. Use the arrows to move to other weeks." : "Give tasks people and their hours show here, day by day.") + "</p>") +
+            (hCut ? "<p class='vk-muted pl-u-note'>Showing the tasks with work in these two weeks. " + hCut + " more are in other weeks.</p>" : "") +
             "<p class='vk-muted pl-u-note'>Type hours in a day to change it, like a timesheet. A blue cell is one you typed; clear it to go back to the worked-out hours. Enter goes down, Tab goes right.</p>";
     }
     function sumRow(t, n) { var r = t._tp && t._tp[n], s = 0; if (r) Object.keys(r).forEach(function (k) { s += +r[k] || 0; }); return s; }

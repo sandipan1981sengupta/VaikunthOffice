@@ -24,4 +24,9 @@
     <ProjectReference Include="..\Vaikunth.ServiceLibrary\Vaikunth.ServiceLibrary.csproj" />
   </ItemGroup>
 
+  <!-- The user manuals on the Help page (/help): copied beside the program, also by dotnet publish -->
+  <ItemGroup>
+    <None Update="Manuals\*.pdf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -21,6 +21,7 @@
     PL.ganttCols = COLS;            // other files add columns: { k, label, w, fn: function (t) { return html; } }
     PL.barExtra = [];               // other files add bits to a bar: function (t, x, W, html) { return html; }
     PL.rowClass = [];               // function (t) { return "class names"; }
+    var win = null;   // the rows drawn now, when the plan is too long to draw them all
     var geo = null;   // the last drawing's numbers: lo, W, rows, gridW
 
     function scaleW() { return { day: 30, week: 13, month: 4 }[PL.prefs.scale] || 13; }
@@ -116,7 +117,20 @@
         // ---- rows ----
         var html = [], links = [], pos = {};
         rows.forEach(function (t, i) { pos[t.id] = i; });
+        // big plans: only the rows on screen (and some above and below) are drawn; scrolling draws the next ones
+        var full = rows.length <= 150 || PL.printRange || document.body.classList.contains("pl-printing");
+        var topRow = Math.floor(host.scrollTop / ROW), onScreen = Math.ceil(host.clientHeight / ROW);
+        topRow = Math.max(0, Math.min(topRow, rows.length - onScreen));
+        var from = full ? 0 : Math.max(0, topRow - 25), to = full ? rows.length : Math.min(rows.length, topRow + onScreen + 25);
+        win = full ? null : { from: from, to: to, n: rows.length };
         rows.forEach(function (t, i) {
+            if (i < from || i >= to) {   // off screen: only its link lines, when they cross the part being drawn
+                if (f.links && !t._proj) t.deps.forEach(function (dp) {
+                    var q = PL.byId(dp.id); if (!q || pos[q.id] == null || q._s == null || t._s == null) return;
+                    if (Math.max(i, pos[q.id]) >= from && Math.min(i, pos[q.id]) < to) links.push({ from: q, to: t, type: dp.type || "FS", crit: f.critical && q._crit && t._crit });
+                });
+                return;
+            }
             var sel = PL.sel.indexOf(t.id) >= 0, isSum = t._sum, crit = f.critical && t._crit;
             var ind = (t._proj ? "" : "<b class='pl-rn'>" + (proj ? i : i + 1) + "</b>") + (t._proj ? "" : crit ? "<i class='fa fa-exclamation-triangle c-crit' title='On the critical path'></i>" : PL.isLate(t) ? "<i class='fa fa-clock-o c-late' title='Late'></i>" : PL.isDone(t) ? "<i class='fa fa-check c-done' title='Done'></i>" : t.sched === "manual" ? "<i class='fa fa-thumb-tack' title='Manual: stays where you put it'></i>" : "") +
                 (t.comments && t.comments.length ? "<i class='fa fa-comment-o' title='" + t.comments.length + " comment(s)'></i>" : "");
@@ -213,6 +227,20 @@
         if (fresh && inBox) fresh.focus({ preventScroll: true });
     }
     PL.onDraw(draw);
+    PL.ganttDrawn = [];   // functions to run after scrolling has drawn new rows
+    var scrollAsked = false;
+    host.addEventListener("scroll", function () {
+        if (!win || scrollAsked) return;
+        scrollAsked = true;
+        (window.requestAnimationFrame || setTimeout)(function () {
+            scrollAsked = false;
+            if (!win || PL.view !== "gantt" || drag) return;
+            var a = Math.floor(host.scrollTop / ROW), b = a + Math.ceil(host.clientHeight / ROW);
+            if ((a >= win.from + 5 || win.from === 0) && (b <= win.to - 5 || win.to === win.n)) return;
+            draw();
+            PL.ganttDrawn.forEach(function (fn) { fn(); });
+        });
+    });
 
     function scrollToDay(n) { if (!geo) return; host.scrollLeft = Math.max(0, (n - geo.lo) * geo.W); }
     PL.ganttScrollTo = function (t, vertOnly) {

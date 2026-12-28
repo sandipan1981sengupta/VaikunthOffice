@@ -65,7 +65,7 @@ public sealed class PlannerSuiteController(IDocumentService documents, IUserServ
     [HttpGet("leave")]
     public async Task<IActionResult> Leave(DateOnly from, DateOnly to)
     {
-        if (to < from || to.DayNumber - from.DayNumber > 400) return BadRequest();
+        if (to < from || to.DayNumber - from.DayNumber > 2000) return BadRequest();
         var result = new Dictionary<string, List<string>>();
         foreach (var p in await PeopleAsync())
         {

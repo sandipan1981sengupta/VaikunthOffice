@@ -257,7 +257,7 @@
 
     function startEdit(first) {
         var cur = WB.cur(), td = tdOf(cur.c, cur.r); if (!td) return;
-        if (sh().protected) { VK.toast("This sheet is protected. Turn off Protect sheet on the Review tab to change it.", "info"); return; }
+        if (WB.isLocked(E.addr(cur.c, cur.r))) { WB.lockedToast(); return; }
         closeEditor(true);
         var a = E.addr(cur.c, cur.r), cell = sh().cells[a], wrap = td.closest(".wb-lay-zoom"), inp = document.createElement("input");
         inp.className = "wb-lay-ed"; inp.spellcheck = false; inp.autocomplete = "off";

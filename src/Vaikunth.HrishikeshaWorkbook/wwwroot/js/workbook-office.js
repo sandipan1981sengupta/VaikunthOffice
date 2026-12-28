@@ -528,10 +528,7 @@
     });
     document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "1" && !WB.editing()) { e.preventDefault(); VK.handlers.formatCells(); } });
     // protected sheets: cells marked "not locked" can still be typed into
-    var mark0 = WB.mark, markCells0 = WB.markCells;
-    function allUnlocked() { var ok = true; WB.eachSel(function (a) { var c = sh().cells[a]; if (!c || !c.unlocked) ok = false; }); return ok; }
-    WB.mark = function (force) { if (sh().protected && !force && allUnlocked() && !WB.selObj()) return mark0(true); return mark0(force); };
-    WB.markCells = function () { if (sh().protected && allUnlocked()) { var p = sh().protected; sh().protected = false; var r = markCells0(); sh().protected = p; return r; } return markCells0(); };
+    // (WB.mark, WB.markCells and WB.isLocked in workbook.js, and workbook-guard.js)
 
     fillGalleries();
     if (WB.drawObjects) WB.drawObjects();

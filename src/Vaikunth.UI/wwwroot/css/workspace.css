@@ -707,3 +707,15 @@ html[data-theme=dark] .vk-store-bar { background: rgba(255, 255, 255, .1); }
 @media (max-width: 760px) { .vk-store-head { grid-template-columns: 1fr; } }
 .vk-kpis .vk-kpi:has(.fa-hdd-o) { cursor: pointer; }
 .vk-kpis .vk-kpi:has(.fa-hdd-o):hover { box-shadow: inset 0 0 0 1px rgba(20, 163, 160, .35); border-radius: 14px; }
+
+/* On a phone the header scrolls with the page. It must stay the frame of its own glass layer (::before): without that the
+   layer covered the whole screen and blurred it. The side rail's buttons go on to a second row instead of off the screen. */
+@media (max-width: 760px) {
+    .vk-ws-head { position: relative; }
+    .vk-rail { position: relative; top: 0; flex-wrap: wrap; justify-content: center; }
+}
+
+/* A link in the person's menu (Help and user manuals) looks like the buttons around it */
+.vk-ws-menu a[role="menuitem"] { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; font-size: 14px; color: inherit; text-decoration: none; }
+.vk-ws-menu a[role="menuitem"]:hover { background: rgba(30, 32, 96, .06); }
+html[data-theme="dark"] .vk-ws-menu a[role="menuitem"]:hover { background: rgba(255, 255, 255, .07); }

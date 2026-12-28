@@ -25,7 +25,7 @@
 
     // ================= leave from Vaijayanti Days =================
     function loadLeave(quiet) {
-        var from = ds(Math.min(dn(plan.start) || PL.todayN(), PL.todayN()) - 7), to = ds(Math.max(PL.finishN || PL.todayN(), PL.todayN()) + 120);
+        var from = ds(Math.min(dn(plan.start) || PL.todayN(), PL.todayN()) - 7), to = ds(Math.min(dn(from) + 1990, Math.max(PL.finishN || PL.todayN(), PL.todayN()) + 120));   // the server reads up to 2,000 days
         return getJson("/planner/suite/leave?from=" + from + "&to=" + to).then(function (r) {
             var n = 0, people = 0;
             Object.keys(PL.leave).forEach(function (k) { delete PL.leave[k]; });

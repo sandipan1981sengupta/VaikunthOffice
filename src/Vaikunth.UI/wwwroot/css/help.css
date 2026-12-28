@@ -1,0 +1,17 @@
+/* Vaikunth Desk · the Help page (/help): one card for each user manual */
+.vk-help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.vk-help-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-top: 4px solid var(--book); }
+.vk-help-top { display: flex; align-items: center; gap: 14px; }
+.vk-help-top img { flex: none; }
+.vk-help-top h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; color: var(--vk-ink); }
+.vk-help-kind { font-size: 12.5px; font-weight: 600; color: var(--vk-text-2); }
+.vk-help-card p { margin: 0; flex: 1; font-size: 14px; line-height: 1.5; color: var(--vk-text); }
+.vk-help-info { font-size: 13px; color: var(--vk-text-2); }
+.vk-help-do { display: flex; gap: 10px; }
+.vk-help-do .vk-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.vk-help-do .vk-btn-primary { background: var(--book); border-color: var(--book); color: #fff; }
+.vk-help-tip { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 18px; font-size: 14px; color: var(--vk-text); }
+.vk-help-tip .fa { font-size: 20px; color: #D9912B; }
+#HelpHeader .vk-abtn { text-decoration: none; }
+html[data-theme="dark"] .vk-help-do .vk-btn-primary { border-color: rgba(255, 255, 255, .28); }
+@media (max-width: 760px) { #HelpHeader .vk-abtn span { display: inline; } }   /* the one button here keeps its words on a phone */

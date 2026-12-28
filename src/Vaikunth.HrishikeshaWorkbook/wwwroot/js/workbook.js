@@ -36,8 +36,26 @@
     WB.si = 0;
     function sh() { return book.sheets[WB.si]; }
     WB.sh = sh;
-    WB.cell = function (a, create) { var c = sh().cells[a]; if (!c && create) c = sh().cells[a] = { input: "" }; return c; };
-    WB.isEmptyCell = function (c) { return !c || (!c.input && !c.bold && !c.italic && !c.underline && !c.strike && !c.font && !c.size && !c.fill && !c.color && !c.align && !c.valign && !c.wrap && !c.indent && !c.rot && !c.format && c.decimals == null && !c.border && !c.link); };
+    WB.cell = function (a, create) { var c = sh().cells[a]; if (!c && create) c = sh().cells[a] = blank(a); return c; };
+    /** Is a's column one that was unlocked as a whole? openCols holds [first, last] pairs. */
+    function openCol(s, a) { var p = s.openCols && s.openCols.length ? E.parseAddr(a) : null; return !!p && s.openCols.some(function (x) { return p.c >= x[0] && p.c <= x[1]; }); }
+    /** A new empty cell. In a column that was unlocked as a whole it starts unlocked, like the rest of the column. */
+    function blank(a) { return openCol(sh(), a) ? { input: "", unlocked: true } : { input: "" }; }
+    /** True when sheet protection keeps cell a from being changed. */
+    WB.isLocked = function (a, s) { s = s || sh(); if (!s.protected) return false; var c = s.cells[a]; if (c) return !c.unlocked; return !openCol(s, a); };
+    /** True when every cell of range g may be changed; says why when not. */
+    WB.openFor = function (g, quiet) {
+        if (!sh().protected) return true;
+        var ok = (g.c2 - g.c1 + 1) * (g.r2 - g.r1 + 1) <= 1000000;
+        for (var r = g.r1; ok && r <= g.r2; r++) for (var c = g.c1; ok && c <= g.c2; c++) if (WB.isLocked(E.addr(c, r))) ok = false;
+        if (!ok && !quiet) lockedToast();
+        return ok;
+    };
+    function lockedToast() { VK.toast("These cells are locked because the sheet is protected. To change them, use Unprotect sheet on the Review tab.", "info"); }
+    WB.lockedToast = lockedToast;
+    /** Puts cell x (or nothing) at address a, keeping an unlocked cell of a protected sheet unlocked. */
+    function put(a, x) { var was = sh().cells[a]; if (sh().protected && (was ? was.unlocked : blank(a).unlocked)) { x = x || { input: "" }; x.unlocked = true; } if (x) sh().cells[a] = x; else delete sh().cells[a]; }
+    WB.isEmptyCell = function (c) { return !c || (!c.input && !c.bold && !c.italic && !c.underline && !c.strike && !c.font && !c.size && !c.fill && !c.color && !c.align && !c.valign && !c.wrap && !c.indent && !c.rot && !c.format && c.decimals == null && !c.border && !c.link && !c.unlocked); };
     WB.tidy = function (a) { if (WB.isEmptyCell(sh().cells[a])) delete sh().cells[a]; };
 
     E.host = {
@@ -505,8 +523,37 @@
         return { x: x1, y: y1, w: Math.max(2, x2 - x1), h: Math.max(2, y2 - y1) };
     }
     WB.boxOf = boxOf;
-    function place(el, g) { var b = boxOf(g); if (!b) { el.hidden = true; return; } el.hidden = false; el.style.left = b.x + "px"; el.style.top = b.y + "px"; el.style.width = b.w + "px"; el.style.height = b.h + "px"; }
+    /** Where a frame around these cells shows now. Frozen rows and columns stay put while the rest slides under them,
+        so a frame on frozen cells moves with the view, and any other frame is cut where the frozen part (or the headings) begins. */
+    WB.frameBox = function (g) {
+        var b = boxOf(g); if (!b) return null;
+        var s = sh(), z = VK.zoom / 100 || 1, fr = Math.min(s.freezeRows, s.rows), fc = Math.min(s.freezeCols, s.cols), sx = scroll.scrollLeft / z, sy = scroll.scrollTop / z;
+        var top = sy + (fr ? G.rt[fr + 1] : G.headH), left = sx + (fc ? G.cl[fc] : HEADW), x2 = b.x + b.w, y2 = b.y + b.h, f = { x: b.x, y: b.y, top: top, left: left };
+        if (g.r1 <= fr) { f.y = b.y + sy; f.top = 0; y2 = g.r2 <= fr ? y2 + sy : Math.max(y2, top); }
+        if (g.c1 < fc) { f.x = b.x + sx; f.left = 0; x2 = g.c2 < fc ? x2 + sx : Math.max(x2, left); }
+        f.w = x2 - f.x; f.h = y2 - f.y;
+        return f;
+    };
+    /** Puts an element at x, y and cuts off what would lie over the frozen part. */
+    WB.pinAt = function (el, x, y, f) {
+        el.style.left = x + "px"; el.style.top = y + "px";
+        var t = f.top - 1 - y, l = f.left - 1 - x;
+        el.style.clipPath = t > 0 || l > 0 ? "inset(" + (t > 0 ? t + "px" : "-40px") + " -40px -40px " + (l > 0 ? l + "px" : "-40px") + ")" : "";
+    };
+    /** Frames sit on the lines around the cells: a cell draws only its right and bottom line, so the other two belong to its neighbours. */
+    function place(el, g) { el._g = g; var b = WB.frameBox(g); if (!b) { el.hidden = true; return; } el.hidden = false; WB.pinAt(el, b.x - 1, b.y - 1, b); el.style.width = (b.w + 1) + "px"; el.style.height = (b.h + 1) + "px"; }
     WB.place = place;
+    function placeHandle(g) { var b = WB.frameBox(g); if (b) WB.pinAt(handle, b.x + b.w - 5, b.y + b.h - 5, b); }
+    var framed = [0, 0];
+    /** After a scroll: frames near frozen cells or headings are placed again. */
+    function reframe() {
+        framed = [scroll.scrollLeft, scroll.scrollTop];
+        [selBox, copyBox, fillBox].forEach(function (el) { if (!el.hidden && el._g) place(el, el._g); });
+        if (selBox._g) placeHandle(selBox._g);
+        if (editing) sizeEditor();
+        if (WB.onReframe) WB.onReframe();
+    }
+    scroll.addEventListener("scroll", function () { if (framed[0] !== scroll.scrollLeft || framed[1] !== scroll.scrollTop) reframe(); });
     var headPick = null;   // "c" / "r" / "a" while a whole column, row or sheet is picked from the headings
     WB.select = function (c, r, extend, quiet) {
         if (!quiet) headPick = null;
@@ -535,7 +582,7 @@
         if (fullC || fullR) { var cc = tdMap[E.addr(cur.c, cur.r)]; if (cc) cc.classList.add("wb-cur"); }
         place(selBox, g);
         selBox.classList.toggle("many", many);
-        var b = boxOf(g); if (b) { handle.style.left = (b.x + b.w - 4) + "px"; handle.style.top = (b.y + b.h - 4) + "px"; }
+        placeHandle(g);
         if (clip && clip.live !== false && !copyBox.hidden && clip.si === WB.si) place(copyBox, clip.g);
         var a = E.addr(cur.c, cur.r);
         nameBox.value = many ? E.rangeStr(g) : a;
@@ -579,13 +626,13 @@
     }
     /** Call before every change. Returns false (and says why) when the sheet is protected. */
     WB.mark = function (force) {
-        if (sh().protected && !force) { VK.toast("This sheet is protected. Turn off Protect sheet on the Review tab to change it.", "info"); return false; }
+        if (sh().protected && !force && !WB.granted && (WB.selObj && WB.selObj() || !WB.openFor(WB.range(), true))) { lockedToast(); return false; }
         light = null; push(undo, snap()); redo = [];
         return true;
     };
     /** Like WB.mark, for changes made only through WB.setInput: remembers each cell the first time it changes. */
     WB.markCells = function () {
-        if (sh().protected) { VK.toast("This sheet is protected. Turn off Protect sheet on the Review tab to change it.", "info"); return false; }
+        if (sh().protected && !WB.openFor(WB.range(), true)) { lockedToast(); return false; }
         light = { si: WB.si, cells: {} }; push(undo, light); redo = [];
         return true;
     };
@@ -627,7 +674,7 @@
     WB.commit = function (rebuild) {
         var was = filled; typed = []; light = null; grew = 0; filled = countAll();
         if (overCap(was)) return;
-        if (rebuild) WB.build(); else { E.clear(); render(visible(60, 8)); WB.select(cur.c, cur.r, true, true); } changed();
+        E.clear(); if (rebuild) WB.build(); else { render(visible(60, 8)); WB.select(cur.c, cur.r, true, true); } changed();
     };
     /** After changes made only through WB.setInput (typing, pasting text): works out again only the formulas that use those cells. */
     WB.commitTyped = function () {
@@ -775,19 +822,19 @@
     ed.className = "wb-editor"; ed.rows = 1; ed.spellcheck = false; ed.hidden = true; wrap.appendChild(ed);
     WB.editing = function () { return !!editing; };
     function sizeEditor() {
-        var m = WB.mergeAt(cur.c, cur.r), b = boxOf(m || { c1: cur.c, r1: cur.r, c2: cur.c, r2: cur.r }), el = WB.tdAt(cur.c, cur.r); if (!b) return;
-        ed.style.left = b.x + "px"; ed.style.top = b.y + "px";
+        var m = WB.mergeAt(cur.c, cur.r), b = WB.frameBox(m || { c1: cur.c, r1: cur.r, c2: cur.c, r2: cur.r }), el = WB.tdAt(cur.c, cur.r); if (!b) return;
+        WB.pinAt(ed, b.x - 1, b.y - 1, b);
         // one line tall like the cell; it only grows when the text has more lines (Alt+Enter)
         var lh = parseFloat(getComputedStyle(ed).lineHeight) || 20, lines = ed.value.split("\n").length;
-        ed.style.minWidth = b.w + "px";
+        ed.style.minWidth = (b.w + 1) + "px";
         ed.style.height = (lines > 1 ? Math.max(b.h + 1, lines * lh + 6) : b.h + 1) + "px";
-        ed.style.width = Math.min(560, Math.max(b.w, ed.value.split("\n").reduce(function (mx, l) { return Math.max(mx, l.length); }, 0) * 7.6 + 18)) + "px";
+        ed.style.width = Math.min(560, Math.max(b.w + 1, ed.value.split("\n").reduce(function (mx, l) { return Math.max(mx, l.length); }, 0) * 7.6 + 18)) + "px";
         if (!el) return;
         var cs = el.style; ed.style.fontWeight = cs.fontWeight; ed.style.fontStyle = cs.fontStyle; ed.style.fontFamily = cs.fontFamily; ed.style.fontSize = cs.fontSize; ed.style.textAlign = cs.textAlign;
     }
     WB.startEdit = function (initial, how) {
-        if (sh().protected) { VK.toast("This sheet is protected. Turn off Protect sheet on the Review tab to change it.", "info"); return; }
         var a = E.addr(cur.c, cur.r);
+        if (WB.isLocked(a)) { lockedToast(); if (how === "bar") bar.blur(); return; }
         editing = a; editMode = how || (initial != null ? "enter" : "edit");
         ed.value = initial != null ? initial : ((sh().cells[a] || {}).input || "");
         ed.hidden = false; sizeEditor();
@@ -814,7 +861,7 @@
     function setInput(a, value) {
         remember(a);
         var c = sh().cells[a];
-        if (!c) { c = sh().cells[a] = { input: "" }; grew++; }
+        if (!c) { c = sh().cells[a] = blank(a); grew++; }
         value = String(value);
         typed.push({ si: WB.si, a: a });
         if (value[0] === "=" ) value = autoClose(value);
@@ -1001,7 +1048,7 @@
         }
         function up() {
             document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); tip.hidden = true;
-            if (now === size || !WB.mark()) { WB.build(); return; }
+            if (now === size || !WB.may(isCol ? "formatColumns" : "formatRows") || !WB.mark(sh().protected)) { WB.build(); return; }
             var g = WB.range(), many = isCol ? (g.c1 <= idx && idx <= g.c2 && g.r1 === 1 && g.r2 === sh().rows) : (g.r1 <= idx && idx <= g.r2 && g.c1 === 0 && g.c2 === sh().cols - 1);
             var list = []; if (many) { for (var i = isCol ? g.c1 : g.r1; i <= (isCol ? g.c2 : g.r2); i++) list.push(i); } else list.push(idx);
             list.forEach(function (i) { if (isCol) sh().colW[i] = now; else sh().rowH[i] = now; });
@@ -1034,7 +1081,7 @@
     function endFill() {
         document.removeEventListener("mousemove", fillMove);
         fillBox.hidden = true;
-        var t = drag.to, g = drag.from; if (!t) return;
+        var t = drag.to, g = drag.from; if (!t || !WB.openFor(t)) return;
         if (!WB.mark()) return;
         WB.fillSeries(g, t, t.dir);
         WB.commit();
@@ -1052,11 +1099,11 @@
             targets.forEach(function (idx, k) {
                 var a = vertical ? E.addr(line, idx) : E.addr(idx, line), si2 = k % cells.length, base = cells[dir === "down" || dir === "right" ? si2 : cells.length - 1 - si2];
                 var srcIdx = dir === "down" || dir === "right" ? (vertical ? g.r1 : g.c1) + si2 : (vertical ? g.r2 : g.c2) - si2;
-                if (!base) { delete sh().cells[a]; return; }
+                if (!base) { put(a, null); return; }
                 var c = JSON.parse(JSON.stringify(base));
                 if (String(c.input)[0] === "=") c.input = E.shift(c.input, vertical ? 0 : idx - srcIdx, vertical ? idx - srcIdx : 0);
                 else if (pattern) c.input = pattern(dir === "down" || dir === "right" ? k + 1 : -(k + 1));
-                sh().cells[a] = c;
+                put(a, c);
             });
         });
     };
@@ -1159,7 +1206,7 @@
         if (e.key !== "Enter") return;
         e.preventDefault();
         var t = nameBox.value.trim(), def = E.host.name(t), g;
-        if (def) { var m = /^(?:(?:'([^']+)'|([^!]+))!)?(.+)$/.exec(def), sIdx = m[1] || m[2] ? E.host.sheetIndex(m[1] || m[2]) : WB.si; if (sIdx >= 0 && sIdx !== WB.si) WB.goSheet(sIdx); g = E.parseRange(m[3]); }
+        if (def) { var m = /^(?:(?:'([^']+)'|([^!]+))!)?(.+)$/.exec(def), sIdx = m[1] || m[2] ? E.host.sheetIndex(m[1] || m[2]) : WB.si; if (sIdx >= 0 && sIdx !== WB.si) { WB.goSheet(sIdx); if (WB.si !== sIdx) return; } g = E.parseRange(m[3]); }
         else g = E.parseRange(t.toUpperCase());
         if (g) { WB.setRange(g); nameBox.blur(); return; }
         if (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(t) && !E.parseAddr(t)) {
@@ -1188,28 +1235,34 @@
     /** Pastes the copied cells at the selection. how: all | values | formats | formulas | transpose */
     WB.pasteClip = function (how) {
         if (!clip) return false;
+        if (sh().protected) {
+            var tg = WB.range(), one = clip.cells.length === 1 && clip.cells[0].length === 1, th = how === "transpose" ? clip.cells[0].length : clip.cells.length, tw = how === "transpose" ? clip.cells.length : clip.cells[0].length;
+            if (!WB.openFor(one ? tg : { c1: tg.c1, r1: tg.r1, c2: Math.min(MAXC - 1, tg.c1 + tw - 1), r2: Math.min(MAXR, tg.r1 + th - 1) })) return true;
+        }
+        var home = book.sheets[clip.si];
+        if (clip.cut && home && home.protected) for (var rk = clip.g.r1; rk <= clip.g.r2; rk++) for (var ck = clip.g.c1; ck <= clip.g.c2; ck++) if (WB.isLocked(E.addr(ck, rk), home)) { lockedToast(); return true; }
         if (!WB.mark()) return true;
         var g = WB.range(), rows = clip.cells, h = rows.length, w = rows[0].length;
         if (how === "transpose") { var t = []; for (var c = 0; c < w; c++) { t.push([]); for (var r = 0; r < h; r++) t[c].push(rows[r][c]); } rows = t; h = rows.length; w = rows[0].length; }
         // a single copied cell fills the whole selection; otherwise paste once at the top-left
         var reps = (h === 1 && w === 1) ? { r: g.r2 - g.r1 + 1, c: g.c2 - g.c1 + 1 } : { r: h, c: w };
         var src = clip.si === WB.si ? null : book.sheets[clip.si];
-        if (clip.cut) for (var r0 = clip.g.r1; r0 <= clip.g.r2; r0++) for (var c0 = clip.g.c1; c0 <= clip.g.c2; c0++) delete book.sheets[clip.si].cells[E.addr(c0, r0)];
+        if (clip.cut) for (var r0 = clip.g.r1; r0 <= clip.g.r2; r0++) for (var c0 = clip.g.c1; c0 <= clip.g.c2; c0++) { var ka = E.addr(c0, r0), kc = home.cells[ka]; if (home.protected && kc && kc.unlocked) home.cells[ka] = { input: "", unlocked: true }; else delete home.cells[ka]; }
         for (var r1 = 0; r1 < reps.r; r1++) for (var c1 = 0; c1 < reps.c; c1++) {
             var from = rows[r1 % h][c1 % w], a = E.addr(g.c1 + c1, g.r1 + r1);
             if (g.c1 + c1 >= MAXC || g.r1 + r1 > MAXR) continue;
             var dest = sh().cells[a], fromIdx = how === "transpose" ? { r: clip.g.r1 + (c1 % w), c: clip.g.c1 + (r1 % h) } : { r: clip.g.r1 + (r1 % h), c: clip.g.c1 + (c1 % w) };
             var dc = g.c1 + c1 - fromIdx.c, dr = g.r1 + r1 - fromIdx.r;
-            if (!from) { if (how === "all" || how === "transpose") delete sh().cells[a]; else if (how === "formats" && dest) { var keep = dest.input; sh().cells[a] = { input: keep }; WB.tidy(a); } continue; }
+            if (!from) { if (how === "all" || how === "transpose") put(a, null); else if (how === "formats" && dest) { var keep = dest.input; put(a, { input: keep }); WB.tidy(a); } continue; }
             var input = String(from.input || "");
             if (input[0] === "=" && !clip.cut) input = E.shift(input, dc, dr);
             if (how === "values") {
                 var v = input[0] === "=" ? (src ? E.value(clip.si, E.addr(fromIdx.c, fromIdx.r)) : E.value(clip.si, E.addr(fromIdx.c, fromIdx.r))) : null;
-                var x = dest || (sh().cells[a] = { input: "" });
+                var x = dest || (sh().cells[a] = blank(a));
                 x.input = v === null ? input : (E.isErr(v) ? v.e : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v));
-            } else if (how === "formats") { var y = JSON.parse(JSON.stringify(from)); y.input = dest ? dest.input : ""; sh().cells[a] = y; WB.tidy(a); }
-            else if (how === "formulas") { var z = dest || (sh().cells[a] = { input: "" }); z.input = input; }
-            else { var n = JSON.parse(JSON.stringify(from)); n.input = input; sh().cells[a] = n; }
+            } else if (how === "formats") { var y = JSON.parse(JSON.stringify(from)); y.input = dest ? dest.input : ""; put(a, y); WB.tidy(a); }
+            else if (how === "formulas") { var z = dest || (sh().cells[a] = blank(a)); z.input = input; }
+            else { var n = JSON.parse(JSON.stringify(from)); n.input = input; put(a, n); }
         }
         if (clip.cut) { clip.cut = false; clip.live = false; copyBox.hidden = true; }
         WB.commit();
@@ -1221,8 +1274,9 @@
     WB.pasteText = function (text) {
         text = String(text || "").replace(/\r\n?/g, "\n").replace(/\n$/, "");
         if (!text) return;
-        if (!WB.markCells()) return;
         var rows = text.split("\n").map(function (l) { return l.split("\t"); }), g = WB.range();
+        if (sh().protected && !WB.openFor({ c1: g.c1, r1: g.r1, c2: Math.min(MAXC - 1, Math.max(g.c1 + Math.max.apply(null, rows.map(function (r) { return r.length; })) - 1, rows.length === 1 && rows[0].length === 1 ? g.c2 : 0)), r2: Math.min(MAXR, Math.max(g.r1 + rows.length - 1, rows.length === 1 && rows[0].length === 1 ? g.r2 : 0)) })) return;
+        if (!WB.markCells()) return;
         if (rows.length === 1 && rows[0].length === 1 && (g.c1 !== g.c2 || g.r1 !== g.r2)) { WB.eachSel(function (a) { setInput(a, rows[0][0]); }, g); WB.commitTyped(); return; }
         rows.forEach(function (row, i) { row.forEach(function (v, j) { if (g.c1 + j < MAXC && g.r1 + i <= MAXR) setInput(E.addr(g.c1 + j, g.r1 + i), v.trim()); }); });
         WB.commitTyped();

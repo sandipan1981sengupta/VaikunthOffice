@@ -65,6 +65,7 @@
                     </a>
                 }
             }
+            <a class="vk-rail-item @(section == "help" ? "on" : "")" data-section="help" href="/help" aria-current="@(section == "help" ? "page" : null)"><i class="fa fa-life-ring" aria-hidden="true"></i><span>Help</span></a>
             <span class="vk-rail-fill"></span>
             <button type="button" class="vk-rail-btn" title="Notifications" aria-label="Notifications"><i class="fa fa-bell-o" aria-hidden="true"></i><span class="vk-dot"></span></button>
         </nav>
@@ -96,6 +97,7 @@
                             <vk-avatar name="@User.DisplayName()" tone="@User.AvatarTone()" photo-url="@User.PhotoUrl()" size="48" />
                             <span class="vk-who-text"><b>@User.DisplayName()</b><small title="@User.Identity?.Name">@User.Identity?.Name</small><em class="vk-who-role">@roleText</em></span>
                         </div>
+                        <a href="/help" role="menuitem"><i class="fa fa-life-ring" aria-hidden="true"></i> Help and user manuals</a>
                         <button type="button" data-open-dialog="aboutDialog" role="menuitem"><i class="fa fa-question-circle-o"></i> About Vaikunth Desk</button>
                         <button type="button" data-open-dialog="accountDialog" role="menuitem"><i class="fa fa-user-circle-o"></i> My account</button>
                         <button type="button" data-open-dialog="photoDialog" role="menuitem"><i class="fa fa-camera"></i> Profile photo</button>

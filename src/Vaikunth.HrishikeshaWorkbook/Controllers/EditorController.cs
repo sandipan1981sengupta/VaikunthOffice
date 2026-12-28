@@ -37,6 +37,18 @@ public sealed class EditorController : EditorControllerBase
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"));
     }
 
+    // ------------------------------------------------------------ protection passwords
+    public sealed class LockRequest { public string? Password { get; set; } public JsonElement? Lock { get; set; } }
+
+    /// <summary>Without a lock: makes the hash that protects a sheet with this password. With one: says whether the password opens it.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult SheetLock([FromBody] LockRequest q)
+    {
+        var pw = q?.Password ?? "";
+        if (pw.Length > 255) return Json(new { ok = false });
+        return q?.Lock is { ValueKind: JsonValueKind.Object } l ? Json(new { ok = ExcelLock.Check(l, pw) }) : Json(new { ok = pw.Length > 0, made = pw.Length > 0 ? ExcelLock.Make(pw) : null });
+    }
+
     // ------------------------------------------------------------ saving: a large workbook's tiles count towards storage
 
     [HttpPost, ValidateAntiForgeryToken]
