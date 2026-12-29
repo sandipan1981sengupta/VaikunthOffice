@@ -786,7 +786,7 @@
         }
         var i = +el.getAttribute("data-i"), b = SL.slide().boxes[i];
         if (b.kind === "chart") { SL.select([i]); VK.handlers.chartEdit(); return; }
-        if (b.kind === "image") { SL.select([i]); VK.handlers.addImage("fill"); return; }
+        if (b.kind === "image") { SL.select([i]); if (b.canvas && SL.canvasOpen && SL.canvasOpen(b)) return; VK.handlers.addImage("fill"); return; }
         if (b.kind === "video") { SL.select([i]); VK.handlers.addVideo("edit"); return; }
         if (editing !== i) SL.startEdit(i, e.clientX, e.clientY);
     });

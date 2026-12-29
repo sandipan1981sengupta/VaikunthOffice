@@ -5,8 +5,8 @@ window.VKComply = (function () {
     "use strict";
     var VK = window.VK, D = null, tab = "labels", hits = {}, auditItems = [], auditFilter = "";
     var APPS = { pages: ["Akshara Pages", "file-word-o", "#2B5797"], workbook: ["Hrishikesha Workbook", "file-excel-o", "#1E7145"], slides: ["Vishwaroopa Slides", "file-powerpoint-o", "#C2410C"],
-        reader: ["Shashwat Reader", "file-pdf-o", "#B91C1C"], planner: ["Dhruva Planner", "tasks", "#6D28D9"] };
-    var APP_ENUM = { pages: "Pages", workbook: "Workbook", slides: "Slides", reader: "Reader", planner: "Planner" };
+        reader: ["Shashwat Reader", "file-pdf-o", "#B91C1C"], planner: ["Dhruva Planner", "tasks", "#6D28D9"], canvas: ["Ananta Canvas", "sitemap", "#171E3D"] };
+    var APP_ENUM = { pages: "Pages", workbook: "Workbook", slides: "Slides", reader: "Reader", planner: "Planner", canvas: "Canvas" };
     var ACTIONS = {
         open: "Opened", download: "Downloaded", "download-blocked": "Download stopped", print: "Printed", "print-blocked": "Print stopped", "copy-blocked": "Copy stopped",
         "share-blocked": "Share stopped", label: "Label set", "label-lowered": "Label lowered", "delete": "Deleted", "delete-blocked": "Delete stopped",

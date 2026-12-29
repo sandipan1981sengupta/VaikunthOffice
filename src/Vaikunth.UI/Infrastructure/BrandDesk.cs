@@ -65,6 +65,9 @@ public sealed class BrandDesk(SuiteData data)
                 if (((string?)bill["sellerName"] ?? "").Length == 0) { bill["sellerName"] = k.Company; bill["sellerGstin"] = k.Gstin; bill["sellerAddress"] = k.Address.Replace("\n", ", "); }
                 if (o["billing"] is null) o["billing"] = bill;
                 break;
+            case SuiteApp.Canvas when k.OnCanvas:
+                o["brand"] = new JsonObject { ["primary"] = k.Primary, ["accent"] = k.Accent };   // the editor makes a theme of these
+                break;
         }
         return o.ToJsonString(JsonSerializerOptions.Web);
     }

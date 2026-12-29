@@ -203,6 +203,10 @@
                 <vk-ribbon-btn cmd="drawing" icon="paint-brush" text="Drawing" tooltip="Draw with the mouse or a pen and put it in the page" />
             </div>
             <vk-ribbon-btn cmd="pgDiagram" icon="sitemap" text="Diagram" size="large" tooltip="Process, cycle, pyramid, tree, list or target" />
+            <vk-ribbon-menu icon="object-group" text="Ananta Canvas" size="large" tooltip="Ananta Canvas | A flowchart, team chart or plan from Ananta Canvas. Double-click it to change it.">
+                <vk-ribbon-item cmd="pgCanvas" icon="object-group" text="From Ananta Canvas…" />
+                <vk-ribbon-item cmd="pgCanvasNew" icon="refresh" text="Bring drawings up to date" />
+            </vk-ribbon-menu>
             <vk-ribbon-btn cmd="pgChart" icon="bar-chart" text="Chart" size="large" tooltip="Column, bar, line, area, pie or doughnut" />
             <vk-ribbon-menu icon="camera" text="Screenshot" size="large" tooltip="Screenshot | A picture of a window or your screen">
                 <vk-ribbon-menu-head text="Screenshot" />
@@ -921,13 +925,13 @@
 
 <vk-dialog id="tableDialog" title="Insert table" icon="table" ok-text="Insert" ok-cmd="insertTableOk" width="340px">
     <div class="pg-two">
-        <vk-input id="tblRows" label="Rows" input-type="number" value="3" />
-        <vk-input id="tblCols" label="Columns" input-type="number" value="3" />
+        <modern-input id="tblRows" name="tblRows" label="Rows" input-type="number" value="3" label-font-size="13.5px"></modern-input>
+        <modern-input id="tblCols" name="tblCols" label="Columns" input-type="number" value="3" label-font-size="13.5px"></modern-input>
     </div>
 </vk-dialog>
 <vk-dialog id="linkDialog" title="Insert link" icon="link" ok-text="Insert" ok-cmd="insertLinkOk">
-    <vk-input id="linkText" label="Text to show" icon="font" placeholder="Leave empty to use the selected text" />
-    <vk-input id="linkUrl" label="Address" icon="globe" placeholder="https:// or mailto:" />
+    <modern-input id="linkText" name="linkText" label="Text to show" placeholder="Leave empty to use the selected text" label-font-size="13.5px"></modern-input>
+    <modern-input id="linkUrl" name="linkUrl" label="Address" placeholder="https:// or mailto:" label-font-size="13.5px"></modern-input>
     <div id="linkBookmarks" class="pg-chips"></div>
 </vk-dialog>
 <vk-dialog id="pgAddinsDialog" title="Add-ins" icon="puzzle-piece" subtitle="Small tools built into Akshara Pages. Select words first for the ones that work on a selection." cancel-text="Close" width="640px">
@@ -943,11 +947,11 @@
     </div>
 </vk-dialog>
 <vk-dialog id="findDialog" title="Find and replace" icon="search" cancel-text="Close" width="460px">
-    <vk-input id="findText" label="Find" icon="search" />
-    <vk-input id="replaceText" label="Replace with" icon="exchange" />
+    <modern-input id="findText" name="findText" label="Find" label-font-size="13.5px"></modern-input>
+    <modern-input id="replaceText" name="replaceText" label="Replace with" label-font-size="13.5px"></modern-input>
     <div class="pg-checks">
-        <label><input type="checkbox" id="findCase" /> Match case</label>
-        <label><input type="checkbox" id="findWhole" /> Whole words only</label>
+        <modern-checkbox id="findCase" label="Match case" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="findWhole" label="Whole words only" label-font-size="13.5px"></modern-checkbox>
         <span id="findCount" class="pg-bs-muted"></span>
     </div>
     <div class="pg-btnrow">
@@ -970,20 +974,20 @@
     <canvas id="drawCanvas" width="640" height="360" class="pg-draw"></canvas>
 </vk-dialog>
 <vk-dialog id="eqDialog" title="Equation" icon="superscript" ok-text="Insert" ok-cmd="equationOk" width="520px">
-    <vk-input id="eqText" label="Formula" placeholder="E = mc^2" />
+    <modern-input id="eqText" name="eqText" label="Formula" placeholder="E = mc^2" label-font-size="13.5px"></modern-input>
     <div class="pg-glyphs eq">@foreach (var s in "± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ ∫ ∂ π θ α β γ Δ λ μ σ ω → ⇒ ∈ ∉ ⊂ ∪ ∩ ∀ ∃ °".Split(' ')) {<button type="button" data-eq="@s">@s</button>}</div>
     <div class="pg-eq-preview" id="eqPreview"></div>
     <p class="pg-bs-muted">^ raises, _ lowers: x^2, a_n, e^(i pi). frac(a, b) a fraction, sqrt(…) a root, sum(i=1, n) / int(a, b) with limits, binom(n, k), bar(x), lim(h->0). Greek: pi, theta, sigma… Double-click an equation in the page to edit it.</p>
 </vk-dialog>
 <vk-dialog id="sourceDialog" title="Add a source" icon="book" ok-text="Add" ok-cmd="sourceOk" width="480px">
-    <select id="srcType" class="vk-rsel pg-wide"><option value="book">Book</option><option value="web">Web page</option><option value="article">Journal article</option><option value="report">Report</option></select>
-    <vk-input id="srcAuthor" label="Author" placeholder="Last name, First name; more names with ;" />
-    <vk-input id="srcTitle" label="Title" />
+    <modern-dropdown-with-label id="srcType" name="srcType" label="Kind of source" native="true"><option value="book">Book</option><option value="web">Web page</option><option value="article">Journal article</option><option value="report">Report</option></modern-dropdown-with-label>
+    <modern-input id="srcAuthor" name="srcAuthor" label="Author" placeholder="Last name, First name; more names with ;" label-font-size="13.5px"></modern-input>
+    <modern-input id="srcTitle" name="srcTitle" label="Title" label-font-size="13.5px"></modern-input>
     <div class="pg-two">
-        <vk-input id="srcYear" label="Year" />
-        <vk-input id="srcPublisher" label="Publisher or site" />
+        <modern-input id="srcYear" name="srcYear" label="Year" label-font-size="13.5px"></modern-input>
+        <modern-input id="srcPublisher" name="srcPublisher" label="Publisher or site" label-font-size="13.5px"></modern-input>
     </div>
-    <vk-input id="srcUrl" label="Web address" placeholder="https://" />
+    <modern-input id="srcUrl" name="srcUrl" label="Web address" placeholder="https://" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 <vk-dialog id="sourcesDialog" title="Sources" icon="folder-open-o" cancel-text="Close" width="560px">
     <div class="pg-sources" id="sourcesManage"></div>
@@ -995,7 +999,7 @@
     <div id="a11yList" class="pg-a11y"></div>
 </vk-dialog>
 <vk-dialog id="promptDialog" title="Type it" icon="pencil" ok-text="OK" ok-cmd="promptOk" width="420px">
-    <vk-input id="promptText" label="Text" />
+    <modern-input id="promptText" name="promptText" label="Text" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 <vk-dialog id="shortcutDialog" title="Keyboard shortcuts" icon="keyboard-o" cancel-text="Close" width="560px">
     <div class="pg-keys">

@@ -1,20 +1,20 @@
-/* Vaikunth Desk · modern fields everywhere (v46).
-   Every native <select> and date box in every app is shown as the suite's modern dropdown (with search on long
-   lists) and modern date picker. The native element stays in the page, hidden, and keeps the value, so every
-   existing script that reads .value or listens for "change" works unchanged. Opt out with data-native.
-   No libraries; ES5. */
+/* Vaikunth Desk · one look for every field.
+   The taghelper controls (modern-dropdown-with-label, modern-datepicker-with-label) draw themselves. This file gives the
+   same drop-down and the same date picker to every plain <select> and date box: the ones written with native="true" and
+   the ones the scripts make. The plain field stays in the page, hidden, and keeps the value (dates as yyyy-mm-dd), so
+   scripts that read .value or listen for "change" work unchanged. Opt out with data-native. ES5; dates use flatpickr. */
 (function () {
     "use strict";
     if (window.VKFields) return;
     var DONE = "vkxDone", open = null;
     // the modern date pickers (and their calendar popups: month list, year box) keep their own look
     function skip(el) {
-        return el.hasAttribute("data-native") || (el.tagName === "SELECT" && (el.multiple || el.size > 1)) || el.closest("[data-native],.modern-dropdown,.modern-dropdown-with-label,.vkx-dd,.flatpickr-calendar,.modern-datepicker,.modern-datepicker-with-label,.modern-month-year-picker") ||
+        return el.hasAttribute("data-native") || (el.tagName === "SELECT" && (el.multiple || el.size > 1)) || el.closest("[data-native],.modern-dropdown,.modern-dropdown-with-label,.vkx-dd,.flatpickr-calendar,.modern-datepicker,.modern-datepicker-with-label,.mdpwl-field,.modern-month-year-picker") ||
             /(^|\s)(flatpickr-|numInput|cur-year)/.test(el.className || "");
     }
     function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function fire(el) { el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }
-    var CHEV = "<svg class='vkx-arrow' width='12' height='12' viewBox='0 0 12 12' fill='none'><path d='M2.5 4.5L6 8L9.5 4.5' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+    var CHEV = "<svg class='vkx-arrow ddwl-arrow' width='12' height='12' viewBox='0 0 12 12' fill='none'><path d='M2.5 4.5L6 8L9.5 4.5' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>";
 
     // ------------------------------------------------------------------ the popup layer (on <body>, so dialogs never clip it)
     var pop = document.createElement("div"); pop.className = "vkx-pop"; pop.hidden = true; pop.setAttribute("role", "listbox");
@@ -39,27 +39,27 @@
 
     // ------------------------------------------------------------------ dropdowns
     function label(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.text : (sel.getAttribute("placeholder") || "Pick one"); }
-    function sync(sel) { var b = sel[DONE]; if (!b) return; b.querySelector(".vkx-selected").textContent = label(sel); b.classList.toggle("vkx-disabled", sel.disabled); b.querySelector(".vkx-toggle").disabled = sel.disabled; }
+    function sync(sel) { var b = sel[DONE]; if (!b) return; b.querySelector(".vkx-selected").textContent = label(sel); b.classList.toggle("vkx-empty", sel.selectedIndex < 0); b.classList.toggle("vkx-disabled", sel.disabled); b.querySelector(".vkx-toggle").disabled = sel.disabled; }
     function listHtml(sel, q) {
         var h = "", n = 0, grp = null;
         [].forEach.call(sel.options, function (o, i) {
             if (o.hidden) return;
             if (q && o.text.toLowerCase().indexOf(q) < 0) return;
             var g = o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : null;
-            if (g !== grp) { grp = g; if (g) h += "<div class='vkx-group'>" + esc(g) + "</div>"; }
+            if (g !== grp) { grp = g; if (g) h += "<li class='vkx-group'>" + esc(g) + "</li>"; }
             var st = o.getAttribute("style") || ""; var ff = /font-family/.test(st) ? " style='" + esc(st) + "'" : "";
-            h += "<div class='vkx-opt" + (i === sel.selectedIndex ? " on" : "") + (o.disabled ? " off" : "") + "' data-i='" + i + "' role='option'" + ff + "><span>" + esc(o.text) + "</span>" + (i === sel.selectedIndex ? "<i class='vkx-tick'></i>" : "") + "</div>";
+            h += "<li class='vkx-opt ddwl-option" + (i === sel.selectedIndex ? " on selected" : "") + (o.disabled ? " off" : "") + "' data-i='" + i + "' role='option'" + ff + ">" + (esc(o.text) || "&nbsp;") + "</li>";
             n++;
         });
-        return n ? h : "<div class='vkx-none'>No matches found</div>";
+        return n ? h : "<li class='ddwl-no-results'>No matches found</li>";
     }
     function openList(sel) {
         mountPop(); var box = sel[DONE];
         if (open && open.el === sel) { closePop(); return; }
         closePop(); open = { el: sel, box: box }; box.classList.add("open");
-        var many = sel.options.length > 8;
-        pop.className = "vkx-pop vkx-ddpop";
-        pop.innerHTML = (many ? "<div class='vkx-search-wrap'><input type='text' class='vkx-search' placeholder='Search…' autocomplete='off' /></div>" : "") + "<div class='vkx-list'>" + listHtml(sel, "") + "</div>";
+        var many = sel.options.length > 3;
+        pop.className = "vkx-pop ddwl-menu";
+        pop.innerHTML = (many ? "<div class='ddwl-search-wrap'><input type='text' class='vkx-search ddwl-search' placeholder='🔍 Search...' autocomplete='off' /></div>" : "") + "<ul class='vkx-list ddwl-options'>" + listHtml(sel, "") + "</ul>";
         place(box.querySelector(".vkx-toggle"), 160);
         var on = pop.querySelector(".vkx-opt.on"); if (on) on.scrollIntoView({ block: "nearest" });
         var s = pop.querySelector(".vkx-search");
@@ -70,23 +70,21 @@
         }
     }
     function choose(i) {
-        if (!open || open.kind) return; var sel = open.el, o = sel.options[i]; if (!o || o.disabled) return;
+        if (!open) return; var sel = open.el, o = sel.options[i]; if (!o || o.disabled) return;
         var changed = sel.selectedIndex !== i; sel.selectedIndex = i; sync(sel); closePop();
         sel[DONE].querySelector(".vkx-toggle").focus();
         if (changed) fire(sel);
     }
     function keys(e) {
-        if (!open || open.kind) return;
+        if (!open) return;
         var opts = [].slice.call(pop.querySelectorAll(".vkx-opt:not(.off)")), cur = pop.querySelector(".vkx-opt.hot") || pop.querySelector(".vkx-opt.on"), k = opts.indexOf(cur);
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); k = Math.max(0, Math.min(opts.length - 1, k + (e.key === "ArrowDown" ? 1 : -1))); opts.forEach(function (o) { o.classList.remove("hot"); }); if (opts[k]) { opts[k].classList.add("hot"); opts[k].scrollIntoView({ block: "nearest" }); } }
-        else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); var t = cur || opts[0]; if (t) choose(+t.getAttribute("data-i")); }
+        else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); var t = cur && opts.indexOf(cur) >= 0 ? cur : opts[0]; if (t) choose(+t.getAttribute("data-i")); }
         else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); var b = open.box; closePop(); b.querySelector("button").focus(); }
     }
     pop.addEventListener("mousedown", function (e) { if (!e.target.closest(".vkx-search")) e.preventDefault(); });
     pop.addEventListener("click", function (e) {
         var o = e.target.closest(".vkx-opt"); if (o) { choose(+o.getAttribute("data-i")); return; }
-        var d = e.target.closest("[data-d]"); if (d && open && open.kind === "date") { setDate(open.el, d.getAttribute("data-d")); return; }
-        var m = e.target.closest("[data-m]"); if (m && open && open.kind === "date") { open.view = shift(open.view, +m.getAttribute("data-m")); drawCal(); }
     });
     function enhanceSelect(sel) {
         if (sel[DONE] || skip(sel)) return;
@@ -94,7 +92,8 @@
         box.className = "vkx-dd"; if (sel.className) box.className += " vkx-from-" + sel.className.split(/\s+/)[0];
         var w = sel.style.width || sel.getAttribute("width"); if (w) box.style.width = w;
         if (sel.closest(".vk-ribbon,.vk-rmenu-pop,.vk-status")) box.classList.add("vkx-compact");
-        box.innerHTML = "<button type='button' class='vkx-toggle' aria-haspopup='listbox'" + (sel.id ? " aria-labelledby='" + esc(sel.id) + "'" : "") + "><span class='vkx-selected'></span>" + CHEV + "</button>";
+        var small = box.classList.contains("vkx-compact");   // on the ribbon it stays as low as the buttons beside it
+        box.innerHTML = "<button type='button' class='vkx-toggle" + (small ? "" : " ddwl-toggle") + "' aria-haspopup='listbox'" + (sel.id ? " aria-labelledby='" + esc(sel.id) + "'" : "") + "><span class='vkx-selected ddwl-selected'></span>" + CHEV + "</button>";
         sel.parentNode.insertBefore(box, sel); box.appendChild(sel);
         sel.classList.add("vkx-native"); sel.tabIndex = -1; sel[DONE] = box;
         var t = box.querySelector(".vkx-toggle");
@@ -110,43 +109,43 @@
         sync(sel);
     }
 
-    // ------------------------------------------------------------------ date boxes: a calendar of our own
-    var MONTHS = [], DAYS = [];
-    (function () { for (var m = 0; m < 12; m++) MONTHS.push(new Date(2026, m, 1).toLocaleString(undefined, { month: "long" })); for (var d = 0; d < 7; d++) DAYS.push(new Date(2026, 1, 2 + d).toLocaleString(undefined, { weekday: "short" }).slice(0, 2)); })();
-    function iso(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
+    // ------------------------------------------------------------------ date boxes: the field and calendar of modern-datepicker-with-label
+    var dateNo = 0;
     function parse(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
-    function shift(v, n) { return new Date(v.getFullYear(), v.getMonth() + n, 1); }
-    function nice(v) { var d = parse(v); return d ? d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""; }
-    function syncDate(inp) { var b = inp[DONE]; if (!b) return; var t = nice(inp.value); var s = b.querySelector(".vkx-selected"); s.textContent = t || inp.getAttribute("placeholder") || "Pick a date"; s.classList.toggle("vkx-ph", !t); b.classList.toggle("vkx-disabled", inp.disabled); }
-    function drawCal() {
-        var v = open.view, sel = parse(open.el.value), today = iso(new Date()), first = new Date(v.getFullYear(), v.getMonth(), 1), off = (first.getDay() + 6) % 7, h = "";
-        var min = open.el.min, max = open.el.max;
-        h += "<div class='vkx-cal-head'><button type='button' data-m='-12' title='Year before'>«</button><button type='button' data-m='-1' title='Month before'>‹</button><b>" + MONTHS[v.getMonth()] + " " + v.getFullYear() + "</b><button type='button' data-m='1' title='Next month'>›</button><button type='button' data-m='12' title='Next year'>»</button></div><div class='vkx-cal-grid'>";
-        DAYS.forEach(function (d) { h += "<span class='vkx-dow'>" + esc(d) + "</span>"; });
-        for (var i = 0; i < 42; i++) {
-            var d = new Date(v.getFullYear(), v.getMonth(), 1 - off + i), k = iso(d), out = d.getMonth() !== v.getMonth(), bad = (min && k < min) || (max && k > max);
-            h += "<button type='button' class='vkx-day" + (out ? " out" : "") + (k === today ? " today" : "") + (sel && k === iso(sel) ? " on" : "") + "'" + (bad ? " disabled" : " data-d='" + k + "'") + ">" + d.getDate() + "</button>";
-        }
-        h += "</div><div class='vkx-cal-foot'><button type='button' data-d='" + today + "'>Today</button>" + (open.el.required ? "" : "<button type='button' data-d=''>Clear</button>") + "</div>";
-        pop.innerHTML = h;
-    }
-    function setDate(inp, v) { var ch = inp.value !== v; setVal.call(inp, v); syncDate(inp); closePop(); if (ch) fire(inp); }
-    function openCal(inp) {
-        mountPop(); if (open && open.el === inp) { closePop(); return; }
-        closePop(); var box = inp[DONE]; open = { el: inp, box: box, kind: "date", view: parse(inp.value) || new Date() }; open.view = new Date(open.view.getFullYear(), open.view.getMonth(), 1);
-        box.classList.add("open"); pop.className = "vkx-pop vkx-calpop"; drawCal(); place(box.querySelector(".vkx-toggle"), 270);
+    function iso(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
+    function syncDate(inp) {
+        var b = inp[DONE]; if (!b) return; var fp = b.fp, d = parse(inp.value);
+        if (d) fp.setDate(d, false); else if (fp.input.value) fp.clear(false);
+        fp.input.disabled = inp.disabled; b.classList.toggle("mdpwl-disabled", inp.disabled); fp.set("clickOpens", !inp.disabled);
+        b.classList.toggle("has-value", !!d && !inp.required && !inp.disabled);
     }
     function enhanceDate(inp) {
-        if (inp[DONE] || skip(inp)) return;
-        var box = document.createElement("div"); box.className = "vkx-dd vkx-date";
-        if (inp.style.width) box.style.width = inp.style.width;
-        box.innerHTML = "<button type='button' class='vkx-toggle'><span class='vkx-selected'></span><svg class='vkx-cal-ico' width='15' height='15' viewBox='0 0 16 16' fill='none'><rect x='1.5' y='2.5' width='13' height='12' rx='2.5' stroke='currentColor' stroke-width='1.4'/><path d='M1.5 6.5h13M5 1v3M11 1v3' stroke='currentColor' stroke-width='1.4' stroke-linecap='round'/></svg></button>";
+        if (inp[DONE] || skip(inp) || !window.flatpickr) return;
+        var box = document.createElement("div"), id = (inp.id || "vkxDate" + (++dateNo)) + "_shown", dlg = inp.closest("dialog"), ph = inp.getAttribute("placeholder");
+        box.className = "vkx-date mdpwl-field"; if (inp.style.width) box.style.width = inp.style.width;
+        box.innerHTML = "<input type='text' id='" + esc(id) + "' class='mdpwl-input' readonly placeholder='" + esc(ph || "dd-mm-yyyy") + "'" + (inp.title ? " title='" + esc(inp.title) + "'" : "") + " />" +
+            "<button type='button' class='vkx-clear' tabindex='-1' title='Clear the date' aria-label='Clear the date'><svg width='14' height='14' viewBox='0 0 16 16' fill='none'><path d='M3 3L13 13M13 3L3 13' stroke='currentColor' stroke-width='1.6' stroke-linecap='round'/></svg></button>" +
+            "<span class='mdpwl-icon'><i class='bi bi-calendar3'></i></span>";
         inp.parentNode.insertBefore(box, inp); box.appendChild(inp);
-        inp.classList.add("vkx-native"); inp.tabIndex = -1; inp[DONE] = box;
-        var t = box.querySelector(".vkx-toggle");
-        t.addEventListener("click", function () { if (!inp.disabled) openCal(inp); });
-        t.addEventListener("keydown", function (e) { if (e.key === "Escape" && open) { e.stopPropagation(); closePop(); } });
+        inp.classList.add("vkx-native"); inp.tabIndex = -1;
+        var face = box.firstChild;
+        if (window.jQuery) jQuery(face).data("mdpwl-inited", true);   // the control's own start-up must not set it up a second time
+        function float(a, b, fp) { if (dlg && window.mdpwlFloat) mdpwlFloat(a, b, fp); }
+        var opt = {
+            disableMobile: true, dateFormat: "d-m-Y", allowInput: false, clickOpens: !inp.disabled,
+            onOpen: [function (a, b, fp) { fp.set("minDate", parse(inp.min) || undefined); fp.set("maxDate", parse(inp.max) || undefined); }, float],
+            onMonthChange: float, onYearChange: float,
+            onChange: function (ds) { var v = ds[0] ? iso(ds[0]) : ""; if (inp.value === v) return; setVal.call(inp, v); syncDate(inp); fire(inp); }
+        };
+        if (dlg) { opt.appendTo = dlg; opt.position = function (fp) { float([], "", fp); }; }   // a window is in the top layer: its calendar lives inside it
+        box.fp = flatpickr(face, opt); inp[DONE] = box;
+        box.querySelector(".mdpwl-icon").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (!inp.disabled) box.fp.open(); });
+        box.querySelector(".vkx-clear").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); box.fp.clear(); });
+        // <label for="id"> points at the hidden box: send the click to the one that shows
+        if (inp.id) [].forEach.call(document.querySelectorAll("label[for='" + inp.id.replace(/'/g, "") + "']"), function (l) { l.htmlFor = id; });
+        inp.addEventListener("focus", function () { face.focus(); });
         inp.addEventListener("change", function () { syncDate(inp); });
+        new MutationObserver(function () { syncDate(inp); }).observe(inp, { attributes: true, attributeFilter: ["disabled", "required"] });
         syncDate(inp);
     }
 

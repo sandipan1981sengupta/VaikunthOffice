@@ -1,0 +1,56 @@
+@model AiHelpState
+@inject IClaudeHelp Claude
+@{
+    ViewData["Title"] = "AI help";
+    ViewData["Section"] = "aihelp";
+    ViewData["HeadSub"] = User.TenantName();
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";
+    var india = new System.Globalization.CultureInfo("en-IN");
+    string Rs(decimal v) => "₹" + v.ToString(v < 100 ? "N2" : "N0", india);
+    var months = Model.Months.OrderByDescending(m => m.Key).ToList();
+}
+@section Styles { <link rel="stylesheet" href="~/_content/Vaikunth.UI/css/suite-pages.css" asp-append-version="true" /> }
+<div class="vk-admin-ws vks-page" id="aiPage">
+    <vk-action-header id="AiHeader" heading="AI help" icon="magic" subtitle="One switch for your whole company. Everything also works without AI." />
+    <section class="vk-glass-card vks-card">
+        @if (Claude.HasKey)
+        {
+            <modern-checkbox label-font-size="14px" id="aiOn" name="On" label="Use AI help in our company" desc-text="People can then ask the AI from inside the apps" checked="@Model.On" is-toggle-button="true"></modern-checkbox>
+            @if (Model.ChangedUtc is { } at)
+            {
+                <p class="vks-ai-by"><span>Last changed by</span> <b translate="no">@Model.ByName</b>, @at.AddMinutes(330).ToString("d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</p>
+            }
+        }
+        else
+        {
+            <p class="vks-empty">AI help isn't set up on this server yet. The person who runs the server adds a key, and then you can switch it on here.</p>
+        }
+        <h2>What happens when it is on</h2>
+        <ul class="vks-ai-list">
+            <li>When someone asks the AI, the text or the picture they ask about goes to Anthropic, the company that makes the AI.</li>
+            <li>Nothing is sent by itself. The person sees the estimated cost first and has to press a button.</li>
+            <li>Files with a label that stops copying or sharing are never sent.</li>
+            <li>Every use is written in the audit log under Compliance.</li>
+        </ul>
+        @if (Claude.MonthlyLimit > 0)
+        {
+            <p class="vks-ai-by">Your company can use up to @Rs(Claude.MonthlyLimit) a month. After that the AI stops until the next month.</p>
+        }
+    </section>
+    @if (months.Count > 0)
+    {
+        <section class="vk-glass-card vks-card">
+            <h2>What was used</h2>
+            <table class="vks-ai-use"><thead><tr><th>Month</th><th>Times asked</th><th>Estimated cost</th></tr></thead><tbody>
+            @foreach (var m in months)
+            {
+                <tr><td>@DateTime.ParseExact(m.Key, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</td><td>@m.Value.Asks.ToString("N0", india)</td><td>@Rs(m.Value.Rupees)</td></tr>
+            }
+            </tbody></table>
+        </section>
+    }
+</div>
+@section Scripts {
+    <script src="~/_content/Vaikunth.UI/js/suite-pages.js" asp-append-version="true"></script>
+    <script>VKSuitePages.aiHelp();</script>
+}

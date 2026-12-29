@@ -1,5 +1,5 @@
 @inject CurrentApp Current
-@* Full-window layout for the five app editors: the app bar, the ribbon, the work area and the status bar
+@* Full-window layout for the six app editors: the app bar, the ribbon, the work area and the status bar
    come from the app's own Editor/Index view (sections). *@
 <!DOCTYPE html>
 <html lang="en">
@@ -25,6 +25,7 @@
             SuiteApp.Workbook => ("Excel", ".xlsx", "fa-file-excel-o", "Microsoft Excel"),
             SuiteApp.Slides => ("PowerPoint", ".pptx", "fa-file-powerpoint-o", "Microsoft PowerPoint"),
             SuiteApp.Reader => ("PDF", ".pdf", "fa-file-pdf-o", "any PDF reader"),
+            SuiteApp.Canvas => ("Visio drawing", ".vsdx", "fa-sitemap", "Microsoft Visio 2013 and later, and other diagram programs"),
             SuiteApp.Planner => ("Excel", ".xlsx", "fa-file-excel-o", "Microsoft Excel (one row per task)"),
             _ => ("Word", ".docx", "fa-file-word-o", "Microsoft Word")
         };
@@ -40,7 +41,7 @@
                 <i class="fa @icon"></i>
                 <span><b>Download as @fmt (@ext)</b><small>Saves a copy on this computer that opens in @opensIn. The copy on the server stays as it is.</small></span>
             </button>
-            @if (Current.Info.Key is "pages" or "workbook" or "slides")
+            @if (Current.Info.Key is "pages" or "workbook" or "slides" or "canvas")
             {
                 <button type="button" class="vk-file-act" data-cmd="fileToReader">
                     <i class="fa fa-file-pdf-o"></i>

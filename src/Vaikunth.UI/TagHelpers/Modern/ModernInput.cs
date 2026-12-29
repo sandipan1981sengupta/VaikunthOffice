@@ -146,6 +146,9 @@ namespace Vaikunth.UI.TagHelpers.Modern
             // ShankhNaad: encode user-supplied text so a quote or < in a re-shown value can't break the markup.
             fieldValue = System.Net.WebUtility.HtmlEncode(fieldValue ?? "");
 
+            // Vaikunth: an apostrophe in the hint text must not end the attribute
+            Placeholder = (Placeholder ?? "").Replace("'", "&#39;");
+
             // Multiline fields are always free text — a numeric/phone/currency
             // textarea doesn't make practical sense — so character filtering
             // (handled in JS by data-input-type) is skipped for <textarea>

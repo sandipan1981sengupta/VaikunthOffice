@@ -1,6 +1,6 @@
 namespace Vaikunth.DtoLibrary;
 
-/// <summary>The seven apps of Vaikunth Desk. The byte value is what the database stores in Vaikunth_Documents.AppKind.</summary>
+/// <summary>The eight apps of Vaikunth Desk. The byte value is what the database stores in Vaikunth_Documents.AppKind.</summary>
 public enum SuiteApp : byte
 {
     /// <summary>Akshara Pages: documents (Word).</summary>
@@ -16,7 +16,9 @@ public enum SuiteApp : byte
     /// <summary>Vaijayanti Days: the calendar (events, meetings, invites).</summary>
     Days = 6,
     /// <summary>Sudarshana Inbox: email between the office's people (and out to other addresses).</summary>
-    Inbox = 7
+    Inbox = 7,
+    /// <summary>Ananta Canvas: diagrams (flowcharts, organisation charts, networks, floor plans).</summary>
+    Canvas = 8
 }
 
 public static class AppRoles
@@ -40,7 +42,7 @@ public static class AppClaims
     public const string PhotoVersion = "photo_v";
 }
 
-/// <summary>Which apps a client has (Vaikunth_Tenants.AppsEnabled). 127 = all seven.</summary>
+/// <summary>Which apps a client has (Vaikunth_Tenants.AppsEnabled). 255 = all eight.</summary>
 [Flags]
 public enum SuiteAppFlags : byte
 {
@@ -52,7 +54,8 @@ public enum SuiteAppFlags : byte
     Planner = 16,
     Days = 32,
     Inbox = 64,
-    All = Pages | Workbook | Slides | Reader | Planner | Days | Inbox
+    Canvas = 128,
+    All = Pages | Workbook | Slides | Reader | Planner | Days | Inbox | Canvas
 }
 
 public static class SuiteAppFlagsExtensions
@@ -66,6 +69,7 @@ public static class SuiteAppFlagsExtensions
         SuiteApp.Planner => SuiteAppFlags.Planner,
         SuiteApp.Days => SuiteAppFlags.Days,
         SuiteApp.Inbox => SuiteAppFlags.Inbox,
+        SuiteApp.Canvas => SuiteAppFlags.Canvas,
         _ => SuiteAppFlags.None
     };
 

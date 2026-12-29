@@ -80,7 +80,7 @@ public sealed class TenantService : ITenantService
             r.G("TenantId"), r.S("Name"), r.S("Slug"), r.I("PlanId"), r.S("PlanName"), r.B("IsActive"), r.Utc("CreatedUtc"),
             r.I("MaxUsers"), r.I("ActiveUsers"), r.L("StorageQuotaBytes"), r.L("StorageUsedBytes"), (SuiteAppFlags)Convert.ToByte(r["AppsEnabled"]),
             r.I("Documents"), r.I("Workbooks"), r.I("Decks"), r.SN("AdminEmail"), r.GN("AdminUserId"), r.B("AdminPending"), r.SN("AdminName"),
-            r["StorageQuotaMbOverride"] is DBNull ? null : Convert.ToInt64(r["StorageQuotaMbOverride"]), r.I("Pdfs"), r.I("Projects"),
+            r["StorageQuotaMbOverride"] is DBNull ? null : Convert.ToInt64(r["StorageQuotaMbOverride"]), r.I("Pdfs"), r.I("Projects"), r.I("Diagrams"),
             r.M("PricePerUser"), r.DN("BillingFrom"), r.DN("BillingHoldUntil"), r.B("BillingBlocked"),
             // the rule columns arrive with Vaikunth_Update.sql; before it runs, every client follows the defaults
             r.Has("DueDay") && r["DueDay"] is not DBNull ? Convert.ToInt32(r["DueDay"]) : null,
@@ -90,7 +90,7 @@ public sealed class TenantService : ITenantService
 
     public async Task<SuiteStatsDto> StatsAsync() =>
         (await _db.QueryAsync("dbo.Vaikunth_Suite_Stats", null, r => new SuiteStatsDto(
-            r.I("Clients"), r.I("ActiveClients"), r.I("Users"), r.I("Documents"), r.I("Workbooks"), r.I("Decks"), r.L("StorageUsedBytes"), r.I("Pdfs"), r.I("Projects")))).First();
+            r.I("Clients"), r.I("ActiveClients"), r.I("Users"), r.I("Documents"), r.I("Workbooks"), r.I("Decks"), r.L("StorageUsedBytes"), r.I("Pdfs"), r.I("Projects"), r.I("Diagrams")))).First();
 
     public async Task<TenantCreateResult> CreateAsync(CreateTenantRequest request)
     {

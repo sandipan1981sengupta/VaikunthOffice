@@ -17,7 +17,7 @@ public sealed record TenantDto(
     int MaxUsers, int ActiveUsers, long StorageQuotaBytes, long StorageUsedBytes, SuiteAppFlags Apps,
     int Documents, int Workbooks, int Decks, string? AdminEmail, Guid? AdminUserId = null, bool AdminPending = false, string? AdminName = null,
     /// <summary>The client's own storage in MB, or null when it uses its plan's.</summary>
-    long? StorageOverrideMb = null, int Pdfs = 0, int Projects = 0,
+    long? StorageOverrideMb = null, int Pdfs = 0, int Projects = 0, int Diagrams = 0,
     /// <summary>The plan's price for one license a month. 0 = free plan, never billed.</summary>
     decimal PricePerUser = 0,
     /// <summary>First month the client pays for (first day of it). Null = not billed yet.</summary>
@@ -36,13 +36,13 @@ public sealed record TenantDto(
     /// <summary>What the client pays a month: licenses × price per user.</summary>
     public decimal MonthlyBill => MaxUsers * PricePerUser;
     public bool IsFree => PricePerUser <= 0;
-    public int Files => Documents + Workbooks + Decks + Pdfs + Projects;
+    public int Files => Documents + Workbooks + Decks + Pdfs + Projects + Diagrams;
     public int StoragePercent => StorageQuotaBytes <= 0 ? 0 : (int)Math.Min(100, StorageUsedBytes * 100 / StorageQuotaBytes);
     public int UserPercent => MaxUsers <= 0 ? 0 : Math.Min(100, ActiveUsers * 100 / MaxUsers);
 }
 
 /// <summary>The numbers at the top of the super admin page.</summary>
-public sealed record SuiteStatsDto(int Clients, int ActiveClients, int Users, int Documents, int Workbooks, int Decks, long StorageUsedBytes, int Pdfs = 0, int Projects = 0);
+public sealed record SuiteStatsDto(int Clients, int ActiveClients, int Users, int Documents, int Workbooks, int Decks, long StorageUsedBytes, int Pdfs = 0, int Projects = 0, int Diagrams = 0);
 
 /// <summary>Create a client with its first admin (Vaikunth_Tenant_Create).</summary>
 public sealed class CreateTenantRequest

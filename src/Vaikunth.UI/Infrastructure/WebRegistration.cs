@@ -68,6 +68,7 @@ public static class WebRegistration
         services.AddDataProtection().SetApplicationName("VaikunthOffice").PersistKeysToFileSystem(new DirectoryInfo(keys));
         services.AddScoped<LinkAccounts>();
         services.AddSingleton<BrandDesk>();   // the company brand kit on new files
+        services.AddSingleton<IClaudeHelp, ClaudeHelp>();   // the one door to the AI: one key, one switch per company
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>

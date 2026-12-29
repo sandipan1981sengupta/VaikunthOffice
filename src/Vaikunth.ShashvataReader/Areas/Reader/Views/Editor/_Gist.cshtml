@@ -1,0 +1,46 @@
+@* Summary: a panel beside the pages (js/reader-gist.js). Gist first, then key points, then chapter by chapter, then questions.
+   Words from the PDF itself are marked translate="no" so the screen language never changes them. *@
+@{
+    var writeIn = new List<(string, string)> { ("own", "The PDF's own language"), ("English", "English"), ("Hindi", "Hindi"), ("Bengali", "Bengali"), ("Marathi", "Marathi"), ("Telugu", "Telugu"), ("Tamil", "Tamil"), ("Gujarati", "Gujarati"), ("Kannada", "Kannada"), ("Malayalam", "Malayalam"), ("Punjabi", "Punjabi"), ("Odia", "Odia"), ("Assamese", "Assamese"), ("Nepali", "Nepali") };
+}
+<aside class="rdg" id="gistPanel" aria-label="Summary" hidden>
+    <header class="rdg-head">
+        <i class="fa fa-magic" aria-hidden="true"></i>
+        <div><b>Summary</b><small id="rdgSub"></small></div>
+        <button type="button" data-rdg="copy" title="Copy this summary" aria-label="Copy this summary"><i class="fa fa-clone"></i></button>
+        <button type="button" data-rdg="pages" title="Open in Akshara Pages" aria-label="Open in Akshara Pages"><i class="fa fa-file-word-o"></i></button>
+        <button type="button" data-rdg="wide" title="Wider or narrower" aria-label="Wider or narrower" class="rdg-wide"><i class="fa fa-arrows-h"></i></button>
+        <button type="button" data-rdg="close" title="Close" aria-label="Close"><i class="fa fa-times"></i></button>
+    </header>
+    <nav class="rdg-tabs" role="tablist">
+        <button type="button" role="tab" data-rdg-tab="gist" aria-selected="true">Gist</button>
+        <button type="button" role="tab" data-rdg-tab="points" aria-selected="false">Key points</button>
+        <button type="button" role="tab" data-rdg-tab="chapters" aria-selected="false">In detail</button>
+        <button type="button" role="tab" data-rdg-tab="ask" aria-selected="false">Ask</button>
+    </nav>
+    <div class="rdg-read" id="rdgRead" role="status" hidden><span></span><div class="rdg-bar"><i></i></div></div>
+    <div class="rdg-note" id="rdgNote" hidden></div>
+    <div class="rdg-body" id="rdgBody" tabindex="0">
+        <section data-rdg-pane="gist"></section>
+        <section data-rdg-pane="points" hidden></section>
+        <section data-rdg-pane="chapters" hidden></section>
+        <section data-rdg-pane="ask" hidden>
+            <div class="rdg-askbox">
+                <modern-input id="rdgQ" name="rdgQ" label="Your question" placeholder="e.g. What is the notice period? When is the payment due?" max-length="500" label-font-size="13.5px"></modern-input>
+                <button type="button" class="vk-btn vk-btn-primary" data-rdg="ask"><i class="fa fa-search"></i> Find the answer</button>
+            </div>
+            <div id="rdgAnswers"></div>
+        </section>
+    </div>
+    <footer class="rdg-foot" id="rdgFoot" hidden>
+        <div data-rdg-foot="off"><small></small></div>
+        <div data-rdg-foot="offer"><button type="button" class="vk-btn vk-btn-light" data-rdg="ai"><i class="fa fa-magic"></i> Write it with AI</button><small id="rdgCost"></small></div>
+        <div data-rdg-foot="sure" class="rdg-sure">
+            <p id="rdgSure"></p>
+            <modern-dropdown-with-label id="rdgLang" name="rdgLang" label="Write in" items="writeIn" value="own" menu-height="220px"></modern-dropdown-with-label>
+            <div><button type="button" class="vk-btn vk-btn-light" data-rdg="aiNo">Cancel</button><button type="button" class="vk-btn vk-btn-primary" data-rdg="aiYes"><i class="fa fa-check"></i> Start</button></div>
+        </div>
+        <div data-rdg-foot="busy"><span id="rdgBusy"></span><button type="button" class="vk-btn vk-btn-light" data-rdg="aiStop">Stop</button></div>
+        <div data-rdg-foot="done"><span class="rdg-seg"><button type="button" data-rdg="free">Free</button><button type="button" data-rdg="useAi">AI</button></span><small id="rdgPaid"></small><button type="button" class="rds-link" data-rdg="ai">Write it again</button></div>
+    </footer>
+</aside>

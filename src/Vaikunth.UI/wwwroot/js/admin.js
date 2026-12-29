@@ -28,7 +28,7 @@ window.VKAdmin = (function ($) {
         }
         return c;
     }
-    function files(c) { return c.docs + c.sheets + c.decks + (c.pdfs || 0) + (c.projects || 0); }
+    function files(c) { return c.docs + c.sheets + c.decks + (c.pdfs || 0) + (c.projects || 0) + (c.diagrams || 0); }
     function width(e, pct) { if (e) e.style.width = Math.max(0, Math.min(100, pct)) + "%"; }
     function rupees(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
     function open(id) { var d = el(id); if (d && !d.open) d.showModal(); }
@@ -74,7 +74,7 @@ window.VKAdmin = (function ($) {
 
         set("selPlan", c.Plan + (c.free ? " (free)" : " · " + rupees(c.price) + " a license"));
         set("selApps", cfg.appNames.filter(function (a) { return (c.apps & a.flag) !== 0; }).map(function (a) { return a.name; }).join(", ") || "None");
-        set("selFiles", files(c) + " (" + c.docs + " documents, " + c.decks + " decks, " + c.sheets + " workbooks, " + c.pdfs + " PDFs, " + c.projects + " projects)");
+        set("selFiles", files(c) + " (" + c.docs + " documents, " + c.decks + " decks, " + c.sheets + " workbooks, " + c.pdfs + " PDFs, " + c.projects + " projects, " + (c.diagrams || 0) + " diagrams)");
         var sa = el("selAdmin");
         if (sa) {
             sa.textContent = "";

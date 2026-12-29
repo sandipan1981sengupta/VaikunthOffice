@@ -25,20 +25,25 @@ public sealed class HelpController : Controller
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Manuals");
 
+    /// <summary>Not an app of its own: the five helpers at /smart. Everyone in a company has them, so everyone sees their manual.</summary>
+    private static readonly SuiteAppInfo Smart = new(default, "smart", "Smart tools", "Five helpers", "#262B6B", "#E8E9F7", "app-smart.svg", "Five helpers for everyday office problems");
+
     private static readonly (SuiteAppInfo App, string About, int Pages)[] Books =
     [
-        (SuiteApps.Pages, "Letters, reports, tables, mail merge, tracked edits, clause library, compare, passwords and printing", 49),
-        (SuiteApps.Slides, "Themes, animations, presenter view, live poll, phone remote, recording and handouts", 55),
-        (SuiteApps.Workbook, "Formulas, dropdowns, charts, PivotTables, linked data, protection, phone forms and all 508 functions", 71),
-        (SuiteApps.Reader, "Edit, sign, USB token, read invoices, fill forms, black out, lock and convert PDFs", 34),
-        (SuiteApps.Planner, "Gantt chart, sprints, people and hours, baselines, ready plans, phone page, client page and GST invoice", 42)
+        (SuiteApps.Pages, "Letters, reports, tables, mail merge, tracked edits, clause library, compare, passwords and printing", 51),
+        (SuiteApps.Slides, "Themes, animations, presenter view, live poll, phone remote, recording and handouts", 56),
+        (SuiteApps.Workbook, "Formulas, dropdowns, charts, PivotTables, linked data, protection, phone forms and all 508 functions", 72),
+        (SuiteApps.Reader, "Summary of any PDF, edit, sign, USB token, read invoices, fill forms, black out, lock and convert PDFs", 37),
+        (SuiteApps.Planner, "Gantt chart, sprints, people and hours, baselines, ready plans, phone page, client page and GST invoice", 43),
+        (SuiteApps.Canvas, "Every shape and command: flowcharts, floor plans in 3D, exact drafting, photo to diagram, .vsdx and .dwg files", 92),
+        (Smart, "Number Guard, Payment Chaser, Tender Desk, Bill Doctor and Speak and it's done, step by step", 18)
     ];
 
     private List<UserManual> Mine()
     {
         var all = User.IsSuperAdmin();
         var apps = User.Apps();
-        return Books.Where(b => all || apps.Has(b.App.App)).Select(b =>
+        return Books.Where(b => all || b.App == Smart || apps.Has(b.App.App)).Select(b =>
         {
             var file = new FileInfo(Path.Combine(Folder, b.App.Key + ".pdf"));
             return new UserManual(b.App, b.About, b.Pages, file.Exists ? file : null);

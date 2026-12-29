@@ -50,6 +50,10 @@ namespace Vaikunth.UI.TagHelpers.Modern
         // NEW — optional fixed label width, only used when IsLeftLabel = true
         public string LabelWidth { get; set; }
 
+        // Vaikunth: the same picker for pages whose script works with a plain date box (value yyyy-mm-dd).
+        // vk-fields.js draws the field and the calendar; the date box stays inside, hidden.
+        public bool Native { get; set; } = false;
+
         // Accepts a list of disabled dates/ranges from the caller
         public object DisabledDates { get; set; }
 
@@ -96,6 +100,12 @@ namespace Vaikunth.UI.TagHelpers.Modern
                 <label class='mdpwl-label' for='{ID}'>
                     {Label}{(Required ? " <span class='mdpwl-required'>*</span>" : "")}
                 </label>" : "";
+
+            if (Native)
+            {
+                output.Content.SetHtmlContent($"{labelHtml}<input type='date' id='{ID}' name='{Name}' value='{Value}' placeholder='{Placeholder}'{(Required ? " required" : "")}{(Disabled ? " disabled" : "")} />");
+                return;
+            }
 
             var fieldWrapClass = "mdpwl-field" + (Disabled ? " mdpwl-disabled" : "");
 

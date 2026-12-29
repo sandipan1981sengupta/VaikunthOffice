@@ -679,6 +679,13 @@
         return w + " Only";
     };
 
+    // signing out takes the diagrams that were kept for offline use off this computer (work that still waits to be sent stays, for its owner only)
+    document.addEventListener("submit", function (e) {
+        var f = e.target; if (!f || !/\/account\/logout$/i.test(f.getAttribute("action") || "") || !window.caches || f._clean) return;
+        e.preventDefault(); f._clean = true; var go = function () { if (!f._gone) { f._gone = true; f.submit(); } }; setTimeout(go, 900);
+        Promise.all([caches.delete("vk-canvas-1"), new Promise(function (ok) { var r = window.indexedDB ? indexedDB.open("vk-canvas", 1) : null; if (!r) { ok(); return; } r.onupgradeneeded = function () { r.transaction.abort(); }; r.onerror = function (x) { x.preventDefault(); ok(); }; r.onsuccess = function () { var t = r.result.transaction("copy", "readwrite"); t.objectStore("copy").clear(); t.oncomplete = t.onerror = function () { r.result.close(); ok(); }; }; })]).then(go, go);
+    });
+
     // ---- saving (the three editors call VK.save(getContent)) ----
     VK.docId = null;
     VK.saving = false;

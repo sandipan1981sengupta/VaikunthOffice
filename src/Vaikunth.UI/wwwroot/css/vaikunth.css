@@ -71,7 +71,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .vk-form-error.validation-summary-valid { display: none; }
 
 .vk-check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13.5px; font-weight: 500; user-select: none; }
-.vk-check input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
+.vk-check:has(.vk-check-box) input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
 .vk-check-box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid rgba(30,32,96,.35); background: #fff; display: inline-flex; align-items: center; justify-content: center; transition: .15s; }
 .vk-check input:checked + .vk-check-box { background: var(--vk-navy); border-color: var(--vk-navy); }
 .vk-check input:checked + .vk-check-box::after { content: "\f00c"; font-family: FontAwesome; color: #fff; font-size: 11px; }
@@ -1174,7 +1174,7 @@ html:not([data-theme=dark]) .vk-aurora-on .vk-hero-apps li:hover b { color: var(
 .vk-aurora-on .vk-hero-apps { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .vk-aurora-on .vk-brand-tile img, .vk-aurora-on .vk-brand-tile .vk-app-icon { width: 72px !important; height: 72px !important; }
 .vk-aurora-on .vk-hero { gap: 22px; max-width: 600px; }
-.vk-aurora-on .vk-orbit { --rx: 250px; --ry: 112px; --n: 7; display: block; position: relative; height: 330px; margin: 4px 0 6px; animation: vkOrbit 46s linear infinite; }
+.vk-aurora-on .vk-orbit { --rx: 250px; --ry: 112px; --n: 8; display: block; position: relative; height: 330px; margin: 4px 0 6px; animation: vkOrbit 46s linear infinite; }
 .vk-aurora-on .vk-orbit:hover { animation-play-state: paused; }
 @keyframes vkOrbit { to { --orb: 360deg; } }
 .vk-orb-path { position: absolute; left: 50%; top: 50%; width: calc(var(--rx) * 2); height: calc(var(--ry) * 2); margin: calc(var(--ry) * -1) 0 0 calc(var(--rx) * -1); border-radius: 50%; border: 1px solid rgba(169, 174, 255, .28); box-shadow: 0 0 30px rgba(108, 123, 255, .18), inset 0 0 30px rgba(108, 123, 255, .12); }

@@ -20,7 +20,7 @@
     var newLabels = new Dictionary<SuiteApp, (string Text, string Icon)>
     {
         [SuiteApp.Pages] = ("Blank document", "file-text-o"), [SuiteApp.Slides] = ("Blank deck", "television"),
-        [SuiteApp.Workbook] = ("Blank workbook", "table"), [SuiteApp.Reader] = ("Open a PDF", "file-pdf-o"), [SuiteApp.Planner] = ("New project", "tasks"),
+        [SuiteApp.Workbook] = ("Blank workbook", "table"), [SuiteApp.Reader] = ("Open a PDF", "file-pdf-o"), [SuiteApp.Planner] = ("New project", "tasks"), [SuiteApp.Canvas] = ("New diagram", "sitemap"),
         [SuiteApp.Days] = ("New event", "calendar-plus-o"), [SuiteApp.Inbox] = ("New email", "envelope-o")
     };
     var rows = LauncherFiles.Rows(recent);
@@ -112,7 +112,7 @@
                 </div>
             </article>
         }
-        @* fills the space left after the seven apps when they wrap onto a second row (only shown then) *@
+        @* fills the space left after the eight apps when they wrap onto a second row (only shown then) *@
         <article class="vk-hub-cont vk-glass-card" aria-label="Pick up where you left off">
             <div class="vk-hub-cont-head"><i class="fa fa-history" aria-hidden="true"></i><span><b>Pick up where you left off</b><small>Your latest files, one click away</small></span></div>
             <div class="vk-hub-cont-list" id="hubContinue">

@@ -1,6 +1,6 @@
 @* The Equation window shared by Workbook and Slides (wired by js/vk-eq.js). *@
 <vk-dialog id="vkEqDialog" title="Equation" icon="superscript" ok-text="Insert" ok-cmd="vkEqOk" width="560px">
-    <vk-input id="vkEqText" label="Formula" placeholder="x = frac(-b +- sqrt(b^2 - 4ac), 2a)" />
+    <modern-input id="vkEqText" name="vkEqText" label="Formula" placeholder="x = frac(-b +- sqrt(b^2 - 4ac), 2a)" label-font-size="13.5px"></modern-input>
     <div class="vk-eq-glyphs">
         @foreach (var s in new[] { "frac()", "sqrt()", "sum()", "int()", "binom()", "lim()", "bar()", "^", "_" }) {<button type="button" data-eqg="@s" class="fn">@s.Replace("()", "")</button>}
         @foreach (var s in "± × ÷ ≠ ≈ ≤ ≥ ∞ π θ α β γ Δ λ μ σ ω → ⇒ ∈ ∂ °".Split(' ')) {<button type="button" data-eqg="@s">@s</button>}

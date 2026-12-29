@@ -55,6 +55,7 @@
                 {
                     <a class="vk-rail-item @(section == "inbox" ? "on" : "")" data-section="inbox" href="/inbox" title="Sudarshana Inbox" aria-current="@(section == "inbox" ? "page" : null)"><i class="fa fa-envelope-o" aria-hidden="true"></i><span>Inbox</span><b class="vk-rail-count" id="railUnread" hidden></b></a>
                 }
+                <a class="vk-rail-item @(section == "smart" ? "on" : "")" data-section="smart" href="/smart" title="Number Guard, Payment Chaser, Tender Desk, Bill Doctor, Speak" aria-current="@(section == "smart" ? "page" : null)"><i class="fa fa-bolt" aria-hidden="true"></i><span>Smart tools</span></a>
                 <a class="vk-rail-item @(section == "approvals" ? "on" : "")" data-section="approvals" href="/approvals" title="Files waiting for a yes or no" aria-current="@(section == "approvals" ? "page" : null)"><i class="fa fa-check-square-o" aria-hidden="true"></i><span>Approvals</span><b class="vk-rail-count" id="railApprovals" hidden></b></a>
                 @if (User.IsInRole(AppRoles.TenantAdmin))
                 {
@@ -68,6 +69,7 @@
                 @if (User.IsInRole(AppRoles.TenantAdmin))
                 {
                     <a class="vk-rail-item @(section == "brand" ? "on" : "")" data-section="brand" href="/brand" title="Logo, colours, fonts and letterhead for every new file" aria-current="@(section == "brand" ? "page" : null)"><i class="fa fa-paint-brush" aria-hidden="true"></i><span>Brand</span></a>
+                    <a class="vk-rail-item @(section == "aihelp" ? "on" : "")" data-section="aihelp" href="/ai" title="Switch AI help on or off for your company" aria-current="@(section == "aihelp" ? "page" : null)"><i class="fa fa-magic" aria-hidden="true"></i><span>AI help</span></a>
                 }
             }
             <a class="vk-rail-item @(section == "help" ? "on" : "")" data-section="help" href="/help" aria-current="@(section == "help" ? "page" : null)"><i class="fa fa-life-ring" aria-hidden="true"></i><span>Help</span></a>

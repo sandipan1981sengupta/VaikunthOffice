@@ -31,8 +31,21 @@ public static class BundleConfig
         "modern-line-chart", "modern-donut-chart"
     ];
 
-    // the modern controls the Reader's windows use (the same ones as the workspace pages)
-    private static readonly string[] ReaderControls = ["modern-input", "modern-dropdown-with-label", "modern-datepicker-with-label", "modern-radio", "modern-checkbox"];
+    // the modern controls every editor's windows use (the same ones as the workspace pages)
+    private static readonly string[] EditorControls = ["modern-input", "modern-dropdown-with-label", "modern-datepicker-with-label", "modern-radio", "modern-checkbox"];
+
+    private static readonly string[] ControlsCss =
+    [
+        UI + "lib/modern-controls/CSS/flatpickr.min.css", UI + "lib/modern-controls/bootstrap-icon/bootstrap-icons.min.css",
+        UI + "css/Theme/controls-theme.css", UI + "css/Theme/flatpickr-theme.css",
+        .. EditorControls.Select(n => UI + "css/web-control/" + n + ".css"),
+        UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css"
+    ];
+    private static readonly string[] ControlsJs =
+    [
+        UI + "lib/modern-controls/JS/jquery-3.7.1.min.js", UI + "lib/modern-controls/JS/flatpickr-v4.6.13.js",
+        .. EditorControls.Select(n => UI + "js/web-control/" + n + ".js")
+    ];
 
     public static readonly IReadOnlyDictionary<string, string[]> All = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
@@ -41,7 +54,10 @@ public static class BundleConfig
         ["site.css"] = [UI + "lib/font-awesome-4.7.0/css/font-awesome.min.css", UI + "css/vaikunth.css"],
         // every page: toasts, message boxes and the suite script (VK)
         ["site.js"] = [UI + "js/web-control/toast.js", UI + "js/web-control/messagebox.js", UI + "js/vaikunth.js"],
-        // the five editors, after the app's own files: phone screens
+        // the page people open to fill in a form: the same drop-down and date picker as in the apps
+        ["form.css"] = [.. ControlsCss, UI + "css/vk-fields.css", UI + "css/public-page.css"],
+        ["form.js"] = [.. ControlsJs, UI + "js/vk-fields.js"],
+        // the six editors, after the app's own files: phone screens
         ["suite.css"] = [UI + "css/vk-forms.css", UI + "css/vk-suite.css", UI + "css/vk-phone.css"],
         ["suite.js"] = [UI + "js/vk-forms.js", UI + "js/vk-diff.js", UI + "js/vk-suite.js", UI + "js/vk-phone.js", UI + "js/vk-lang.js"],
         // the workspace pages (super admin): the frame and the ShankhNaad controls
@@ -53,7 +69,7 @@ public static class BundleConfig
             UI + "css/Theme/controls-theme.css", UI + "css/Theme/flatpickr-theme.css",
             .. ControlNames.Append("cee-group-box-modern").Select(n => UI + "css/web-control/" + n + ".css"),
             UI + "css/web-control/messagebox.css",
-            UI + "css/Theme/vaikunth-controls.css", UI + "css/vk-forms.css", UI + "css/compliance.css"
+            UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css", UI + "css/vk-forms.css", UI + "css/compliance.css"
         ],
         ["workspace.js"] =
         [
@@ -67,28 +83,31 @@ public static class BundleConfig
         ["team.js"] = [UI + "js/team.js"],
         ["compliance.js"] = [UI + "js/compliance.js"],
         ["admin.js"] = [UI + "js/admin.js"],
+        // Smart tools (/smart): the workbook engine works out formulas, the rest is js/smart
+        ["smart.css"] = [UI + "css/suite-pages.css", UI + "css/smart.css"],
+        ["smart.js"] = [UI + "js/vk-speech.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-engine.js", .. new[] { "core", "files", "bills", "tender", "pay", "letters", "talk" }.Select(n => UI + $"js/smart/smart-{n}.js"), UI + "js/smart/smart.js"],
         // each editor: the shared editor styles + the app's own, and the app's script
-        ["pages.css"] = [UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.AksharaPages/css/pages.css", "_content/Vaikunth.AksharaPages/css/pages-suite.css"],
-        ["pages.js"] = [UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", UI + "js/vk-colors.js", UI + "js/vk-shapes.js", "_content/Vaikunth.AksharaPages/js/pages.js", "_content/Vaikunth.AksharaPages/js/pages-insert.js", "_content/Vaikunth.AksharaPages/js/pages-review.js", "_content/Vaikunth.AksharaPages/js/pages-flow.js", "_content/Vaikunth.AksharaPages/js/pages-home.js", "_content/Vaikunth.AksharaPages/js/pages-design.js", "_content/Vaikunth.AksharaPages/js/pages-objects.js", "_content/Vaikunth.AksharaPages/js/pages-mail.js", "_content/Vaikunth.AksharaPages/js/pages-info.js", "_content/Vaikunth.AksharaPages/js/pages-new.js", "_content/Vaikunth.AksharaPages/js/pages-tools.js", "_content/Vaikunth.AksharaPages/js/pages-word.js", "_content/Vaikunth.AksharaPages/js/pages-gallery.js", "_content/Vaikunth.AksharaPages/js/pages-chart.js", "_content/Vaikunth.AksharaPages/js/pages-artcolor.js", "_content/Vaikunth.AksharaPages/js/pages-styles.js", "_content/Vaikunth.AksharaPages/js/pages-pro.js", "_content/Vaikunth.AksharaPages/js/pages-verbs.js", "_content/Vaikunth.AksharaPages/js/pages-grammar.js", "_content/Vaikunth.AksharaPages/js/pages-clauses.js", "_content/Vaikunth.AksharaPages/js/pages-suite.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", UI + "js/vk-live.js"],
-        ["workbook.css"] = [UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/vk-eq.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook-suite.css"],
-        ["workbook.js"] = [UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-eq.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", UI + "js/vk-colors.js", UI + "js/vk-shapes.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-engine.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-fns.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-fns2.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-cmds.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-more.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-office.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-pivot.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-tools.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-info.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-insert.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-new.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-look.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-gallery.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-analyze.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-xport.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-query.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-model.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-layout.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-big.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-pro.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-forms.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-suite.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-ask.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-tabs.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-guard.js"],
-        ["slides.css"] = [UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/vk-eq.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.VishwaroopaSlides/css/slides.css", "_content/Vaikunth.VishwaroopaSlides/css/slides-suite.css"],
-        ["slides.js"] = [UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-eq.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-themes.js", "_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-home.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-fx.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-ruler.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-smart.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-record.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-design.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-place.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-colors.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-shapefx.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-format.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-picture.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-table.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-chart.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-media.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-master.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-zoom.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-merge.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-info.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-3d.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-extras.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-coauthor.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-new.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-word.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-pro.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", UI + "js/vk-live.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-suite.js"],
+        ["pages.css"] = [.. ControlsCss, UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.AksharaPages/css/pages.css", "_content/Vaikunth.AksharaPages/css/pages-suite.css"],
+        ["pages.js"] = [.. ControlsJs, UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", UI + "js/vk-colors.js", UI + "js/vk-shapes.js", "_content/Vaikunth.AksharaPages/js/pages.js", "_content/Vaikunth.AksharaPages/js/pages-insert.js", "_content/Vaikunth.AksharaPages/js/pages-review.js", "_content/Vaikunth.AksharaPages/js/pages-flow.js", "_content/Vaikunth.AksharaPages/js/pages-home.js", "_content/Vaikunth.AksharaPages/js/pages-design.js", "_content/Vaikunth.AksharaPages/js/pages-objects.js", "_content/Vaikunth.AksharaPages/js/pages-mail.js", "_content/Vaikunth.AksharaPages/js/pages-info.js", "_content/Vaikunth.AksharaPages/js/pages-new.js", "_content/Vaikunth.AksharaPages/js/pages-tools.js", "_content/Vaikunth.AksharaPages/js/pages-word.js", "_content/Vaikunth.AksharaPages/js/pages-gallery.js", "_content/Vaikunth.AksharaPages/js/pages-chart.js", "_content/Vaikunth.AksharaPages/js/pages-artcolor.js", "_content/Vaikunth.AksharaPages/js/pages-styles.js", "_content/Vaikunth.AksharaPages/js/pages-pro.js", "_content/Vaikunth.AksharaPages/js/pages-verbs.js", "_content/Vaikunth.AksharaPages/js/pages-grammar.js", "_content/Vaikunth.AksharaPages/js/pages-clauses.js", "_content/Vaikunth.AksharaPages/js/pages-suite.js", "_content/Vaikunth.AksharaPages/js/pages-canvas.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", UI + "js/vk-live.js"],
+        ["workbook.css"] = [.. ControlsCss, UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/vk-eq.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook.css", "_content/Vaikunth.HrishikeshaWorkbook/css/workbook-suite.css"],
+        ["workbook.js"] = [.. ControlsJs, UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-eq.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", UI + "js/vk-colors.js", UI + "js/vk-shapes.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-engine.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-fns.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-fns2.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-cmds.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-more.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-office.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-pivot.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-tools.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-info.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-insert.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-new.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-look.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-gallery.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-analyze.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-xport.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-query.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-model.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-layout.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-big.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-pro.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-forms.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-suite.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-ask.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-tabs.js", "_content/Vaikunth.HrishikeshaWorkbook/js/workbook-guard.js"],
+        ["slides.css"] = [.. ControlsCss, UI + "css/vk-fields.css", UI + "css/vk-a11y.css", UI + "css/vk-comply.css", UI + "css/vk-links.css", UI + "css/vk-eq.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.VishwaroopaSlides/css/slides.css", "_content/Vaikunth.VishwaroopaSlides/css/slides-suite.css"],
+        ["slides.js"] = [.. ControlsJs, UI + "js/vk-fields.js", UI + "js/vk-speech.js", UI + "js/vk-a11y.js", UI + "js/vk-eq.js", UI + "js/vk-art.js", UI + "js/vk-fontpick.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-themes.js", "_content/Vaikunth.VishwaroopaSlides/js/slides.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-cmds.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-show.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-more.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-home.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-fx.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-ruler.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-smart.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-record.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-design.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-place.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-colors.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-shapefx.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-format.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-picture.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-table.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-chart.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-media.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-master.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-zoom.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-merge.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-info.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-3d.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-extras.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-coauthor.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-new.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-word.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-pro.js", UI + "js/vk-comply.js", UI + "js/vk-addins.js", UI + "js/vk-links.js", UI + "js/vk-live.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-suite.js", "_content/Vaikunth.VishwaroopaSlides/js/slides-canvas.js"],
         ["reader.css"] =
         [
             UI + "css/vk-fields.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css",
             // the suite's modern controls (modern-input, modern-dropdown-with-label, modern-datepicker-with-label, modern-radio, modern-checkbox)
             UI + "lib/modern-controls/CSS/flatpickr.min.css", UI + "lib/modern-controls/bootstrap-icon/bootstrap-icons.min.css",
             UI + "css/Theme/controls-theme.css", UI + "css/Theme/flatpickr-theme.css",
-            .. ReaderControls.Select(n => UI + "css/web-control/" + n + ".css"),
-            UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css", UI + "css/vk-forms.css", "_content/Vaikunth.ShashvataReader/css/reader.css", "_content/Vaikunth.ShashvataReader/css/reader-suite.css"
+            .. EditorControls.Select(n => UI + "css/web-control/" + n + ".css"),
+            UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css", UI + "css/vk-forms.css", "_content/Vaikunth.ShashvataReader/css/reader.css", "_content/Vaikunth.ShashvataReader/css/reader-suite.css", "_content/Vaikunth.ShashvataReader/css/reader-gist.css"
         ],
         // pdf.js's worker (pdf.worker.min.js) is started by pdf.js itself, so it stays a file of its own
         ["reader.js"] =
         [
             UI + "lib/modern-controls/JS/jquery-3.7.1.min.js", UI + "lib/modern-controls/JS/flatpickr-v4.6.13.js",
-            .. ReaderControls.Select(n => UI + "js/web-control/" + n + ".js"),
-            UI + "js/vk-fields.js", UI + "js/vk-forms.js", "_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js", "_content/Vaikunth.ShashvataReader/js/reader-tools.js", "_content/Vaikunth.ShashvataReader/js/reader-pro.js", "_content/Vaikunth.ShashvataReader/js/reader-suite.js"
+            .. EditorControls.Select(n => UI + "js/web-control/" + n + ".js"),
+            UI + "js/vk-fields.js", UI + "js/vk-forms.js", "_content/Vaikunth.ShashvataReader/lib/pdfjs/pdf.min.js", "_content/Vaikunth.ShashvataReader/js/reader.js", "_content/Vaikunth.ShashvataReader/js/reader-tools.js", "_content/Vaikunth.ShashvataReader/js/reader-pro.js", "_content/Vaikunth.ShashvataReader/js/reader-suite.js", "_content/Vaikunth.ShashvataReader/js/reader-gist.js"
         ],
         // Dhruva Planner uses the same modern controls as the reader (input, dropdown, date picker, checkbox) in its windows
         ["planner.css"] =
@@ -96,18 +115,26 @@ public static class BundleConfig
             UI + "css/vk-fields.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css",
             UI + "lib/modern-controls/CSS/flatpickr.min.css", UI + "lib/modern-controls/bootstrap-icon/bootstrap-icons.min.css",
             UI + "css/Theme/controls-theme.css", UI + "css/Theme/flatpickr-theme.css",
-            .. ReaderControls.Select(n => UI + "css/web-control/" + n + ".css"),
+            .. EditorControls.Select(n => UI + "css/web-control/" + n + ".css"),
             UI + "css/Theme/vaikunth-controls.css", UI + "css/Theme/vaikunth-controls-dialog.css", UI + "css/vk-forms.css", "_content/Vaikunth.DhruvaPlanner/css/planner.css", "_content/Vaikunth.DhruvaPlanner/css/planner-phone.css"
         ],
         // planner-core.js first (the plan and the scheduler), planner.js (views and the task window), then the views that hook into it
         ["planner.js"] =
         [
             UI + "lib/modern-controls/JS/jquery-3.7.1.min.js", UI + "lib/modern-controls/JS/flatpickr-v4.6.13.js",
-            .. ReaderControls.Select(n => UI + "js/web-control/" + n + ".js"),
+            .. EditorControls.Select(n => UI + "js/web-control/" + n + ".js"),
             UI + "js/vk-fields.js", UI + "js/vk-forms.js",
             "_content/Vaikunth.DhruvaPlanner/js/planner-core.js", "_content/Vaikunth.DhruvaPlanner/js/planner.js", "_content/Vaikunth.DhruvaPlanner/js/planner-gantt.js",
             "_content/Vaikunth.DhruvaPlanner/js/planner-agile.js", "_content/Vaikunth.DhruvaPlanner/js/planner-views.js", "_content/Vaikunth.DhruvaPlanner/js/planner-io.js",
             "_content/Vaikunth.DhruvaPlanner/js/planner-pro.js", "_content/Vaikunth.DhruvaPlanner/js/planner-smart.js", "_content/Vaikunth.DhruvaPlanner/js/planner-suite.js", "_content/Vaikunth.DhruvaPlanner/js/planner-mpp.js", "_content/Vaikunth.DhruvaPlanner/js/planner-grid.js", "_content/Vaikunth.DhruvaPlanner/js/planner-ready.js", "_content/Vaikunth.DhruvaPlanner/js/planner-phone.js"
+        ],
+        // Ananta Canvas (diagrams): canvas-core.js first (shapes, lines, drawing), then the editor and what hooks into it
+        ["canvas.css"] = [.. ControlsCss, UI + "css/vk-fields.css", UI + "css/editor.css", UI + "css/web-control/messagebox.css", "_content/Vaikunth.AnantaCanvas/css/canvas.css"],
+        ["canvas.js"] =
+        [
+            .. ControlsJs, UI + "js/vk-fields.js", UI + "js/vk-fontpick.js", UI + "js/vk-colors.js",
+            "_content/Vaikunth.AnantaCanvas/js/canvas-paint.js", "_content/Vaikunth.AnantaCanvas/js/canvas-core.js", "_content/Vaikunth.AnantaCanvas/js/canvas-shapes.js", "_content/Vaikunth.AnantaCanvas/js/canvas-more.js", "_content/Vaikunth.AnantaCanvas/js/canvas-more2.js", "_content/Vaikunth.AnantaCanvas/js/canvas-more3.js", "_content/Vaikunth.AnantaCanvas/js/canvas-layout.js", "_content/Vaikunth.AnantaCanvas/js/canvas.js", "_content/Vaikunth.AnantaCanvas/js/canvas-panels.js", "_content/Vaikunth.AnantaCanvas/js/canvas-tools.js", "_content/Vaikunth.AnantaCanvas/js/canvas-exact.js", "_content/Vaikunth.AnantaCanvas/js/canvas-draft.js",
+            "_content/Vaikunth.AnantaCanvas/js/canvas-kinds.js", "_content/Vaikunth.AnantaCanvas/js/canvas-smart.js", "_content/Vaikunth.AnantaCanvas/js/canvas-data.js", "_content/Vaikunth.AnantaCanvas/js/canvas-data2.js", "_content/Vaikunth.AnantaCanvas/js/canvas-care.js", "_content/Vaikunth.AnantaCanvas/js/canvas-team.js", "_content/Vaikunth.AnantaCanvas/js/canvas-3d.js", "_content/Vaikunth.AnantaCanvas/js/canvas-film.js", "_content/Vaikunth.AnantaCanvas/js/canvas-photo.js", "_content/Vaikunth.AnantaCanvas/js/canvas-io.js", "_content/Vaikunth.AnantaCanvas/js/canvas-cad.js", "_content/Vaikunth.AnantaCanvas/js/canvas-live.js", "_content/Vaikunth.AnantaCanvas/js/canvas-off.js"
         ],
         // calendar and mail live in the workspace, so they only add their own file to workspace.css / workspace.js
         ["days.css"] = ["_content/Vaikunth.VaijayantiDays/css/days.css"],

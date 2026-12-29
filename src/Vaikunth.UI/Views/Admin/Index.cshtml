@@ -65,7 +65,7 @@
             ["storagePct"] = use.Pct, ["storageText"] = use.Text, ["storageLevel"] = use.Level,
             ["since"] = c.CreatedUtc.ToLocalTime().ToString("d MMM yyyy", inv),
             ["admin"] = c.AdminName, ["adminEmail"] = c.AdminEmail, ["adminPending"] = c.AdminPending,
-            ["docs"] = c.Documents, ["sheets"] = c.Workbooks, ["decks"] = c.Decks, ["pdfs"] = c.Pdfs, ["projects"] = c.Projects,
+            ["docs"] = c.Documents, ["sheets"] = c.Workbooks, ["decks"] = c.Decks, ["pdfs"] = c.Pdfs, ["projects"] = c.Projects, ["diagrams"] = c.Diagrams,
             // money
             ["free"] = c.IsFree, ["price"] = c.PricePerUser, ["monthly"] = c.MonthlyBill, ["monthlyText"] = Money.Rupees(c.MonthlyBill),
             ["billMath"] = c.IsFree ? "Free plan · never billed" : $"{c.MaxUsers} licenses × {Money.Rupees(c.PricePerUser)} = {Money.Rupees(c.MonthlyBill)} a month",
@@ -448,7 +448,7 @@
             <div>
                 <b>Where the files are saved</b>
                 <p class="vk-muted">Every document, deck, workbook, PDF and project is a file on the server in <code>@Files.Root</code>
-                    (<code>{client}/Pages|Slides|Workbook|Reader|Planner/{file}.json</code>). The database keeps only the list: name, who created and updated it, the dates and whether it is deleted.
+                    (<code>{client}/Pages|Slides|Workbook|Reader|Planner|Canvas/{file}.json</code>). The database keeps only the list: name, who created and updated it, the dates and whether it is deleted.
                     @if (Model.MockMode) { <br /><i class="fa fa-flask"></i> <text>Sample-data mode: clients, people and payments are kept in memory until the site restarts.</text> }</p>
             </div>
         </div>

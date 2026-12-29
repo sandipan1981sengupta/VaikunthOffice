@@ -1,0 +1,959 @@
+@model DocumentDto
+@{
+    Layout = "_EditorLayout";   // full-window editor frame from Vaikunth.UI
+    ViewData["Title"] = Model.Title;
+    var people = ViewData["People"] as List<(string Name, string Email)> ?? new();
+    var recent = ViewData["Recent"] as List<DocumentSummaryDto> ?? new();
+    var json = System.Text.Json.JsonSerializerOptions.Web;
+}
+@section Styles {
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" />
+    <vk-bundle name="canvas.css" />
+}
+
+<vk-app-bar app="canvas" doc-title="@Model.Title" user-name="@User.DisplayName()" avatar-tone="@User.AvatarTone()" photo-url="@User.PhotoUrl()" />
+
+<vk-ribbon>
+    @* ---------------- Home ---------------- *@
+    <vk-ribbon-tab title="Home" active="true">
+        <vk-ribbon-group label="Undo">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cvUndo" icon="undo" text="Undo" tooltip="Undo (Ctrl+Z)" />
+                <vk-ribbon-btn cmd="cvRedo" icon="repeat" text="Redo" tooltip="Redo (Ctrl+Y)" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Clipboard">
+            <vk-ribbon-btn cmd="cv-paste" icon="clipboard" text="Paste" size="large" tooltip="Paste (Ctrl+V)" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cv-cut" icon="scissors" text="Cut" tooltip="Cut (Ctrl+X)" />
+                <vk-ribbon-btn cmd="cv-copy" icon="files-o" text="Copy" tooltip="Copy (Ctrl+C)" />
+                <vk-ribbon-btn cmd="painter" icon="paint-brush" text="Copy the look" tooltip="Copy the look of one shape to others. Ctrl+click paints several." />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Tools">
+            <vk-ribbon-btn cmd="tool" arg="select" icon="mouse-pointer" text="Select" size="large" toggle="true" css-class="on" tooltip="Choose and move shapes (V)" />
+            <vk-ribbon-btn cmd="tool" arg="connect" icon="share-alt" text="Connect" size="large" toggle="true" tooltip="Pull a line from one shape to another (C)" />
+            <vk-ribbon-btn cmd="tool" arg="text" icon="font" text="Text" size="large" toggle="true" tooltip="Click anywhere and type (T)" />
+            <vk-ribbon-menu icon="pencil" text="Draw" size="large" tooltip="Draw with a pencil, arcs and free shapes">
+                <vk-ribbon-item cmd="tool" arg="pen" icon="pencil" text="Pencil" hint="P" />
+                <vk-ribbon-item cmd="tool" arg="path" icon="object-ungroup" text="Free shape, point by point" />
+                <vk-ribbon-item cmd="tool" arg="line:straight" icon="minus" text="Straight line" />
+                <vk-ribbon-item cmd="tool" arg="line:curve" icon="circle-o-notch" text="Curved line" />
+                <vk-ribbon-item cmd="stamp" arg="box" icon="square-o" text="Rectangle, pull to size" />
+                <vk-ribbon-item cmd="stamp" arg="oval" icon="circle-o" text="Oval, pull to size" />
+                <vk-ribbon-item cmd="lasso" icon="hand-lizard-o" text="Choose by drawing round" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Quick shapes">
+            <vk-ribbon-btn cmd="addShape" arg="step" icon="square-o" text="Step" size="large" tooltip="Add a step after the chosen shape (R)" />
+            <vk-ribbon-btn cmd="addShape" arg="decision" icon="diamond" text="Decision" size="large" tooltip="Add a question with ways out (D)" />
+            <vk-ribbon-btn cmd="addShape" arg="document" icon="file-text-o" text="Document" size="large" tooltip="Add a paper or a form" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Words">
+            <div class="cv-words">
+                <div class="cv-wrow">
+                    <vk-ribbon-select cmd="fontName" options="Inter,Roboto,Arial,Calibri,Cambria,Georgia,Times New Roman,Verdana,Tahoma,Trebuchet MS,Courier New,Kalam,Nirmala UI,Mangal" width="128" tooltip="Font" />
+                    <vk-ribbon-select cmd="fontSize" options="8,9,10,11,12,13,14,16,18,20,24,28,32,40,48,60,72" selected="14" width="62" tooltip="Size of words" />
+                    <vk-ribbon-btn cmd="fmt" arg="grow" icon="plus" tooltip="Bigger words" />
+                    <vk-ribbon-btn cmd="fmt" arg="shrink" icon="minus" tooltip="Smaller words" />
+                </div>
+                <div class="cv-wrow">
+                    <vk-ribbon-btn cmd="fmt" arg="b" icon="bold" toggle="true" tooltip="Bold (Ctrl+B)" />
+                    <vk-ribbon-btn cmd="fmt" arg="i" icon="italic" toggle="true" tooltip="Italic (Ctrl+I)" />
+                    <vk-ribbon-btn cmd="fmt" arg="u" icon="underline" toggle="true" tooltip="Underline (Ctrl+U)" />
+                    <vk-ribbon-color cmd="shTextColor" icon="font" value="#171E3D" tooltip="Text colour" />
+                    <vk-ribbon-menu icon="align-center" tooltip="Where the words sit">
+                        <vk-ribbon-item cmd="fmt" arg="al:left" icon="align-left" text="Left" />
+                        <vk-ribbon-item cmd="fmt" arg="al:center" icon="align-center" text="Middle" />
+                        <vk-ribbon-item cmd="fmt" arg="al:right" icon="align-right" text="Right" />
+                        <vk-ribbon-item cmd="fmt" arg="va:top" icon="arrow-up" text="At the top" />
+                        <vk-ribbon-item cmd="fmt" arg="va:middle" icon="arrows-v" text="Half way" />
+                        <vk-ribbon-item cmd="fmt" arg="va:bottom" icon="arrow-down" text="At the bottom" />
+                    </vk-ribbon-menu>
+                    <vk-ribbon-menu icon="ellipsis-h" tooltip="More for words">
+                        <vk-ribbon-item cmd="fmt" arg="k" icon="strikethrough" text="Line through" />
+                        <vk-ribbon-item cmd="fmt" arg="sup" icon="superscript" text="Raised small, like m²" />
+                        <vk-ribbon-item cmd="fmt" arg="sub" icon="subscript" text="Lowered small, like H₂O" />
+                        <vk-ribbon-item cmd="fmt" arg="li:bullet" icon="list-ul" text="Points" />
+                        <vk-ribbon-item cmd="fmt" arg="li:num" icon="list-ol" text="Numbers" />
+                        <vk-ribbon-item cmd="fmt" arg="ls" icon="arrows-v" text="Line spacing: next size" />
+                        <vk-ribbon-item cmd="fmt" arg="fit" icon="compress" text="Make words fit the shape" />
+                        <vk-ribbon-item cmd="fmt" arg="up" icon="text-height" text="Keep words upright when turned" />
+                        <vk-ribbon-item cmd="fmt" arg="clear" icon="eraser" text="Back to plain words" />
+                    </vk-ribbon-menu>
+                </div>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Tidy">
+            <vk-ribbon-menu cmd="autoArrange" icon="magic" text="Auto arrange" size="large" tooltip="Places every shape neatly and routes the lines">
+                <vk-ribbon-item cmd="autoArrange" arg="lr" icon="long-arrow-right" text="Left to right" />
+                <vk-ribbon-item cmd="autoArrange" arg="tb" icon="long-arrow-down" text="Top to bottom" />
+                <vk-ribbon-item cmd="autoArrange" arg="treedown" icon="sitemap" text="Team tree" />
+                <vk-ribbon-item cmd="autoArrange" arg="mind" icon="lightbulb-o" text="Mind map" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="align-left" text="Line up" size="large" tooltip="Line up the chosen shapes">
+                <vk-ribbon-item cmd="cv-align" arg="l" icon="align-left" text="Left sides" />
+                <vk-ribbon-item cmd="cv-align" arg="c" icon="align-center" text="Middles, one under another" />
+                <vk-ribbon-item cmd="cv-align" arg="r" icon="align-right" text="Right sides" />
+                <vk-ribbon-item cmd="cv-align" arg="t" icon="long-arrow-up" text="Tops" />
+                <vk-ribbon-item cmd="cv-align" arg="m" icon="arrows-h" text="Middles, side by side" />
+                <vk-ribbon-item cmd="cv-align" arg="b" icon="long-arrow-down" text="Bottoms" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="arrows-h" text="Space evenly" size="large" tooltip="Same gap between the chosen shapes">
+                <vk-ribbon-item cmd="cv-space" arg="h" icon="arrows-h" text="Side by side" />
+                <vk-ribbon-item cmd="cv-space" arg="v" icon="arrows-v" text="One under another" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Smart">
+            <vk-ribbon-btn cmd="wordsOpen" icon="commenting-o" text="From words" size="large" tooltip="Write what happens in plain words and get the diagram" />
+            <vk-ribbon-btn cmd="sheetOpen" icon="table" text="From a sheet" size="large" tooltip="Make a diagram from a Hrishikesha Workbook" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Find">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="find" icon="search" text="Find and replace" tooltip="Find words in every page (Ctrl+F)" />
+                <vk-ribbon-menu icon="check-square-o" text="Choose" tooltip="Choose many shapes at once">
+                    <vk-ribbon-item cmd="cv-selAll" icon="object-group" text="Everything" hint="Ctrl+A" />
+                    <vk-ribbon-item cmd="cv-selAll" arg="shapes" icon="square-o" text="All shapes" />
+                    <vk-ribbon-item cmd="cv-selAll" arg="lines" icon="share-alt" text="All lines" />
+                    <vk-ribbon-item cmd="cv-selAll" arg="same" icon="clone" text="All of the same kind" />
+                    <vk-ribbon-item cmd="cv-selAll" arg="loose" icon="chain-broken" text="Shapes with no line" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="cv-del" icon="trash-o" text="Delete" tooltip="Delete (Del)" />
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Shapes ---------------- *@
+    <vk-ribbon-tab title="Shapes">
+        <vk-ribbon-group label="Shelf">
+            <vk-ribbon-btn cmd="shapesPanel" icon="th-large" text="Shapes shelf" size="large" toggle="true" css-class="cv-shelf-btn" tooltip="Show or hide the shapes on the left" />
+            <vk-ribbon-btn cmd="morePacks" icon="plus-circle" text="More shapes" size="large" tooltip="Choose which sets of shapes the shelf shows" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Add">
+            <vk-ribbon-btn cmd="picture" icon="picture-o" text="Picture" size="large" tooltip="Put a photo or a logo on the page" />
+            <vk-ribbon-btn cmd="addRows" arg="b-table" icon="table" text="Table" size="large" tooltip="Add a table" />
+            <vk-ribbon-menu icon="pie-chart" text="Charts" size="large" tooltip="Business charts that redraw when their rows change">
+                <vk-ribbon-item cmd="addRows" arg="b-pie" icon="pie-chart" text="Pie chart" />
+                <vk-ribbon-item cmd="addRows" arg="b-bar" icon="bar-chart" text="Column chart" />
+                <vk-ribbon-item cmd="addRows" arg="b-pyr" icon="caret-up" text="Pyramid" />
+                <vk-ribbon-item cmd="addRows" arg="b-funnel" icon="filter" text="Funnel" />
+                <vk-ribbon-item cmd="addRows" arg="b-cycle" icon="refresh" text="Cycle" />
+                <vk-ribbon-item cmd="addRows" arg="b-swot" icon="th-large" text="Four boxes" />
+                <vk-ribbon-item cmd="addRows" arg="b-fish" icon="random" text="Cause and effect" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="calendar" text="Time" size="large" tooltip="Timelines, task bars and calendars">
+                <vk-ribbon-item cmd="addRows" arg="p-line" icon="ellipsis-h" text="Timeline" />
+                <vk-ribbon-item cmd="addRows" arg="p-gantt" icon="align-left" text="Bar chart of tasks" />
+                <vk-ribbon-item cmd="addRows" arg="p-cal" icon="calendar" text="Month calendar" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Areas">
+            <vk-ribbon-menu icon="columns" text="Lanes" size="large" tooltip="Who does what: one lane for each team">
+                <vk-ribbon-item cmd="addShape" arg="lanes" icon="align-justify" text="Lanes across" />
+                <vk-ribbon-item cmd="addShape" arg="lanesdown" icon="columns" text="Lanes down" />
+                <vk-ribbon-item cmd="lanesEdit" icon="pencil" text="Names, order and phases" />
+                <vk-ribbon-item cmd="laneAdd" icon="plus" text="One more lane" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="object-group" text="Area" size="large" tooltip="A box that carries what sits in it">
+                <vk-ribbon-item cmd="areaRound" arg="area" icon="square-o" text="Area" />
+                <vk-ribbon-item cmd="areaRound" arg="areahead" icon="window-maximize" text="Area with heading" />
+                <vk-ribbon-item cmd="areaRound" arg="areadash" icon="square-o" text="Dashed area" />
+                <vk-ribbon-item cmd="areaRound" arg="areasoft" icon="square" text="Soft area" />
+                <vk-ribbon-item cmd="areaRound" arg="list" icon="list" text="List box, stacks its cards" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="callout" icon="commenting-o" text="Callout" size="large" tooltip="Add a note joined to the chosen shape" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Change">
+            <vk-ribbon-btn cmd="changeShape" icon="exchange" text="Change shape" size="large" tooltip="Turn the chosen shapes into another kind. Words, lines and details stay." />
+            <vk-ribbon-menu icon="object-ungroup" text="Join shapes" size="large" tooltip="Make a new shape out of two or more">
+                <vk-ribbon-item cmd="shapeOp" arg="union" icon="plus-square-o" text="Join into one" />
+                <vk-ribbon-item cmd="shapeOp" arg="intersect" icon="dot-circle-o" text="Keep only where they overlap" />
+                <vk-ribbon-item cmd="shapeOp" arg="subtract" icon="minus-square-o" text="Cut the others out of the first" />
+                <vk-ribbon-item cmd="shapeOp" arg="xor" icon="adjust" text="Join, but open where they overlap" />
+                <vk-ribbon-item cmd="shapeOp" arg="pieces" icon="puzzle-piece" text="Break into pieces" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="pointsEdit" icon="dot-circle-o" text="Joining points" tooltip="Click on a shape to add or remove points where lines can join" />
+                <vk-ribbon-btn cmd="saveMine" icon="star-o" text="Keep as my shape" tooltip="Keep the chosen shapes on the shelf, for this file and the next ones" />
+                <vk-ribbon-btn cmd="rowsEdit" icon="list" text="Edit rows" tooltip="Change the rows of a table, chart, list of columns or timeline" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Pages">
+            <vk-ribbon-btn cmd="pageAdd" icon="file-o" text="New page" size="large" tooltip="Add a page to this diagram" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="pageCopy" icon="files-o" text="Copy page" tooltip="Make a copy of this page" />
+                <vk-ribbon-btn cmd="pageBack" icon="clone" text="Background page" tooltip="A page that shows behind others: a logo, a frame, a stamp" />
+                <vk-ribbon-btn cmd="subPage" icon="level-down" text="Details page" tooltip="Move the chosen steps to a page of their own and leave one sub-flow box" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Symbols">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="symbol" icon="inr" text="Symbol" tooltip="₹, °, ±, arrows and other signs" />
+                <vk-ribbon-menu icon="hashtag" text="Live words" tooltip="Words that fill themselves in">
+                    <vk-ribbon-item cmd="liveWord" arg="{{title}}" icon="font" text="Name of the file" />
+                    <vk-ribbon-item cmd="liveWord" arg="{{page name}}" icon="file-o" text="Name of the page" />
+                    <vk-ribbon-item cmd="liveWord" arg="{{page}}" icon="hashtag" text="Page number" />
+                    <vk-ribbon-item cmd="liveWord" arg="{{date}}" icon="calendar" text="Today's date" />
+                    <vk-ribbon-item cmd="liveWord" arg="{{area}}" icon="arrows-alt" text="Area of a room" />
+                    <vk-ribbon-item cmd="liveWord" arg="{{Owner}}" icon="user" text="Owner from the details" />
+                </vk-ribbon-menu>
+                <vk-ribbon-btn cmd="linkOpen" icon="link" text="Link" tooltip="Open a page, another diagram or a website when the shape is clicked" />
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Arrange ---------------- *@
+    <vk-ribbon-tab title="Arrange">
+        <vk-ribbon-group label="Auto arrange">
+            <vk-ribbon-btn cmd="autoArrange" arg="lr" icon="long-arrow-right" text="Across" size="large" tooltip="Left to right" />
+            <vk-ribbon-btn cmd="autoArrange" arg="tb" icon="long-arrow-down" text="Down" size="large" tooltip="Top to bottom" />
+            <vk-ribbon-btn cmd="autoArrange" arg="treedown" icon="sitemap" text="Team tree" size="large" tooltip="Who reports to whom" />
+            <vk-ribbon-menu icon="th" text="Other ways" size="large" tooltip="More ways to arrange">
+                <vk-ribbon-item cmd="autoArrange" arg="rl" icon="long-arrow-left" text="Right to left" />
+                <vk-ribbon-item cmd="autoArrange" arg="bt" icon="long-arrow-up" text="Bottom to top" />
+                <vk-ribbon-item cmd="autoArrange" arg="treehang" icon="indent" text="Team tree, close together" />
+                <vk-ribbon-item cmd="autoArrange" arg="treeright" icon="code-fork" text="Tree to the right" />
+                <vk-ribbon-item cmd="autoArrange" arg="mind" icon="lightbulb-o" text="Mind map" />
+                <vk-ribbon-item cmd="autoArrange" arg="radial" icon="sun-o" text="Around the main one" />
+                <vk-ribbon-item cmd="autoArrange" arg="circle" icon="circle-o" text="In a circle" />
+                <vk-ribbon-item cmd="autoArrange" arg="grid" icon="th" text="Rows and columns" />
+                <vk-ribbon-item cmd="autoArrange" arg="natural" icon="share-alt" text="Let it settle" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Lines">
+            <vk-ribbon-menu icon="level-up" text="Line kind" size="large" tooltip="How the chosen lines travel. With nothing chosen: every line of the page.">
+                <vk-ribbon-item cmd="lineKind" arg="elbow" icon="level-up" text="With corners" />
+                <vk-ribbon-item cmd="lineKind" arg="straight" icon="minus" text="Straight" />
+                <vk-ribbon-item cmd="lineKind" arg="curve" icon="circle-o-notch" text="Curved" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="cv-reroute" icon="random" text="Find the way again" size="large" tooltip="Lines go round shapes by the best way" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="bridges" icon="chevron-up" text="Bridges" toggle="true" css-class="cv-bridge-btn" tooltip="A small bridge where one line passes over another" />
+                <vk-ribbon-btn cmd="cv-turnround" icon="exchange" text="Turn round" tooltip="Swap the two ends of the chosen lines" />
+                <vk-ribbon-btn cmd="glueToggle" icon="magnet" text="Join by itself" toggle="true" css-class="cv-glue-btn" tooltip="Line ends stick to shapes" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Place">
+            <vk-ribbon-menu icon="align-left" text="Line up" size="large" tooltip="Line up the chosen shapes">
+                <vk-ribbon-item cmd="cv-align" arg="l" icon="align-left" text="Left sides" />
+                <vk-ribbon-item cmd="cv-align" arg="c" icon="align-center" text="Middles, one under another" />
+                <vk-ribbon-item cmd="cv-align" arg="r" icon="align-right" text="Right sides" />
+                <vk-ribbon-item cmd="cv-align" arg="t" icon="long-arrow-up" text="Tops" />
+                <vk-ribbon-item cmd="cv-align" arg="m" icon="arrows-h" text="Middles, side by side" />
+                <vk-ribbon-item cmd="cv-align" arg="b" icon="long-arrow-down" text="Bottoms" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cv-space" arg="h" icon="arrows-h" text="Even gaps across" tooltip="Same gap between three or more shapes, side by side" />
+                <vk-ribbon-btn cmd="cv-space" arg="v" icon="arrows-v" text="Even gaps down" tooltip="Same gap between three or more shapes, one under another" />
+                <vk-ribbon-menu icon="clone" text="Same size" tooltip="Make the others as big as the first one chosen">
+                    <vk-ribbon-item cmd="cv-same" arg="wh" icon="arrows-alt" text="Width and height" />
+                    <vk-ribbon-item cmd="cv-same" arg="w" icon="arrows-h" text="Width" />
+                    <vk-ribbon-item cmd="cv-same" arg="h" icon="arrows-v" text="Height" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Order">
+            <vk-ribbon-menu cmd="cv-order" arg="front" icon="step-forward" text="To the front" tooltip="In front of every other shape">
+                <vk-ribbon-item cmd="cv-order" arg="front" icon="step-forward" text="To the front" />
+                <vk-ribbon-item cmd="cv-order" arg="up" icon="chevron-up" text="One step forward" hint="Ctrl+]" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu cmd="cv-order" arg="back" icon="step-backward" text="To the back" tooltip="Behind every other shape">
+                <vk-ribbon-item cmd="cv-order" arg="back" icon="step-backward" text="To the back" />
+                <vk-ribbon-item cmd="cv-order" arg="down" icon="chevron-down" text="One step back" hint="Ctrl+[" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Together">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cv-group" icon="object-group" text="Group" tooltip="Keep the chosen shapes together (Ctrl+G)" />
+                <vk-ribbon-btn cmd="cv-ungroup" icon="object-ungroup" text="Ungroup" tooltip="Take the group apart (Ctrl+Shift+G)" />
+                <vk-ribbon-btn cmd="cv-lock" icon="lock" text="Lock" tooltip="Lock or unlock (Ctrl+L)" />
+                <vk-ribbon-btn cmd="protectOpen" icon="shield" text="Protect" tooltip="Protect only the place, the size, the words, the look or deleting" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Turn">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cv-turn" arg="90" icon="rotate-right" text="Right" tooltip="Turn right by 90°" />
+                <vk-ribbon-btn cmd="cv-turn" arg="-90" icon="rotate-left" text="Left" tooltip="Turn left by 90°" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="cv-flip" arg="h" icon="arrows-h" text="Flip across" tooltip="Mirror left and right" />
+                <vk-ribbon-btn cmd="cv-flip" arg="v" icon="arrows-v" text="Flip down" tooltip="Mirror top and bottom" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Layers">
+            <vk-ribbon-btn cmd="panel" arg="layers" icon="bars" text="Layers" size="large" css-class="cv-panel-btn" tooltip="Show, hide and lock parts of the page" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Drafting ---------------- *@
+    <vk-ribbon-tab title="Drafting">
+        <vk-ribbon-group label="Draw to size">
+            <vk-ribbon-btn cmd="draft" arg="line" icon="minus" text="Line" size="large" toggle="true" tooltip="Lines point after point. Type 3.5 for a length or 3.5<45 for length and angle." />
+            <vk-ribbon-btn cmd="draft" arg="box" icon="square-o" text="Rectangle" size="large" toggle="true" tooltip="Two corners, or type 4 x 3" />
+            <vk-ribbon-btn cmd="draft" arg="circle" icon="circle-o" text="Circle" size="large" toggle="true" tooltip="Centre, then the radius" />
+            <vk-ribbon-menu cmd="draft" arg="arc" icon="circle-o-notch" text="More" size="large" tooltip="Arcs, ovals, polygons, curves and help lines">
+                <vk-ribbon-item cmd="draft" arg="arc" icon="circle-o-notch" text="Arc through 3 points" />
+                <vk-ribbon-item cmd="draft" arg="arcc" icon="pie-chart" text="Arc from its centre" />
+                <vk-ribbon-item cmd="draft" arg="circle3" icon="circle-thin" text="Circle through 3 points" />
+                <vk-ribbon-item cmd="draft" arg="oval" icon="circle-o" text="Oval" />
+                <vk-ribbon-item cmd="draft" arg="poly" icon="star-o" text="Polygon" />
+                <vk-ribbon-item cmd="draft" arg="curve" icon="random" text="Smooth curve" />
+                <vk-ribbon-item cmd="draft" arg="guide" icon="arrows-h" text="Help line across the page" />
+                <vk-ribbon-item cmd="draft" arg="mark" icon="crosshairs" text="Point mark" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="ellipsis-h" text="Kind of line" size="large" tooltip="Normal, thin, thick, hidden and centre lines">
+                <vk-ribbon-item cmd="draftLine" arg="full" icon="minus" text="Normal line" />
+                <vk-ribbon-item cmd="draftLine" arg="thin" icon="minus" text="Thin line" />
+                <vk-ribbon-item cmd="draftLine" arg="thick" icon="minus" text="Thick line" />
+                <vk-ribbon-item cmd="draftLine" arg="hidden" icon="ellipsis-h" text="Hidden edge, dashes" />
+                <vk-ribbon-item cmd="draftLine" arg="centre" icon="ellipsis-h" text="Centre line" />
+                <vk-ribbon-item cmd="draftLine" arg="far" icon="ellipsis-h" text="Long dashes" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Change">
+            <vk-ribbon-btn cmd="draft" arg="trim" icon="scissors" text="Trim" size="large" toggle="true" tooltip="Click a piece to take it away up to the next crossing" />
+            <vk-ribbon-btn cmd="draft" arg="extend" icon="long-arrow-right" text="Extend" size="large" toggle="true" tooltip="Grow an end until it meets something" />
+            <vk-ribbon-btn cmd="draft" arg="offset" icon="clone" text="Offset" size="large" toggle="true" tooltip="The same line or outline at a distance" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draft" arg="round" icon="circle-o-notch" text="Round corner" toggle="true" tooltip="Click a corner, or two lines. Type the radius first." />
+                <vk-ribbon-btn cmd="draft" arg="bevel" icon="chevron-up" text="Cut corner" toggle="true" tooltip="A straight cut across a corner" />
+                <vk-ribbon-menu icon="wrench" text="More changes" tooltip="Break, join, take apart and make exact">
+                    <vk-ribbon-item cmd="draftAllCorners" icon="circle-o-notch" text="Round every corner" />
+                    <vk-ribbon-item cmd="draftAllCorners" arg="flat" icon="chevron-up" text="Cut every corner" />
+                    <vk-ribbon-item cmd="draft" arg="cut" icon="chain-broken" text="Break at a point" />
+                    <vk-ribbon-item cmd="draft" arg="cutgap" icon="chain-broken" text="Break, with a gap" />
+                    <vk-ribbon-item cmd="draft" arg="longer" icon="arrows-h" text="Longer or shorter" />
+                    <vk-ribbon-item cmd="draftJoin" icon="link" text="Join lines that touch" />
+                    <vk-ribbon-item cmd="draftApart" icon="object-ungroup" text="Take apart" />
+                    <vk-ribbon-item cmd="draftExact" icon="magic" text="Make exact" />
+                </vk-ribbon-menu>
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Copies">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draft" arg="mirror" icon="exchange" text="Mirror" toggle="true" tooltip="A mirrored copy across a line you click" />
+                <vk-ribbon-btn cmd="draftArrayOpen" icon="th" text="Repeat" tooltip="Many copies in rows, in a ring or along a line" />
+                <vk-ribbon-btn cmd="draft" arg="turn" icon="rotate-right" text="Turn" toggle="true" tooltip="Turn round a point by an exact angle" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draft" arg="move" icon="arrows" text="Move by" toggle="true" tooltip="Move from one point to another, by an exact length" />
+                <vk-ribbon-btn cmd="draft" arg="copy" icon="files-o" text="Copy to" toggle="true" tooltip="Copies from one point to others" />
+                <vk-ribbon-btn cmd="draft" arg="size" icon="expand" text="Bigger, smaller" toggle="true" tooltip="Scale from a point: type 2, 0.5 or 150%" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Dimensions">
+            <vk-ribbon-menu cmd="draft" arg="dim-auto" icon="arrows-h" text="Dimension" size="large" tooltip="Lengths, angles and radii that follow the drawing">
+                <vk-ribbon-item cmd="draft" arg="dim-auto" icon="arrows-h" text="Length, the way you pull" />
+                <vk-ribbon-item cmd="draft" arg="dim-h" icon="arrows-h" text="Across" />
+                <vk-ribbon-item cmd="draft" arg="dim-v" icon="arrows-v" text="Up and down" />
+                <vk-ribbon-item cmd="draft" arg="dim-al" icon="expand" text="Along the line" />
+                <vk-ribbon-item cmd="draft" arg="dim-chain" icon="ellipsis-h" text="One after another, in a row" />
+                <vk-ribbon-item cmd="draft" arg="dim-rad" icon="circle-o" text="Radius" />
+                <vk-ribbon-item cmd="draft" arg="dim-dia" icon="circle-thin" text="Full width of a circle" />
+                <vk-ribbon-item cmd="draft" arg="dim-ang" icon="angle-up" text="Angle" />
+            </vk-ribbon-menu>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draft" arg="dim-lead" icon="commenting-o" text="Note with arrow" toggle="true" tooltip="An arrow with words" />
+                <vk-ribbon-btn cmd="draft" arg="dist" icon="arrows-h" text="How long?" toggle="true" tooltip="Length, angle and distance between two points" />
+                <vk-ribbon-btn cmd="draft" arg="area" icon="square" text="What area?" toggle="true" tooltip="Area and length round an outline" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Fill and blocks">
+            <vk-ribbon-btn cmd="hatchOpen" icon="align-justify" text="Hatching" size="large" tooltip="Brick, concrete, wood, earth and 17 more" />
+            <vk-ribbon-menu icon="cubes" text="Blocks" size="large" tooltip="One drawing used many times. Change it once, it changes everywhere.">
+                <vk-ribbon-item cmd="blockMakeOpen" icon="cube" text="Make a block" />
+                <vk-ribbon-item cmd="blocksOpen" icon="cubes" text="Put a block on the page" />
+                <vk-ribbon-item cmd="draftApart" icon="object-ungroup" text="Take a block apart" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Snapping">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draftSnap" arg="osnap" icon="magnet" text="Snap to points" toggle="true" tooltip="Ends, middles, centres, crossings, right angles. Alt switches it off for a moment." />
+                <vk-ribbon-btn cmd="draftSnap" arg="polar" icon="compass" text="Neat angles" toggle="true" tooltip="Steps of 15°" />
+                <vk-ribbon-btn cmd="draftSnap" arg="ortho" icon="plus" text="Only straight" toggle="true" tooltip="Only level and upright (F8). Shift switches it over for a moment." />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="draftSnap" arg="grid" icon="th" text="Round lengths" toggle="true" tooltip="Lengths in whole steps" />
+                <vk-ribbon-btn cmd="draftSnap" arg="near" icon="dot-circle-o" text="Anywhere on a line" toggle="true" tooltip="Also snap to any place on a line" />
+                <vk-ribbon-btn cmd="draftHelp" icon="keyboard-o" text="Commands" tooltip="All words you can type" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Drawing">
+            <vk-ribbon-btn cmd="draftSetOpen" icon="cog" text="Set up" size="large" tooltip="Scale, units, decimals and the look of dimensions" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="importOpen" icon="folder-open-o" text="Open DXF, DWG" tooltip="Open a CAD drawing" />
+                <vk-ribbon-btn cmd="exportAs" arg="dxf" icon="download" text="Save DXF" tooltip="This page as a .dxf drawing" />
+                <vk-ribbon-btn cmd="exportAs" arg="dwg" icon="download" text="Save DWG" tooltip="This page as a .dwg drawing" />
+            </div>
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Look ---------------- *@
+    <vk-ribbon-tab title="Look">
+        <vk-ribbon-group label="Themes">
+            <vk-ribbon-menu icon="paint-brush" text="Theme" size="large" menu-class="wide" tooltip="Colours, font and style for the whole diagram"><div id="cvThemes" class="cv-themes"></div></vk-ribbon-menu>
+            <vk-ribbon-btn cmd="handDrawn" icon="pencil" text="Hand drawn" size="large" toggle="true" css-class="cv-hand-btn" tooltip="Looks like a sketch on paper" />
+            <vk-ribbon-btn cmd="ownTheme" icon="eyedropper" text="Our colours" size="large" tooltip="Make a theme from your company's colours" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Shape styles">
+            <vk-ribbon-menu icon="square" text="Ready styles" size="large" menu-class="wide" tooltip="Ready looks for the chosen shapes"><div id="cvStyles" class="cv-styles"></div></vk-ribbon-menu>
+            <div class="cv-words">
+                <div class="cv-wrow">
+                    <vk-ribbon-color cmd="shFill" icon="tint" value="#E8B04B" tooltip="Fill colour" />
+                    <vk-ribbon-color cmd="shLine" icon="pencil" value="#171E3D" tooltip="Line colour" />
+                    <vk-ribbon-btn cmd="noFill" icon="ban" text="No fill" tooltip="Nothing inside the shape" />
+                </div>
+                <div class="cv-wrow">
+                    <vk-ribbon-select cmd="lineW" options="0|No line,0.75|Hairline,1.5|Thin,2.25|Medium,3|Thick,4.5|Heavy,6|Extra heavy" selected="1.5" width="112" tooltip="How thick the line is" />
+                    <vk-ribbon-select cmd="lineDash" options="solid|Solid,dash|Dashes,dot|Dots,dashdot|Dash and dot,longdash|Long dashes" width="108" tooltip="Line pattern" />
+                </div>
+            </div>
+            <vk-ribbon-menu icon="magic" text="Effects" size="large" tooltip="Shadow, colour fade and see-through">
+                <vk-ribbon-item cmd="effect" arg="sh:1" icon="clone" text="Soft shadow" />
+                <vk-ribbon-item cmd="effect" arg="sh:2" icon="square" text="Hard shadow" />
+                <vk-ribbon-item cmd="effect" arg="sh:0" icon="ban" text="No shadow" />
+                <vk-ribbon-item cmd="effect" arg="g:1" icon="arrow-down" text="Colour fade, down" />
+                <vk-ribbon-item cmd="effect" arg="g:2" icon="arrow-right" text="Colour fade, across" />
+                <vk-ribbon-item cmd="effect" arg="g:3" icon="expand" text="Colour fade, corner to corner" />
+                <vk-ribbon-item cmd="effect" arg="g:4" icon="dot-circle-o" text="Colour fade, from the middle" />
+                <vk-ribbon-item cmd="effect" arg="g:0" icon="ban" text="One plain colour" />
+                <vk-ribbon-item cmd="effect" arg="o:1" icon="circle" text="Solid" />
+                <vk-ribbon-item cmd="effect" arg="o:0.75" icon="adjust" text="A little see-through" />
+                <vk-ribbon-item cmd="effect" arg="o:0.4" icon="circle-o" text="Very see-through" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Page">
+            <vk-ribbon-menu icon="picture-o" text="Background" size="large" tooltip="What shows behind the shapes">
+                <vk-ribbon-item cmd="pageBg" arg="none" icon="file-o" text="Plain" />
+                <vk-ribbon-item cmd="pageBg" arg="fade" icon="adjust" text="Colour fade" />
+                <vk-ribbon-item cmd="pageBg" arg="dots" icon="ellipsis-h" text="Dots" />
+                <vk-ribbon-item cmd="pageBg" arg="squares" icon="th" text="Squared paper" />
+                <vk-ribbon-item cmd="pageBg" arg="lines" icon="align-justify" text="Lined paper" />
+                <vk-ribbon-item cmd="pageBg" arg="wave" icon="leaf" text="Wave" />
+                <vk-ribbon-item cmd="pageBg" arg="petals" icon="sun-o" text="Petals" />
+                <vk-ribbon-item cmd="pageBg" arg="corner" icon="bookmark-o" text="Corners" />
+                <vk-ribbon-item cmd="pageBgPic" icon="picture-o" text="A picture" />
+            </vk-ribbon-menu>
+            <vk-ribbon-menu icon="window-maximize" text="Heading and frame" size="large" tooltip="A title, a frame and page numbers round the page">
+                <vk-ribbon-item cmd="pageBr" arg="none" icon="ban" text="None" />
+                <vk-ribbon-item cmd="pageBr" arg="line" icon="square-o" text="Thin frame" />
+                <vk-ribbon-item cmd="pageBr" arg="band" icon="window-maximize" text="Coloured band on top" />
+                <vk-ribbon-item cmd="pageBr" arg="foot" icon="window-minimize" text="Coloured band below" />
+                <vk-ribbon-item cmd="pageBr" arg="side" icon="columns" text="Side strip" />
+                <vk-ribbon-item cmd="pageBr" arg="block" icon="table" text="Drawing block, for plans" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="pageSetup" icon="file-text-o" text="Page setup" size="large" tooltip="Size, direction, scale, heading and background" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Start again">
+            <vk-ribbon-btn cmd="plainLook" icon="eraser" text="Back to the theme" size="large" tooltip="Take away colours and lines set by hand from the chosen shapes" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Data ---------------- *@
+    <vk-ribbon-tab title="Data">
+        <vk-ribbon-group label="Details">
+            <vk-ribbon-btn cmd="panel" arg="data" icon="id-card-o" text="Shape details" size="large" css-class="cv-panel-btn" tooltip="Owner, date, cost, time and your own fields" />
+            <vk-ribbon-btn cmd="fieldsOpen" icon="list-alt" text="Fields" size="large" tooltip="Choose which details shapes can hold" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="From a workbook">
+            <vk-ribbon-btn cmd="sheetOpen" icon="table" text="Sheet to diagram" size="large" tooltip="Make a diagram from rows" />
+            <vk-ribbon-btn cmd="sheetLink" icon="link" text="Link to a sheet" size="large" tooltip="Fill the details of shapes from rows with the same name" />
+            <vk-ribbon-btn cmd="sheetRefresh" icon="refresh" text="Bring up to date" size="large" tooltip="Read the linked sheet again" />
+            <vk-ribbon-btn cmd="sheetPush" icon="exchange" text="Send changes back" size="large" tooltip="Write what you changed on shapes into the linked sheet" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Summary and people">
+            <vk-ribbon-btn cmd="sumOpen" icon="sitemap" text="Summary tree" size="large" tooltip="Totals of a sheet, split by region, product, person or anything else" />
+            <vk-ribbon-btn cmd="sumSplit" icon="share-alt" text="Split a box" size="large" tooltip="Split one box of the summary tree further, or close its branch" />
+            <vk-ribbon-btn cmd="teamOpen" icon="users" text="Team chart" size="large" tooltip="Draw your company from the People page or the Microsoft directory" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Database">
+            <vk-ribbon-btn cmd="dbOpen" icon="database" text="Draw a database" size="large" tooltip="Tables and how they join, from a script, a copied list or SQL Server" />
+            <vk-ribbon-btn cmd="dbSql" icon="code" text="SQL script" size="large" tooltip="Write the script that makes the drawn tables, or only the changes" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Work out">
+            <vk-ribbon-btn cmd="fxOpen" icon="superscript" text="Formulas" size="large" tooltip="Sizes, words, colours and details that work themselves out" />
+            <vk-ribbon-btn cmd="materialOpen" icon="shopping-cart" text="Material list" size="large" tooltip="Bricks, cement, tiles, doors and furniture with cost in rupees" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Show on shapes">
+            <vk-ribbon-btn cmd="badgesOpen" icon="tags" text="Show details" size="large" tooltip="Words, bars, dials, dots and flags on every shape" />
+            <vk-ribbon-btn cmd="colourOpen" icon="tint" text="Colour by value" size="large" tooltip="Colour shapes by a detail, such as late or done" />
+            <vk-ribbon-btn cmd="legendAdd" icon="list" text="Legend" size="large" tooltip="Explains the colours" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Reports">
+            <vk-ribbon-btn cmd="report" icon="file-text-o" text="List of shapes" size="large" tooltip="Every shape with its details, to read, copy or send to a workbook" />
+            <vk-ribbon-btn cmd="counts" icon="calculator" text="Counts and totals" size="large" tooltip="How many of each kind, with total cost and time" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Smart ---------------- *@
+    <vk-ribbon-tab title="Smart">
+        <vk-ribbon-group label="Make a diagram">
+            <vk-ribbon-btn cmd="wordsOpen" icon="commenting-o" text="From words" size="large" tooltip="Write what happens in any of 15 languages" />
+            <vk-ribbon-btn cmd="photo" icon="camera" text="From a photo" size="large" tooltip="A photo of a sketch on paper or a whiteboard becomes a diagram" />
+            <vk-ribbon-btn cmd="sheetOpen" icon="table" text="From a sheet" size="large" tooltip="From a Hrishikesha Workbook or a pasted table" />
+            <vk-ribbon-btn cmd="projectOpen" icon="tasks" text="From a project" size="large" tooltip="From Dhruva Planner: tasks, links and dates" />
+            <vk-ribbon-btn cmd="kinds" icon="th-large" text="Ready diagrams" size="large" tooltip="Start again from a ready diagram on a new page" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Check">
+            <vk-ribbon-btn cmd="check" icon="check-circle-o" text="Check diagram" size="large" tooltip="Finds loose lines, steps nobody reaches, questions with one answer and more" />
+            <vk-ribbon-btn cmd="rulesOpen" icon="gavel" text="Rules" size="large" tooltip="Strict rules for business processes, and rules of your own" />
+            <vk-ribbon-btn cmd="spellOpen" icon="check" text="Spelling" size="large" tooltip="Finds spelling mistakes on all pages and offers the right word" />
+            <vk-ribbon-menu cmd="access" icon="universal-access" text="For everyone" size="large" tooltip="Descriptions for people who can't see the picture, and words that are easy to read">
+                <vk-ribbon-item cmd="access" icon="universal-access" text="Check descriptions and colours" />
+                <vk-ribbon-item cmd="altOpen" icon="commenting-o" text="Describe the chosen shape" />
+            </vk-ribbon-menu>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Try it">
+            <vk-ribbon-btn cmd="walk" icon="play" text="Walk through" size="large" tooltip="Go step by step; you answer the questions" />
+            <vk-ribbon-btn cmd="simOpen" icon="tachometer" text="Time and cost" size="large" tooltip="Runs the process many times and finds where it waits" />
+            <vk-ribbon-btn cmd="critical" icon="fire" text="Longest way" size="large" tooltip="The steps that decide when everything is finished" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Turn into">
+            <vk-ribbon-btn cmd="steps" icon="list-ol" text="Written steps" size="large" tooltip="The diagram as numbered steps, for a procedure or training" />
+            <vk-ribbon-btn cmd="toPlanner" icon="tasks" text="Project tasks" size="large" tooltip="Every step becomes a task in Dhruva Planner, linked in the same order" />
+            <vk-ribbon-btn cmd="toPages" icon="file-word-o" text="Document" size="large" tooltip="Picture and written steps in Akshara Pages" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Team ---------------- *@
+    <vk-ribbon-tab title="Team">
+        <vk-ribbon-group label="Company">
+            <vk-ribbon-btn cmd="coShapes" icon="building-o" text="Company shapes" size="large" tooltip="Shapes your colleagues shared: logos, stamps, machines" />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="coShare" icon="upload" text="Share the chosen shapes" tooltip="Everybody in your company can use them" />
+                <vk-ribbon-btn cmd="coTemplate" icon="clone" text="Keep as template" tooltip="This page becomes a ready diagram for the whole company" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Outside the company">
+            <vk-ribbon-btn cmd="linkAny" icon="qrcode" text="Link for anybody" size="large" tooltip="A link and QR code that open without signing in, and a code to show the diagram inside another website" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Whiteboard">
+            <vk-ribbon-btn cmd="wbNote" icon="sticky-note-o" text="Note" size="large" tooltip="A sticky note in your own colour, with your name" />
+            <vk-ribbon-btn cmd="wbVote" icon="thumbs-o-up" text="Votes" size="large" tooltip="Everybody gives points to the ideas they like" />
+            <vk-ribbon-btn cmd="wbClock" icon="clock-o" text="Clock" size="large" tooltip="Counts down on every screen. Press again to stop it." />
+            <vk-ribbon-btn cmd="wbStart" icon="square-o" text="New whiteboard" size="large" tooltip="An empty page without edges for ideas" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Follow">
+            <vk-ribbon-btn cmd="casesOpen" icon="map-marker" text="Live cases" size="large" tooltip="Pins show at which step each order, file or patient is now" />
+            <vk-ribbon-btn cmd="dueOpen" icon="bell-o" text="Due dates" size="large" tooltip="Late and coming steps, and the calendar for their owners" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Faster">
+            <vk-ribbon-btn cmd="speakOpen" icon="microphone" text="Speak to draw" size="large" tooltip="Say what to draw, in English, Nepali or 11 Indian languages" />
+            <vk-ribbon-btn cmd="scripts" icon="magic" text="Scripts" size="large" tooltip="Orders in plain words that change many shapes at once, and add-ons of your company" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- Share ---------------- *@
+    <vk-ribbon-tab title="Share">
+        <vk-ribbon-group label="Together">
+            <vk-ribbon-btn cmd="share" icon="share-square-o" text="Share" size="large" tooltip="Let others open or change this diagram" />
+            <vk-ribbon-btn cmd="approvalSend" icon="check-square-o" text="Send for approval" size="large" tooltip="Ask someone in your company to approve it" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Comments">
+            <vk-ribbon-btn cmd="comment" icon="commenting-o" text="Comment" size="large" tooltip="Write a comment on the chosen shape" />
+            <vk-ribbon-btn cmd="panel" arg="comments" icon="comments-o" text="All comments" size="large" css-class="cv-panel-btn" tooltip="Read, answer and close comments" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Versions">
+            <vk-ribbon-btn cmd="verSave" icon="bookmark-o" text="Keep a version" size="large" tooltip="Keep the diagram as it is now, with a name" />
+            <vk-ribbon-btn cmd="versions" icon="history" text="Versions" size="large" tooltip="Go back to an earlier version, or see what changed" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="No internet">
+            <vk-ribbon-btn cmd="offline" icon="laptop" text="Work offline" size="large" css-class="cv-off-btn" tooltip="Keep this diagram on this computer, so it opens and can be changed without internet" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Present">
+            <vk-ribbon-btn cmd="present" icon="television" text="Present" size="large" tooltip="Full screen, page by page or shape by shape" />
+            <vk-ribbon-btn cmd="film" icon="film" text="Moving picture" size="large" tooltip="The diagram draws itself, dots run along the lines, or it goes step by step. Save it as a video or a GIF." />
+            <vk-ribbon-btn cmd="print" icon="print" text="Print" size="large" tooltip="Print (Ctrl+P)" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Download">
+            <vk-ribbon-btn cmd="exportAs" arg="pdf" icon="file-pdf-o" text="PDF" size="large" tooltip="One PDF page for each page" />
+            <vk-ribbon-btn cmd="pdfLock" icon="lock" text="PDF with password" size="large" tooltip="A password to open it, limits on printing and copying, and a mark such as DRAFT across the page" />
+            <vk-ribbon-btn cmd="picOpen" icon="file-image-o" text="Picture" size="large" tooltip="PNG, JPG or SVG" />
+            <vk-ribbon-menu icon="download" text="Other files" size="large" tooltip="Visio, PowerPoint, Word and web page">
+                <vk-ribbon-item cmd="fileExport" icon="sitemap" text="Visio drawing (.vsdx)" />
+                <vk-ribbon-item cmd="exportAs" arg="dxf" icon="compass" text="CAD drawing, this page (.dxf)" />
+                <vk-ribbon-item cmd="exportAs" arg="dwg" icon="compass" text="CAD drawing, this page (.dwg)" />
+                <vk-ribbon-item cmd="exportAs" arg="pptx" icon="file-powerpoint-o" text="PowerPoint, shapes you can change (.pptx)" />
+                <vk-ribbon-item cmd="exportAs" arg="docx" icon="file-word-o" text="Word (.docx)" />
+                <vk-ribbon-item cmd="exportAs" arg="html" icon="globe" text="Web page with links (.html)" />
+                <vk-ribbon-item cmd="exportAs" arg="csv" icon="file-excel-o" text="List of shapes (.csv)" />
+                <vk-ribbon-item cmd="exportAs" arg="txt" icon="file-text-o" text="Arrow text (.txt)" />
+            </vk-ribbon-menu>
+            <vk-ribbon-btn cmd="importOpen" icon="folder-open-o" text="Open a file" size="large" tooltip="Bring in .dxf, .dwg, .vsdx, old .vsd, .svg, .csv, pictures or arrow text" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+
+    @* ---------------- View ---------------- *@
+    <vk-ribbon-tab title="View">
+        <vk-ribbon-group label="Size on screen">
+            <vk-ribbon-btn cmd="fit" icon="arrows-alt" text="Whole page" size="large" tooltip="Fit the page in the window" />
+            <vk-ribbon-btn cmd="fit" arg="all" icon="expand" text="All shapes" size="large" tooltip="Zoom to everything drawn" />
+            <vk-ribbon-btn cmd="endless" icon="arrows" text="Endless page" size="large" tooltip="The page grows by itself on every side. Press again for a page with edges." />
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="fit" arg="width" icon="arrows-h" text="Page width" tooltip="Fit the width of the page" />
+                <vk-ribbon-btn cmd="fit" arg="sel" icon="crosshairs" text="Chosen shapes" tooltip="Zoom to what is chosen" />
+                <vk-ribbon-btn cmd="fit" arg="100" icon="search" text="Real size" tooltip="100% (Ctrl+0)" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Floor plan">
+            <vk-ribbon-btn cmd="plan3d" icon="cube" text="See in 3D" size="large" tooltip="The floor plan stands up: look from above or walk through the rooms" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Help lines">
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="showTog" arg="grid" icon="th" text="Dots" toggle="true" css-class="cv-tog" tooltip="Dotted grid on the page" />
+                <vk-ribbon-btn cmd="showTog" arg="rulers" icon="arrows-h" text="Rulers" toggle="true" css-class="cv-tog" tooltip="Rulers on two sides. Pull from them to place a guide line." />
+                <vk-ribbon-btn cmd="showTog" arg="guides" icon="columns" text="Guides" toggle="true" css-class="cv-tog" tooltip="Guide lines pulled from the rulers" />
+            </div>
+            <div class="vk-stack">
+                <vk-ribbon-btn cmd="showTog" arg="snap" icon="magnet" text="Line up while moving" toggle="true" css-class="cv-tog" tooltip="Shapes jump into line with each other. Hold Alt to move freely." />
+                <vk-ribbon-btn cmd="showTog" arg="points" icon="dot-circle-o" text="Joining points" toggle="true" css-class="cv-tog" tooltip="Where lines can join" />
+                <vk-ribbon-btn cmd="showTog" arg="breaks" icon="scissors" text="Paper edges" toggle="true" css-class="cv-tog" tooltip="Where the printed sheets end" />
+            </div>
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Panels">
+            <vk-ribbon-btn cmd="shapesPanel" icon="th-large" text="Shapes" size="large" toggle="true" css-class="cv-shelf-btn" tooltip="Shapes on the left" />
+            <vk-ribbon-btn cmd="panel" arg="look" icon="sliders" text="Properties" size="large" css-class="cv-panel-btn" tooltip="Everything about the chosen shape, on the right" />
+            <vk-ribbon-btn cmd="everything" icon="list-ul" text="Everything" size="large" tooltip="All pages, layers, shapes and lines as a list: find, show, hide and lock" />
+            <vk-ribbon-btn cmd="showTog" arg="mini" icon="map-o" text="Small map" size="large" toggle="true" css-class="cv-tog" tooltip="The whole page in the corner; drag to go anywhere" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Screen">
+            <vk-ribbon-btn cmd="fullScreen" icon="arrows-alt" text="Full screen" size="large" tooltip="Hide the ribbon and panels. Esc brings them back." />
+            <vk-ribbon-btn cmd="keys" icon="keyboard-o" text="Keys" size="large" tooltip="Keyboard shortcuts" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Language">
+            <vk-ribbon-btn cmd="lang" icon="language" text="Language" size="large" tooltip="Show the screens in Hindi, Tamil, Bengali and other Indian languages" />
+        </vk-ribbon-group>
+        <vk-ribbon-group label="Dark mode">
+            <vk-ribbon-btn cmd="darkMode" icon="moon-o" text="Dark mode" size="large" toggle="true" tooltip="Dark screen colours for evening work" />
+        </vk-ribbon-group>
+    </vk-ribbon-tab>
+</vk-ribbon>
+
+<div class="vk-work cv-work">
+    <aside class="cv-shelf" id="cvShelf" aria-label="Shapes">
+        <modern-input id="cvFind" name="cvFind" placeholder="Find a shape" max-length="40"></modern-input>
+        <div id="cvPacks" class="cv-packs"></div>
+        <p class="cv-hintbox">Drag a shape in, or click it to add it after the chosen one.</p>
+    </aside>
+
+    <section class="cv-mid">
+        <div class="cv-corner"></div>
+        <canvas id="cvRulerX" class="cv-ruler cv-rx" aria-hidden="true"></canvas>
+        <canvas id="cvRulerY" class="cv-ruler cv-ry" aria-hidden="true"></canvas>
+        <div id="cvView" class="cv-view" tabindex="0" data-tool="select" aria-label="Drawing">
+            <div id="cvStage" class="cv-stage">
+                <svg id="cvSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+                <svg id="cvOver" class="cv-over" xmlns="http://www.w3.org/2000/svg"></svg>
+                <div id="cvEdit" class="cv-edit" contenteditable="true" spellcheck="true" hidden></div>
+            </div>
+        </div>
+        <div id="cvMini" class="cv-mini" hidden></div>
+        <div id="cvCmd" class="cv-cmd" hidden><span id="cvAsk"></span><modern-input id="cvType" name="cvType" max-length="80" placeholder="line, circle, trim, 3.5<45"></modern-input></div>
+        <div class="cv-tabs" id="cvTabs" role="tablist" aria-label="Pages"></div>
+    </section>
+
+    <aside class="cv-panel" id="cvPanel" aria-label="Properties">
+        <div class="cv-phead">
+            <h3 id="cvPTitle">Page</h3>
+            <button type="button" class="cv-x" data-cmd="panel" data-arg="close" title="Close" aria-label="Close"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="cv-ptabs" role="tablist">
+            <button type="button" data-cmd="panel" data-arg="look" title="Look"><i class="fa fa-sliders"></i><span>Look</span></button>
+            <button type="button" data-cmd="panel" data-arg="data" title="Details"><i class="fa fa-id-card-o"></i><span>Details</span></button>
+            <button type="button" data-cmd="panel" data-arg="layers" title="Layers"><i class="fa fa-bars"></i><span>Layers</span></button>
+            <button type="button" data-cmd="panel" data-arg="comments" title="Comments"><i class="fa fa-comments-o"></i><span>Comments</span></button>
+        </div>
+
+        <div class="cv-pane" data-pane="look">
+            <div data-for="shape">
+                <modern-input id="pText" name="pText" label="Text" multiline="true" rows="2" max-length="2000" placeholder="Type here" label-font-size="13.5px"></modern-input>
+                <div data-only="one">
+                    <modern-dropdown-with-label id="pType" name="pType" label="Shape" value="step" menu-height="280px"><option value="step">Step</option></modern-dropdown-with-label>
+                </div>
+                <h4>Fill colour</h4><div class="cv-sw" data-sw="f"></div>
+                <h4>Line colour</h4><div class="cv-sw" data-sw="s"></div>
+                <div class="cv-two">
+                    <modern-dropdown-with-label id="pW" name="pW" label="Line" value="1.5" menu-height="220px"><option value="0">No line</option><option value="0.75">Hairline</option><option value="1.5">Thin</option><option value="2.25">Medium</option><option value="3">Thick</option><option value="4.5">Heavy</option></modern-dropdown-with-label>
+                    <modern-dropdown-with-label id="pDash" name="pDash" label="Pattern" value="solid" menu-height="220px"><option value="solid">Solid</option><option value="dash">Dashes</option><option value="dot">Dots</option><option value="dashdot">Dash, dot</option><option value="longdash">Long dashes</option></modern-dropdown-with-label>
+                </div>
+                <h4>Size and place <small id="pUnit"></small></h4>
+                <div class="cv-two">
+                    <modern-input id="pWd" name="pWd" label="Width" max-length="14" label-font-size="13.5px"></modern-input>
+                    <modern-input id="pHt" name="pHt" label="Height" max-length="14" label-font-size="13.5px"></modern-input>
+                    <modern-input id="pX" name="pX" label="From left" max-length="14" label-font-size="13.5px"></modern-input>
+                    <modern-input id="pY" name="pY" label="From top" max-length="14" label-font-size="13.5px"></modern-input>
+                    <modern-input id="pR" name="pR" label="Turned by °" max-length="6" label-font-size="13.5px"></modern-input>
+                    <modern-dropdown-with-label id="pOp" name="pOp" label="See-through" value="1" menu-height="220px"><option value="1">None</option><option value="0.85">15%</option><option value="0.7">30%</option><option value="0.5">50%</option><option value="0.3">70%</option><option value="0.15">85%</option></modern-dropdown-with-label>
+                </div>
+                <div data-only="rows"><button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="rowsEdit"><i class="fa fa-list"></i> Edit rows</button></div>
+                <div data-only="lanes"><button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="lanesEdit"><i class="fa fa-columns"></i> Lanes and phases</button></div>
+                <div data-only="photo"><button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="facePhoto"><i class="fa fa-camera"></i> Photo</button></div>
+                <div data-only="picture"><button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="crop"><i class="fa fa-crop"></i> Crop</button></div>
+                <modern-checkbox id="pLock" name="pLock" label="Locked" desc-text="Can't be moved or deleted by mistake" label-font-size="13.5px"></modern-checkbox>
+            </div>
+            <div data-for="line">
+                <modern-input id="lText" name="lText" label="Words on the line" max-length="300" placeholder="Yes, No, 2 days" label-font-size="13.5px"></modern-input>
+                <modern-dropdown-with-label id="lKind" name="lKind" label="Way" value="elbow" menu-height="220px"><option value="elbow">With corners</option><option value="straight">Straight</option><option value="curve">Curved</option></modern-dropdown-with-label>
+                <h4>Colour</h4><div class="cv-sw" data-sw="ls"></div>
+                <div class="cv-two">
+                    <modern-dropdown-with-label id="lH1" name="lH1" label="Start" value="none" menu-height="260px"><option value="none">None</option></modern-dropdown-with-label>
+                    <modern-dropdown-with-label id="lH2" name="lH2" label="End" value="arrow" menu-height="260px"><option value="arrow">Arrow</option></modern-dropdown-with-label>
+                    <modern-dropdown-with-label id="lW" name="lW" label="Thickness" value="1.6" menu-height="220px"><option value="1">Hairline</option><option value="1.6">Thin</option><option value="2.4">Medium</option><option value="3.2">Thick</option><option value="5">Heavy</option></modern-dropdown-with-label>
+                    <modern-dropdown-with-label id="lDash" name="lDash" label="Pattern" value="solid" menu-height="220px"><option value="solid">Solid</option><option value="dash">Dashes</option><option value="dot">Dots</option><option value="dashdot">Dash, dot</option><option value="longdash">Long dashes</option></modern-dropdown-with-label>
+                    <modern-input id="lTa" name="lTa" label="At the start" max-length="60" placeholder="1" label-font-size="13.5px"></modern-input>
+                    <modern-input id="lTb" name="lTb" label="At the end" max-length="60" placeholder="many" label-font-size="13.5px"></modern-input>
+                    <modern-dropdown-with-label id="lRd" name="lRd" label="Corners" value="0" menu-height="220px"><option value="0">Sharp</option><option value="8">Round</option><option value="18">Very round</option></modern-dropdown-with-label>
+                    <modern-input id="lPc" name="lPc" label="How often %" max-length="5" placeholder="50" label-font-size="13.5px"></modern-input>
+                </div>
+                <modern-checkbox id="lDbl" name="lDbl" label="Double line" label-font-size="13.5px"></modern-checkbox>
+            </div>
+            <div data-for="page">
+                <modern-input id="gName" name="gName" label="Page name" max-length="60" label-font-size="13.5px"></modern-input>
+                <modern-dropdown-with-label id="gTheme" name="gTheme" label="Theme" value="lotus" menu-height="280px"><option value="lotus">Midnight lotus</option></modern-dropdown-with-label>
+                <modern-dropdown-with-label id="gLine" name="gLine" label="New lines" value="elbow" menu-height="220px"><option value="elbow">With corners</option><option value="straight">Straight</option><option value="curve">Curved</option></modern-dropdown-with-label>
+                <button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="pageSetup"><i class="fa fa-file-text-o"></i> Page setup</button>
+                <div id="cvFacts" class="cv-facts"></div>
+            </div>
+        </div>
+
+        <div class="cv-pane" data-pane="data" hidden>
+            <div data-for="shape">
+                <modern-dropdown-with-label id="dOwner" name="dOwner" label="Owner" value="" menu-height="260px"><option value="">Nobody yet</option>@foreach (var p in people) { <option value="@p.Name">@p.Name</option> }</modern-dropdown-with-label>
+                <modern-datepicker-with-label id="dDue" name="dDue" label="Due by" border-radius="12px"></modern-datepicker-with-label>
+                <modern-dropdown-with-label id="dStatus" name="dStatus" label="Status" value="" menu-height="220px"><option value="">Not set</option><option value="Not started">Not started</option><option value="Working">Working</option><option value="Waiting">Waiting</option><option value="Done">Done</option></modern-dropdown-with-label>
+                <div class="cv-two">
+                    <modern-input id="dTime" name="dTime" label="Time (minutes)" max-length="10" placeholder="30" label-font-size="13.5px"></modern-input>
+                    <modern-input id="dCost" name="dCost" label="Cost (₹)" max-length="12" placeholder="0" label-font-size="13.5px"></modern-input>
+                </div>
+                <div id="dMore"></div>
+                <modern-input id="dNote" name="dNote" label="Note" multiline="true" rows="2" max-length="1000" placeholder="Shows when the mouse rests on the shape" label-font-size="13.5px"></modern-input>
+                <button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="linkOpen"><i class="fa fa-link"></i> <span id="dLink">Open something on click</span></button>
+                <button type="button" class="vk-btn vk-btn-light cv-wide" data-cmd="fieldsOpen"><i class="fa fa-list-alt"></i> Fields</button>
+            </div>
+            <p class="cv-none" data-for="page">Choose a shape to fill its details.</p>
+            <p class="cv-none" data-for="line">Lines have words and a "how often" share under Look. Choose a shape for details.</p>
+        </div>
+
+        <div class="cv-pane" data-pane="layers" hidden><div id="cvLayers"></div></div>
+        <div class="cv-pane" data-pane="comments" hidden><div id="cvComments"></div></div>
+    </aside>
+</div>
+
+<vk-status-bar zoom="100">
+    <span id="stShapes">0 shapes</span><span id="stLines">0 lines</span><span id="stSel"></span><span id="stPlace"></span><span id="stPage" class="cv-st-page">Page 1 of 1</span>
+</vk-status-bar>
+
+@* ---------------- start screen: a new diagram ---------------- *@
+<div id="cvStart" class="cv-start" hidden>
+    <div class="cv-start-in">
+        <div class="cv-hero">
+            <div><h1>What do you want to draw?</h1><p>Say it in your own words, in any of the 15 languages.</p></div>
+            <div class="cv-hero-box"><modern-input id="startWords" name="startWords" placeholder="Customer calls, we check stock, if there is stock we deliver, else we order" max-length="4000"></modern-input></div>
+            <button type="button" class="cv-gold" data-cmd="startDraw">Draw it</button>
+        </div>
+        <div class="cv-start-h"><h2>Start with a type</h2><span><button type="button" class="cv-linkbtn" data-cmd="photo">From a photo</button> <button type="button" class="cv-linkbtn" data-cmd="importOpen">Open a file</button></span></div>
+        <div id="cvKinds" class="cv-kinds"></div>
+        @if (recent.Count > 0)
+        {
+            <div class="cv-start-h"><h2>Recent diagrams</h2></div>
+            <div class="cv-recent" role="table">
+                <div role="row" class="cv-rh"><span>Name</span><span>Changed</span><span>Made by</span></div>
+                @foreach (var d in recent)
+                {
+                    <a role="row" href="/canvas/editor?id=@d.DocumentId"><span translate="no">@d.Title</span><span>@d.ModifiedUtc.ToLocalTime().ToString("d MMM, HH:mm")</span><span translate="no">@(d.OwnerName == User.DisplayName() ? "You" : d.OwnerName)</span></a>
+                }
+            </div>
+        }
+    </div>
+</div>
+<input type="file" id="cvPic" accept="image/*" hidden />
+<input type="file" id="cvFile" accept=".dxf,.dwg,.vsdx,.vsd,.vst,.vss,.vssx,.vstx,.svg,.csv,.txt,.mmd,.json,.canvas,.png,.jpg,.jpeg,.gif,.webp" hidden />
+
+@* ---------------- windows ---------------- *@
+<vk-dialog id="pageDialog" title="Page setup" subtitle="Size, direction and how the page looks" icon="file-text-o" ok-text="Apply" ok-cmd="pageApply" cancel-text="Cancel" width="640px">
+    <div class="vk-form-2">
+        <modern-input id="sName" name="sName" label="Page name" max-length="60" label-font-size="13.5px"></modern-input>
+        <modern-dropdown-with-label id="sSize" name="sSize" label="Paper" value="A4" menu-height="260px"><option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="A0">A0</option><option value="A5">A5</option><option value="Letter">Letter</option><option value="Legal">Legal</option><option value="Wide">Screen 16:9</option><option value="Own">My own size</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="sDir" name="sDir" label="Direction" value="l" menu-height="220px"><option value="l">Wide</option><option value="p">Tall</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="sScale" name="sScale" label="Drawn to scale" value="" menu-height="260px"><option value="">No scale</option><option value="10:1">10 : 1</option><option value="5:1">5 : 1</option><option value="2:1">2 : 1</option><option value="1:1">1 : 1</option><option value="1:2">1 : 2</option><option value="1:5">1 : 5</option><option value="1:10">1 : 10</option><option value="1:20">1 : 20</option><option value="1:25">1 : 25</option><option value="1:50">1 : 50</option><option value="1:75">1 : 75</option><option value="1:100">1 : 100</option><option value="1:200">1 : 200</option><option value="1:250">1 : 250</option><option value="1:500">1 : 500</option><option value="1:1000">1 : 1000</option><option value="1:2000">1 : 2000</option><option value="1:5000">1 : 5000</option></modern-dropdown-with-label>
+        <modern-input id="sWd" name="sWd" label="Width (cm)" max-length="8" label-font-size="13.5px"></modern-input>
+        <modern-input id="sHt" name="sHt" label="Height (cm)" max-length="8" label-font-size="13.5px"></modern-input>
+        <modern-dropdown-with-label id="sUnit" name="sUnit" label="Measured in" value="m" menu-height="220px"><option value="m">Metres</option><option value="ft">Feet and inches</option><option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="in">Inches</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="sGrid" name="sGrid" label="Dots every" value="24" menu-height="220px"><option value="12">Small</option><option value="24">Medium</option><option value="48">Large</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="sHead" name="sHead" label="Heading and frame" value="" menu-height="260px"><option value="">None</option><option value="line">Thin frame</option><option value="band">Band on top</option><option value="foot">Band below</option><option value="side">Side strip</option><option value="block">Drawing block, for plans</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="sUnder" name="sUnder" label="Page behind" value="" menu-height="220px"><option value="">None</option></modern-dropdown-with-label>
+        <modern-input id="sTitle" name="sTitle" label="Heading" max-length="120" placeholder="Name of the file" label-font-size="13.5px"></modern-input>
+        <modern-input id="sFoot" name="sFoot" label="At the bottom" max-length="120" placeholder="Page 1 of 1" label-font-size="13.5px"></modern-input>
+        <modern-checkbox id="sGrow" name="sGrow" label="Page grows when shapes need room" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="sAll" name="sAll" label="Same for every page" label-font-size="13.5px"></modern-checkbox>
+    </div>
+</vk-dialog>
+
+@* ---------------- drafting windows ---------------- *@
+<vk-dialog id="draftDialog" title="Drawing set-up" subtitle="Scale, units and the look of dimensions on this page" icon="cog" ok-text="Apply" ok-cmd="draftSet" cancel-text="Cancel" width="600px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="dsScale" name="dsScale" label="Drawn to scale" value="" menu-height="260px"><option value="">No scale</option><option value="10:1">10 : 1</option><option value="5:1">5 : 1</option><option value="2:1">2 : 1</option><option value="1:1">1 : 1</option><option value="1:2">1 : 2</option><option value="1:5">1 : 5</option><option value="1:10">1 : 10</option><option value="1:20">1 : 20</option><option value="1:25">1 : 25</option><option value="1:50">1 : 50</option><option value="1:75">1 : 75</option><option value="1:100">1 : 100</option><option value="1:200">1 : 200</option><option value="1:250">1 : 250</option><option value="1:500">1 : 500</option><option value="1:1000">1 : 1000</option><option value="1:2000">1 : 2000</option><option value="1:5000">1 : 5000</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="dsUnit" name="dsUnit" label="Measured in" value="m" menu-height="220px"><option value="m">Metres</option><option value="ft">Feet and inches</option><option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="in">Inches</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="dsDp" name="dsDp" label="Decimals" value="" menu-height="260px"><option value="">Usual</option><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="dsHead" name="dsHead" label="Ends of dimensions" value="arrow" menu-height="260px"><option value="arrow">Arrows</option><option value="tick">Slanting strokes</option><option value="dot">Dots</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="dsFs" name="dsFs" label="Size of figures" value="11.5" menu-height="260px"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11.5">11.5</option><option value="13">13</option><option value="16">16</option><option value="20">20</option><option value="28">28</option></modern-dropdown-with-label>
+    </div>
+    <p class="cv-none">When the scale changes, exact lines and shapes keep their true size.</p>
+</vk-dialog>
+
+<vk-dialog id="hatchDialog" title="Hatching" subtitle="Fills a closed outline with a pattern. Works on every closed shape." icon="align-justify" ok-text="Use it" ok-cmd="hatchSave" cancel-text="Cancel" width="720px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="hkKind" name="hkKind" label="Pattern" value="slant" menu-height="260px"><option value="slant">Slanting lines</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="hkSize" name="hkSize" label="Size" value="1" menu-height="260px"><option value="0.5">Very fine</option><option value="0.75">Fine</option><option value="1">Normal</option><option value="1.5">Wide</option><option value="2">Very wide</option><option value="4">Huge</option></modern-dropdown-with-label>
+        <modern-input id="hkTurn" name="hkTurn" label="Turned by °" placeholder="0" max-length="60"  label-font-size="13.5px"></modern-input>
+    </div>
+    <div id="hkSee" class="cv-hks"></div>
+</vk-dialog>
+
+<vk-dialog id="arrayDialog" title="Repeat" subtitle="Many copies at exact places" icon="th" ok-text="Repeat" ok-cmd="draftArray" cancel-text="Cancel" width="560px">
+    <modern-dropdown-with-label id="arKind" name="arKind" label="Copies stand" value="grid" menu-height="260px"><option value="grid">In rows and columns</option><option value="ring">In a ring</option><option value="path">Along a line</option></modern-dropdown-with-label>
+    <div data-a="grid" class="vk-form-2">
+        <modern-input id="arRows" name="arRows" label="Rows" placeholder="3" max-length="60" value="3" label-font-size="13.5px"></modern-input>
+        <modern-input id="arCols" name="arCols" label="Columns" placeholder="4" max-length="60" value="4" label-font-size="13.5px"></modern-input>
+        <modern-input id="arGx" name="arGx" label="From one column to the next" placeholder="2 m" max-length="60"  label-font-size="13.5px"></modern-input>
+        <modern-input id="arGy" name="arGy" label="From one row to the next" placeholder="2 m" max-length="60"  label-font-size="13.5px"></modern-input>
+    </div>
+    <div data-a="ring" class="vk-form-2" hidden>
+        <modern-input id="arN" name="arN" label="How many in all" placeholder="6" max-length="60" value="6" label-font-size="13.5px"></modern-input>
+        <modern-input id="arAng" name="arAng" label="Over how many degrees" placeholder="360" max-length="60" value="360" label-font-size="13.5px"></modern-input>
+        <modern-input id="arRad" name="arRad" label="From the shape down to the centre" placeholder="Twice its size" max-length="60"  label-font-size="13.5px"></modern-input>
+    </div>
+    <div data-a="path" class="vk-form-2" hidden>
+        <modern-input id="arM" name="arM" label="How many" placeholder="6" max-length="60" value="6" label-font-size="13.5px"></modern-input>
+        <p class="cv-none">Choose the shape to repeat, then the exact line it follows.</p>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="blockDialog" title="Make a block" subtitle="Use a name again to change that block everywhere" icon="cube" ok-text="Make it" ok-cmd="blockMake" cancel-text="Cancel" width="460px">
+    <modern-input id="bkName" name="bkName" label="Name of the block" placeholder="Window 1200" max-length="60"  label-font-size="13.5px"></modern-input>
+</vk-dialog>
+
+<vk-dialog id="draftNote" title="Words of a dimension" subtitle="Leave empty to show the measured length" icon="commenting-o" ok-text="Save" ok-cmd="draftNoteSave" cancel-text="Cancel" width="480px">
+    <modern-input id="dnText" name="dnText" label="Words" multiline="true" rows="2" max-length="300" label-font-size="13.5px"></modern-input>
+</vk-dialog>
+
+<vk-dialog id="wordsDialog" title="Words to diagram" subtitle="Write what happens, in your own words and your own language" icon="commenting-o" ok-text="Draw it" ok-cmd="wordsDraw" cancel-text="Cancel" width="720px">
+    <modern-input id="wText" name="wText" label="What happens" multiline="true" rows="8" max-length="20000" placeholder="Customer calls, we check stock. If there is stock we deliver, else we order from the supplier. Then we send the bill." label-font-size="13.5px"></modern-input>
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="wKind" name="wKind" label="Draw as" value="auto" menu-height="260px"><option value="auto">Find out by itself</option><option value="flow">Flowchart</option><option value="lanes">Who does what, in lanes</option><option value="org">Organisation chart</option><option value="mind">Mind map</option><option value="time">Timeline</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="wPut" name="wPut" label="Where" value="page" menu-height="220px"><option value="page">On this page, in place of what is there</option><option value="new">On a new page</option></modern-dropdown-with-label>
+    </div>
+    <div class="cv-egs"><b>Ways to write</b><button type="button" data-cmd="wordsEg" data-arg="flow">Sentences</button><button type="button" data-cmd="wordsEg" data-arg="hindi">हिन्दी</button><button type="button" data-cmd="wordsEg" data-arg="tamil">தமிழ்</button><button type="button" data-cmd="wordsEg" data-arg="arrow">Arrows</button><button type="button" data-cmd="wordsEg" data-arg="lanes">Team: step</button><button type="button" data-cmd="wordsEg" data-arg="org">Team list</button><button type="button" data-cmd="wordsEg" data-arg="mind">Ideas list</button><button type="button" data-cmd="wordsEg" data-arg="time">Dates</button></div>
+    <div id="wSee" class="cv-see"></div>
+</vk-dialog>
+
+<vk-dialog id="sheetDialog" title="Sheet to diagram" subtitle="Every row becomes a shape. It can be read again when the sheet changes." icon="table" ok-text="Draw it" ok-cmd="sheetDraw" cancel-text="Cancel" width="760px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="xBook" name="xBook" label="Workbook" value="" menu-height="260px"><option value="">Pick a workbook</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xSheet" name="xSheet" label="Sheet" value="" menu-height="260px"><option value="">Pick a sheet</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xKind" name="xKind" label="Draw as" value="org" menu-height="260px"><option value="org">Organisation chart</option><option value="flow">Flowchart</option><option value="lanes">Who does what, in lanes</option><option value="network">Network</option><option value="mind">Mind map</option><option value="cards">Cards in rows</option><option value="time">Timeline</option><option value="gantt">Bar chart of tasks</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xPut" name="xPut" label="Where" value="page" menu-height="220px"><option value="page">On this page, in place of what is there</option><option value="new">On a new page</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xName" name="xName" label="Name" value="" menu-height="260px"><option value="">Pick a column</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xTo" name="xTo" label="Reports to, or comes after" value="" menu-height="260px"><option value="">None</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xLane" name="xLane" label="Team or role" value="" menu-height="260px"><option value="">None</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="xSub" name="xSub" label="Second line, or date" value="" menu-height="260px"><option value="">None</option></modern-dropdown-with-label>
+    </div>
+    <modern-input id="xPaste" name="xPaste" label="Or paste a table here" multiline="true" rows="3" max-length="200000" placeholder="Copy cells from any sheet and paste. The first row is the heading." label-font-size="13.5px"></modern-input>
+    <div id="xSee" class="cv-see"></div>
+</vk-dialog>
+
+<vk-dialog id="projectDialog" title="Project to diagram" subtitle="From Dhruva Planner, with links, dates and people" icon="tasks" ok-text="Draw it" ok-cmd="projectDraw" cancel-text="Cancel" width="600px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="jDoc" name="jDoc" label="Project" value="" menu-height="260px"><option value="">Pick a project</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="jKind" name="jKind" label="Draw as" value="net" menu-height="260px"><option value="net">Task boxes with links</option><option value="tree">Phases and tasks, as a tree</option><option value="gantt">Bar chart of tasks</option><option value="time">Timeline of milestones</option><option value="lanes">Who does what, in lanes</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="jPut" name="jPut" label="Where" value="page" menu-height="220px"><option value="page">On this page, in place of what is there</option><option value="new">On a new page</option></modern-dropdown-with-label>
+        <modern-checkbox id="jCrit" name="jCrit" label="Colour the longest way" checked="true" label-font-size="13.5px"></modern-checkbox>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="linkSheetDialog" title="Link to a sheet" subtitle="Shapes take their details from the row with the same name" icon="link" ok-text="Link" ok-cmd="sheetLinkSave" cancel-text="Cancel" width="600px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="kBook" name="kBook" label="Workbook" value="" menu-height="260px"><option value="">Pick a workbook</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="kSheet" name="kSheet" label="Sheet" value="" menu-height="260px"><option value="">Pick a sheet</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="kCol" name="kCol" label="Column with the shape's name" value="" menu-height="260px"><option value="">Pick a column</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="kWhen" name="kWhen" label="Read again" value="0" menu-height="220px"><option value="0">When I ask</option><option value="-1">Each time the file opens</option><option value="5">Every 5 minutes</option><option value="15">Every 15 minutes</option><option value="60">Every hour</option></modern-dropdown-with-label>
+    </div>
+    <div id="kSee" class="cv-see"></div>
+</vk-dialog>
+
+<vk-dialog id="shapeLinkDialog" title="Open on click" subtitle="In reading, presenting and web pages. In the editor: Ctrl+click." icon="link" ok-text="Save" ok-cmd="linkSave" cancel-text="Cancel" width="560px">
+    <modern-dropdown-with-label id="oKind" name="oKind" label="Open" value="page" menu-height="220px"><option value="none">Nothing</option><option value="page">A page of this diagram</option><option value="doc">Another file in Vaikunth Desk</option><option value="web">A website</option></modern-dropdown-with-label>
+    <div data-o="page"><modern-dropdown-with-label id="oPage" name="oPage" label="Page" value="" menu-height="260px"><option value="">Pick a page</option></modern-dropdown-with-label></div>
+    <div data-o="doc"><modern-dropdown-with-label id="oDoc" name="oDoc" label="File" value="" menu-height="260px"><option value="">Pick a file</option></modern-dropdown-with-label></div>
+    <div data-o="web"><modern-input id="oWeb" name="oWeb" label="Address" max-length="600" placeholder="https://" label-font-size="13.5px"></modern-input></div>
+</vk-dialog>
+
+<vk-dialog id="badgeDialog" title="Show details on shapes" subtitle="The picture changes when the detail changes" icon="tags" ok-text="Show" ok-cmd="badgeSave" cancel-text="Cancel" width="600px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="bField" name="bField" label="Detail" value="Owner" menu-height="260px"><option value="Owner">Owner</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="bKind" name="bKind" label="Show as" value="text" menu-height="260px"><option value="text">Words</option><option value="both">Name and words</option><option value="bar">Bar</option><option value="dial">Ring</option><option value="stars">Stars out of 5</option><option value="flag">Dot: green, amber, red</option><option value="face">Person's initials</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="bPos" name="bPos" label="Where" value="below" menu-height="260px"><option value="below">Below</option><option value="above">Above</option><option value="tr">Top right corner</option><option value="tl">Top left corner</option><option value="br">Bottom right corner</option></modern-dropdown-with-label>
+        <modern-input id="bMax" name="bMax" label="Full bar is" max-length="10" placeholder="100" label-font-size="13.5px"></modern-input>
+    </div>
+    <div id="bList" class="cv-list"></div>
+</vk-dialog>
+
+<vk-dialog id="colourDialog" title="Colour by value" subtitle="Every value gets its colour; numbers go from light to dark" icon="tint" ok-text="Colour" ok-cmd="colourSave" cancel-text="Cancel" width="560px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="cField" name="cField" label="Detail" value="Status" menu-height="260px"><option value="Status">Status</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="cHow" name="cHow" label="How" value="auto" menu-height="220px"><option value="auto">One colour for each value</option><option value="heat">Light to dark, for numbers</option><option value="late">Red when the date has passed</option></modern-dropdown-with-label>
+    </div>
+    <div id="cSee" class="cv-list"></div>
+    <button type="button" class="vk-btn vk-btn-light" data-cmd="colourOff"><i class="fa fa-ban"></i> Stop colouring</button>
+</vk-dialog>
+
+<vk-dialog id="findDialog" title="Find and replace" subtitle="In shapes, lines and details of every page" icon="search" ok-text="Find next" ok-cmd="findNext" cancel-text="Close" width="520px">
+    <modern-input id="fWhat" name="fWhat" label="Find" max-length="200" label-font-size="13.5px"></modern-input>
+    <modern-input id="fWith" name="fWith" label="Replace with" max-length="200" label-font-size="13.5px"></modern-input>
+    <div class="cv-frow"><button type="button" class="vk-btn vk-btn-light" data-cmd="replaceOne">Replace</button><button type="button" class="vk-btn vk-btn-light" data-cmd="replaceAll">Replace all</button><span id="fSee"></span></div>
+</vk-dialog>
+
+<vk-dialog id="picDialog" title="Save as a picture" subtitle="For chats, slides and websites" icon="file-image-o" ok-text="Download" ok-cmd="picSave" cancel-text="Cancel" width="560px">
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="iKind" name="iKind" label="Kind" value="png" menu-height="220px"><option value="png">PNG, clear picture</option><option value="jpg">JPG, small file</option><option value="svg">SVG, sharp at any size</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="iWhat" name="iWhat" label="What" value="fit" menu-height="220px"><option value="fit">All shapes of this page</option><option value="page">The whole page</option><option value="sel">Only what is chosen</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="iSize" name="iSize" label="Sharpness" value="2" menu-height="220px"><option value="1">Normal</option><option value="2">Sharp</option><option value="3">Very sharp</option><option value="4">For big prints</option></modern-dropdown-with-label>
+        <modern-checkbox id="iClear" name="iClear" label="See-through background" desc-text="Not for JPG" label-font-size="13.5px"></modern-checkbox>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="simDialog" title="Time and cost" subtitle="Runs the process again and again, with the times and shares you set" icon="tachometer" ok-text="Run" ok-cmd="simRun" cancel-text="Cancel" width="600px">
+    <div class="vk-form-2">
+        <modern-input id="mRuns" name="mRuns" label="How many cases" max-length="6" value="1000" label-font-size="13.5px"></modern-input>
+        <modern-input id="mEvery" name="mEvery" label="A new one every (minutes)" max-length="8" value="15" label-font-size="13.5px"></modern-input>
+        <modern-input id="mTime" name="mTime" label="Time when none is set (minutes)" max-length="8" value="10" label-font-size="13.5px"></modern-input>
+        <modern-dropdown-with-label id="mVary" name="mVary" label="Times change by" value="25" menu-height="220px"><option value="0">Nothing, always the same</option><option value="10">10%</option><option value="25">25%</option><option value="50">50%</option></modern-dropdown-with-label>
+    </div>
+    <p class="cv-none">Set the time and cost of a step under Details. Set how often an answer happens on its line, under Look.</p>
+</vk-dialog>
+
+<vk-dialog id="themeDialog" title="Our colours" subtitle="A theme of your own for this diagram" icon="eyedropper" ok-text="Use it" ok-cmd="themeSave" cancel-text="Cancel" width="560px">
+    <div class="cv-own" id="cvOwn"></div>
+    <div class="vk-form-2">
+        <modern-dropdown-with-label id="hFont" name="hFont" label="Font" value="Inter" menu-height="260px"><option value="Inter">Inter</option><option value="Roboto">Roboto</option><option value="Arial">Arial</option><option value="Calibri">Calibri</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Kalam">Kalam, handwriting</option></modern-dropdown-with-label>
+        <modern-dropdown-with-label id="hRd" name="hRd" label="Corners" value="7" menu-height="220px"><option value="0">Sharp</option><option value="7">A little round</option><option value="16">Round</option></modern-dropdown-with-label>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="cropDialog" title="Crop the picture" subtitle="How much to cut from each side" icon="crop" ok-text="Crop" ok-cmd="cropSave" cancel-text="Cancel" width="520px">
+    <div class="vk-form-2">
+        <modern-input id="rL" name="rL" label="Left %" max-length="3" label-font-size="13.5px"></modern-input><modern-input id="rT" name="rT" label="Top %" max-length="3" label-font-size="13.5px"></modern-input>
+        <modern-input id="rR" name="rR" label="Right %" max-length="3" label-font-size="13.5px"></modern-input><modern-input id="rB" name="rB" label="Bottom %" max-length="3" label-font-size="13.5px"></modern-input>
+    </div>
+</vk-dialog>
+
+<vk-dialog id="verDialog" title="Keep a version" subtitle="You can come back to it at any time" icon="bookmark-o" ok-text="Keep" ok-cmd="verKeep" cancel-text="Cancel" width="460px">
+    <modern-input id="vName" name="vName" label="Name" max-length="80" placeholder="Before the review" label-font-size="13.5px"></modern-input>
+</vk-dialog>
+
+@section Scripts {
+    <script id="docData" type="application/json">@Html.Raw(Model.Content.Replace("</", "<\\/"))</script>
+    <script id="cvPeople" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(people.Select(p => new { name = p.Name, email = p.Email }), json).Replace("</", "<\\/"))</script>
+    <script>VK.docModified = "@Model.ModifiedUtc.ToString("o")"; VK.docId = "@Model.DocumentId"; VK.uid = "@User.UserId().ToString("N")"; VK.me = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.DisplayName()));</script>
+    <vk-bundle name="canvas.js" />
+}

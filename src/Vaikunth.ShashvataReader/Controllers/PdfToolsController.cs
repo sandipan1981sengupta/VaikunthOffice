@@ -24,8 +24,8 @@ namespace Vaikunth.ShashvataReader.Controllers;
 /// - passwords and permissions (AES-256) and taking a password off, with PDFsharp (MIT);
 /// - digital signatures (PAdES-style PKCS#7, SHA-256) with a .pfx / .p12 certificate the person uploads, or the company's
 ///   certificate when one is set in appsettings (Pdf:Dsc). A USB token can't be reached from a web page;
-/// - translate and the AI assistant (summary, questions), each through a service you set up in appsettings (Pdf:Translate,
-///   Pdf:Ai). Both are off until set; the browser then says so, and the summary falls back to one made on the computer;
+/// - translate, through a service you set up in appsettings (Pdf:Translate). Off until set; the browser then says so
+///   (Summary has its own controller, PdfGistController);
 /// - Send for signature: signers from the same company, in order or all at once, told in their Inbox (and by email when
 ///   email is set up), with an audit trail kept in the file and in the company's audit log.
 /// Nothing is kept on the server apart from the Reader file itself.
@@ -38,7 +38,6 @@ public sealed class PdfToolsController(IConfiguration config, IDocumentService d
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(3) };
 
     private string Cfg(string key) => (config[key] ?? "").Trim();
-    private bool AiOn => Cfg("Pdf:Ai:Url").Length > 0;
     private bool TranslateOn => Cfg("Pdf:Translate:Url").Length > 0;
     private bool CompanyCertOn => Cfg("Pdf:Dsc:CompanyPfxPath").Length > 0;
 
@@ -62,7 +61,7 @@ public sealed class PdfToolsController(IConfiguration config, IDocumentService d
     [HttpGet("config")]
     public IActionResult Settings() => Json(new
     {
-        ok = true, ai = AiOn, translate = TranslateOn, companyCert = CompanyCertOn,
+        ok = true, translate = TranslateOn, companyCert = CompanyCertOn,
         companyCertName = CompanyCertOn ? CompanyCertName() : null, email = email.IsConfigured
     });
 
@@ -224,7 +223,7 @@ public sealed class PdfToolsController(IConfiguration config, IDocumentService d
         }
     }
 
-    // ------------------------------------------------------------------ translate and AI
+    // ------------------------------------------------------------------ translate
 
     public sealed class TranslateRequest { public string Text { get; set; } = ""; public string From { get; set; } = "auto"; public string To { get; set; } = "hi"; }
 
@@ -250,62 +249,6 @@ public sealed class PdfToolsController(IConfiguration config, IDocumentService d
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             return Fail("The translation server couldn't be reached: " + ex.Message);
-        }
-    }
-
-    public sealed class AiRequest { public string Mode { get; set; } = "summary"; public string Text { get; set; } = ""; public string? Question { get; set; } public string? Length { get; set; } }
-
-    /// <summary>Summary or an answer about the PDF, from an OpenAI-compatible chat service (Pdf:Ai:Url, Model, ApiKey):
-    /// OpenAI, Azure OpenAI, or Ollama / LM Studio on your own server.</summary>
-    [HttpPost("ai"), ValidateAntiForgeryToken, RequestSizeLimit(4_000_000)]
-    public async Task<IActionResult> Ai([FromBody] AiRequest r, CancellationToken ct)
-    {
-        if (!AiOn) return Fail("The AI assistant isn't set up yet. Your admin can switch it on in appsettings (Pdf:Ai:Url, Model and ApiKey), for example with Ollama on your own server so documents never leave it.", true);
-        var text = (r?.Text ?? "").Trim();
-        if (text.Length == 0) return Fail("There's no text in this PDF to read. If it is scanned, run Make searchable (OCR) first.");
-        var max = int.TryParse(config["Pdf:Ai:MaxChars"], out var m) && m > 1000 ? m : 60000;
-        if (text.Length > max) text = text[..max];
-        string ask;
-        if (r!.Mode == "ask")
-        {
-            var q = (r.Question ?? "").Trim();
-            if (q.Length == 0) return Fail("Type your question.");
-            ask = "Answer the question using only the document below. Say which page the answer is on, like (page 3). If the document doesn't say, answer that it doesn't.\n\nQuestion: " + q[..Math.Min(q.Length, 1000)];
-        }
-        else
-            ask = r.Length switch
-            {
-                "points" => "List the key points of the document below as short bullet points (at most 10), each with its page, like (page 3).",
-                "long" => "Write a clear summary of the document below in 3 to 5 short paragraphs, then list any dates, amounts and names that matter.",
-                _ => "Summarise the document below in 4 to 6 sentences of plain English."
-            };
-        try
-        {
-            var body = new JsonObject
-            {
-                ["model"] = Cfg("Pdf:Ai:Model").Length > 0 ? Cfg("Pdf:Ai:Model") : "llama3.1",
-                ["temperature"] = 0.2,
-                ["messages"] = new JsonArray(
-                    new JsonObject { ["role"] = "system", ["content"] = "You help people read PDF documents in an office suite. Be accurate and brief. The document text has [Page N] markers." },
-                    new JsonObject { ["role"] = "user", ["content"] = ask + "\n\n--- DOCUMENT ---\n" + text })
-            };
-            using var req = new HttpRequestMessage(HttpMethod.Post, Cfg("Pdf:Ai:Url")) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
-            var key = Cfg("Pdf:Ai:ApiKey");
-            if (key.Length > 0)
-            {
-                if (Cfg("Pdf:Ai:Url").Contains(".azure.com", StringComparison.OrdinalIgnoreCase)) req.Headers.Add("api-key", key);
-                else req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-            }
-            using var res = await Http.SendAsync(req, ct);
-            var json = await res.Content.ReadAsStringAsync(ct);
-            if (!res.IsSuccessStatusCode) return Fail($"The AI service said no ({(int)res.StatusCode}). {Short(json)}");
-            var answer = JsonNode.Parse(json)?["choices"]?[0]?["message"]?["content"]?.GetValue<string>() ?? "";
-            await compliance.AuditAsync(User.TenantId(), User.UserId(), "pdf-ai", null, r.Mode == "ask" ? "Asked a question about a PDF" : "Summarised a PDF");
-            return Json(new { ok = true, text = answer.Trim() });
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
-        {
-            return Fail("The AI service couldn't be reached: " + ex.Message);
         }
     }
 

@@ -18,7 +18,7 @@ public sealed class MockTenantService : ITenantService
             MockData.MaxUsers(t), users, MockData.QuotaBytes(t), t.ExtraStorageBytes + files.Bytes, t.Apps,
             t.ExtraFiles[0] + files.Pages, t.ExtraFiles[1] + files.Workbooks, t.ExtraFiles[2] + files.Decks, t.AdminEmail,
             admin?.UserId, admin is not null && admin.Password is null, admin?.DisplayName, t.StorageQuotaMbOverride,
-            t.ExtraFiles.ElementAtOrDefault(3) + files.Pdfs, t.ExtraFiles.ElementAtOrDefault(4) + files.Projects,
+            t.ExtraFiles.ElementAtOrDefault(3) + files.Pdfs, t.ExtraFiles.ElementAtOrDefault(4) + files.Projects, files.Diagrams,
             t.PricePerUserOverride ?? MockData.Plans.First(p => p.PlanId == t.PlanId).PricePerUser, t.BillingFrom, t.BillingHoldUntil, t.BillingBlocked,
             t.DueDay, t.GraceDays, t.AutoBlock, t.PricePerUserOverride);
     }
@@ -28,7 +28,7 @@ public sealed class MockTenantService : ITenantService
         var all = await ListAsync();
         return new SuiteStatsDto(all.Count, all.Count(t => t.IsActive), all.Sum(t => t.ActiveUsers),
             all.Sum(t => t.Documents), all.Sum(t => t.Workbooks), all.Sum(t => t.Decks), all.Sum(t => t.StorageUsedBytes),
-            all.Sum(t => t.Pdfs), all.Sum(t => t.Projects));
+            all.Sum(t => t.Pdfs), all.Sum(t => t.Projects), all.Sum(t => t.Diagrams));
     }
 
     public Task<TenantCreateResult> CreateAsync(CreateTenantRequest r)

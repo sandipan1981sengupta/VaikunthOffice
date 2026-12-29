@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>@(Model?.Title ?? "Form")</title>
-    <link rel="stylesheet" href="/_content/Vaikunth.UI/css/public-page.css" asp-append-version="true" />
+    <vk-bundle name="form.css" />
     @if (kit is not null) { <style>:root { --p: @kit.Primary; --a: @kit.Accent; }</style> }
 </head>
 <body>
@@ -79,6 +79,7 @@
             <p>@(Model.Thanks.Length > 0 ? Model.Thanks : "Thank you. Your answer has been saved.")</p>
             <button type="button" class="vkp-btn light" id="again">Send another answer</button>
         </div>
+        <vk-bundle name="form.js" />
         <script src="/_content/Vaikunth.HrishikeshaWorkbook/js/form-page.js" asp-append-version="true"></script>
     }
     <p class="vkp-foot">Made with Vaikunth Desk</p>

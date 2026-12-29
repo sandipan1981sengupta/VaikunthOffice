@@ -37,6 +37,10 @@ namespace Vaikunth.UI.TagHelpers.Modern
         // square corners.
         public string BorderRadius { get; set; }
 
+        // Vaikunth: the same drop-down for pages whose script works with a plain <select> (it reads .value, fills the
+        // options and listens for "change"). vk-fields.js draws the button and the list; the select stays inside, hidden.
+        public bool Native { get; set; } = false;
+
         // Optional: pass items programmatically instead of child <option> tags
         public IEnumerable<(string Value, string Text)> Items { get; set; }
 
@@ -51,6 +55,15 @@ namespace Vaikunth.UI.TagHelpers.Modern
         {
             var childContent = await output.GetChildContentAsync();
             var innerOptionsHtml = childContent.GetContent();
+
+            if (Native)
+            {
+                output.TagName = "div";
+                output.Attributes.SetAttribute("class", "modern-dropdown-with-label-wrapper");
+                var nativeLabel = string.IsNullOrWhiteSpace(Label) ? "" : $"<label class='ddwl-label' for='{Id}'>{Label}{(Required ? " <span class='ddwl-required'>*</span>" : "")}</label>";
+                output.Content.SetHtmlContent($"{nativeLabel}<select id='{Id}' name='{Name}'{(Disabled ? " disabled" : "")}>{innerOptionsHtml}</select>");
+                return;
+            }
 
             var sb = new StringBuilder();
 

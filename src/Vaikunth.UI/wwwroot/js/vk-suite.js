@@ -35,7 +35,7 @@
         }).join("") || "<p class='vks-none'>" + (people.length ? "Nobody by that name in your company." : "You're the only person in your company here. An admin can add people under People.") + "</p>";
     }
     if ($("sharePeople")) {
-        $("shareTo").addEventListener("input", drawPeople);
+        $("shareTo").setAttribute("autocomplete", "off"); $("shareTo").addEventListener("input", drawPeople);
         $("sharePeople").addEventListener("change", function (e) { if (e.target.checked) picked[e.target.value] = 1; else delete picked[e.target.value]; e.target.closest("label").classList.toggle("on", e.target.checked); });
         VK.on("share", function () {
             picked = {}; $("shareTo").value = ""; $("shareNote").value = ""; $("sharePeople").innerHTML = "<p class='vks-none'><i class='fa fa-refresh fa-spin'></i> Finding people…</p>";
@@ -55,7 +55,7 @@
     // ------------------------------------------------------------ approval
     VK.on("approvalSend", function () {
         var sd = $("shareDialog"), fd = $("fileDialog"); if (sd && sd.open) sd.close(); if (fd && fd.open) fd.close();
-        $("apprNote").value = ""; $("apprDue").value = ""; $("apprDue").dispatchEvent(new Event("change", { bubbles: true }));
+        $("apprNote").value = ""; var now = new Date(); $("apprDue").min = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2); $("apprDue").value = ""; $("apprDue").dispatchEvent(new Event("change", { bubbles: true }));
         loadPeople().then(function (list) {
             $("apprTo").innerHTML = list.map(function (p) { return "<option value='" + p.id + "'>" + esc(p.name + (p.job ? " · " + p.job : p.admin ? " · Admin" : "")) + "</option>"; }).join("");
             $("approvalDialog").showModal();

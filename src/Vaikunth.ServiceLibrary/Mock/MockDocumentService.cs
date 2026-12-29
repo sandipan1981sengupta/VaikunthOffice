@@ -24,6 +24,7 @@ public sealed class MockDocumentService : IDocumentService
     public static readonly Guid SampleWorkbook = Guid.Parse("b2000000-0000-0000-0000-000000000002");
     public static readonly Guid SampleSlides = Guid.Parse("c3000000-0000-0000-0000-000000000003");
     public static readonly Guid SampleReader = Guid.Parse("d4000000-0000-0000-0000-000000000004");
+    public static readonly Guid SampleDiagram = Guid.Parse("e8000000-0000-0000-0000-000000000008");
     public static readonly Guid SamplePlanner = Guid.Parse("e5000000-0000-0000-0000-000000000005");
 
     private readonly IDocumentFileStore _files;
@@ -46,11 +47,11 @@ public sealed class MockDocumentService : IDocumentService
     }
 
     /// <summary>File counts and size for one client (the Clients page).</summary>
-    internal static (int Pages, int Workbooks, int Decks, int Pdfs, int Projects, long Bytes) CountsFor(Guid tenantId)
+    internal static (int Pages, int Workbooks, int Decks, int Pdfs, int Projects, int Diagrams, long Bytes) CountsFor(Guid tenantId)
     {
         var mine = Store.Values.Where(d => TenantOf.TryGetValue(d.DocumentId, out var t) && t == tenantId).ToList();
         return (mine.Count(d => d.App == SuiteApp.Pages), mine.Count(d => d.App == SuiteApp.Workbook), mine.Count(d => d.App == SuiteApp.Slides),
-            mine.Count(d => d.App == SuiteApp.Reader), mine.Count(d => d.App == SuiteApp.Planner),
+            mine.Count(d => d.App == SuiteApp.Reader), mine.Count(d => d.App == SuiteApp.Planner), mine.Count(d => d.App == SuiteApp.Canvas),
             mine.Sum(d => SizeOf.GetValueOrDefault(d.DocumentId)));
     }
 
@@ -303,6 +304,7 @@ public sealed class MockDocumentService : IDocumentService
             ]
         }, 1, starred: true);
 
+        Add(SampleDiagram, SuiteApp.Canvas, "How we hire", MockDiagram.Hiring, 4, starred: true);
         Add(Guid.NewGuid(), SuiteApp.Pages, "Meeting notes, 24 November", new PagesContent { Html = "<h1>Meeting notes</h1><p>Agreed the launcher design and the three app colours.</p>" }, 26);
         Add(Guid.NewGuid(), SuiteApp.Workbook, "Team budget", new WorkbookContent { Sheets = [new SheetDto()] }, 50);
         Add(Guid.NewGuid(), SuiteApp.Slides, "Product launch pitch", new SlidesContent { Slides = [new SlideDto { Boxes = [new SlideBoxDto { X = 8, Y = 34, W = 84, H = 20, Html = "Product launch", FontSize = 54, Role = "title" }] }] }, 75);

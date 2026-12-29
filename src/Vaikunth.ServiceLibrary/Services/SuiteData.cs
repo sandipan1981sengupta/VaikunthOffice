@@ -104,6 +104,8 @@ public sealed class BrandKit
     public bool OnSlides { get; set; } = true;
     public bool OnWorkbook { get; set; } = true;
     public bool OnPlanner { get; set; } = true;
+    /// <summary>New diagrams start in the company's colours.</summary>
+    public bool OnCanvas { get; set; } = true;
     /// <summary>Also put the logo and company name in the first rows of a new sheet.</summary>
     public bool SheetTop { get; set; }
     public DateTime? SavedUtc { get; set; }

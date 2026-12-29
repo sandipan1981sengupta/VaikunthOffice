@@ -4,8 +4,8 @@
    Convert:  to Akshara Pages, Hrishikesha Workbook (tables) and Vishwaroopa Slides; pictures to PDF; make smaller.
    Protect:  password and permissions, digital signature with a .pfx (server, PDFsharp), redaction with auto-find of
              Aadhaar, PAN, phone, email and bank numbers, remove hidden data.
-   Smart:    make searchable (OCR, English and Hindi, tesseract.js on this computer), compare two versions, translate,
-             summary and questions (a server you set up; a quick summary on this computer otherwise), make a form.
+   Smart:    make searchable (OCR, English and Hindi, tesseract.js on this computer), compare two versions, translate, make a form.
+             (Summary and questions are in reader-gist.js.)
    Review:   download with real PDF comments, send for signature with an audit trail, live review together.
    All page work happens in the browser with pdf-lib, loaded on demand; ES5 only (the bundle is minified by NUglify). */
 (function () {
@@ -1204,7 +1204,6 @@
     (window.jQuery || function (f) { f(); })(function () { ddFill("trTo", LANGS.map(function (l) { return { value: l[0], text: l[1] }; }), "hi"); });
     function paintSetupNotes() {
         var a = $("trSetup"); if (a) a.hidden = !!cfg.translate;
-        var b = $("aiSetup"); if (b) b.hidden = !!cfg.ai;
     }
     VK.on("translate", function () {
         if (!need()) return;
@@ -1226,63 +1225,6 @@
     });
     $("trCopy") && $("trCopy").addEventListener("click", function () { navigator.clipboard && navigator.clipboard.writeText($("trText").value).then(function () { VK.toast("Copied."); }); });
     $("trToPages") && $("trToPages").addEventListener("click", function () { textToPages($("trText").value, title() + " (" + (ddText("trTo") || ddVal("trTo")) + ")"); });
-
-    // ---- summary and questions
-    var aiTab = "sum";
-    VK.on("ai", function (tab) {
-        if (!need()) return; aiTab = tab || "sum";
-        document.querySelectorAll("#aiDialog [data-ai-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-ai-tab") === aiTab); });
-        document.querySelectorAll("#aiDialog [data-ai-pane]").forEach(function (p) { p.hidden = p.getAttribute("data-ai-pane") !== aiTab; });
-        $("aiOut").hidden = true; paintSetupNotes(); open("aiDialog");
-        if (aiTab === "ask") setTimeout(function () { $("aiQ").focus(); }, 60);
-    });
-    $("aiDialog") && $("aiDialog").addEventListener("click", function (e) { var b = e.target.closest("[data-ai-tab]"); if (b) VK.handlers.ai(b.getAttribute("data-ai-tab")); });
-    $("aiQ") && $("aiQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); VK.handlers.aiGo(); } });
-    function sentences(text) {
-        var out = [];
-        text.split(/\[Page (\d+)\]/).forEach(function (part, i, arr) {
-            if (i % 2 === 0) return;
-            var page = +part, body = (arr[i + 1] || "").replace(/-\n/g, "").replace(/\s+/g, " ");
-            (body.match(/[^.!?।]+[.!?।]+/g) || []).forEach(function (s) { s = s.trim(); if (s.length > 25 && s.length < 400) out.push({ s: s, page: page }); });
-        });
-        return out;
-    }
-    var STOP = " the a an and or of to in on for is are was were be by with as at from that this it its into than then there their they them which who whom whose will shall would should can could may might not no yes do does did have has had been being also such any all each other more most some our your you we us he she his her i me my ke ki ka hai aur se ko mein par bhi ";
-    function keywords(t) { return (t.toLowerCase().match(/[a-z\u0900-\u097F]{3,}/g) || []).filter(function (w) { return STOP.indexOf(" " + w + " ") < 0; }); }
-    /** A summary made on this computer: the sentences whose words come up most in the whole PDF. */
-    function localSummary(text, size) {
-        var ss = sentences(text); if (!ss.length) return "";
-        var freq = {}; ss.forEach(function (x) { keywords(x.s).forEach(function (w) { freq[w] = (freq[w] || 0) + 1; }); });
-        ss.forEach(function (x, i) { var ws = keywords(x.s); x.score = ws.reduce(function (a, w) { return a + freq[w]; }, 0) / Math.sqrt(ws.length + 1) + (i < 3 ? 2 : 0); x.i = i; });
-        var n = size === "long" ? 10 : size === "points" ? 8 : 5;
-        var top = ss.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, n).sort(function (a, b) { return a.i - b.i; });
-        return size === "points" ? top.map(function (x) { return "• " + x.s + " (page " + x.page + ")"; }).join("\n") : top.map(function (x) { return x.s; }).join(" ");
-    }
-    function localAnswer(text, q) {
-        var ss = sentences(text), qw = keywords(q); if (!qw.length || !ss.length) return "";
-        ss.forEach(function (x) { var lw = x.s.toLowerCase(); x.score = qw.reduce(function (a, w) { return a + (lw.indexOf(w) >= 0 ? 1 : 0); }, 0); });
-        var top = ss.filter(function (x) { return x.score > 0; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 4);
-        return top.length ? "These parts of the PDF match your question best:\n\n" + top.map(function (x) { return "• “" + x.s + "” (page " + x.page + ")"; }).join("\n") : "No part of the PDF matches those words.";
-    }
-    VK.on("aiGo", function () {
-        var q = $("aiQ").value.trim(), size = radio("aiLen") || "short";
-        if (aiTab === "ask" && !q) { VK.toast("Type your question."); return; }
-        $("aiOut").hidden = false; $("aiText").textContent = cfg.ai ? "Thinking…" : "Reading…"; $("aiNote").textContent = "";
-        allText(pagesAll().slice(0, 300)).then(function (text) {
-            if (!text.replace(/\[Page \d+\]/g, "").trim()) { $("aiText").textContent = "This PDF has no text to read. If it is scanned, run Make searchable (OCR) first."; return; }
-            if (!cfg.ai) {
-                $("aiText").textContent = aiTab === "ask" ? localAnswer(text, q) : localSummary(text, size);
-                $("aiNote").textContent = aiTab === "ask" ? "Found by matching words on this computer. With an AI service set up, you get a written answer." : "Picked from the PDF's own sentences on this computer. With an AI service set up, you get a written summary.";
-                return;
-            }
-            return postJson("/reader/tools/ai", { mode: aiTab === "ask" ? "ask" : "summary", text: text, question: q, length: size }).then(function (res) {
-                if (!res.ok) { $("aiText").textContent = res.error; return; }
-                $("aiText").innerHTML = esc(res.text).replace(/\(page (\d+)\)/gi, "<a href='#' data-go='$1'>(page $1)</a>").replace(/\n/g, "<br>");
-                $("aiNote").textContent = "Written by the AI service. Check what matters against the PDF.";
-            });
-        }).catch(function (e) { $("aiText").textContent = "Couldn't read the PDF: " + err(e); });
-    });
-    $("aiText") && $("aiText").addEventListener("click", function (e) { var a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); RD.goTo(+a.getAttribute("data-go")); } });
 
     // ---- make a fillable form: drag boxes, then save them into the PDF as real fields
     var fieldType = "text", pendingBox = null;
@@ -1632,5 +1574,5 @@
     };
 
     // what reader-suite.js builds on
-    RD.pro = { textItems: textItems, textLines: textLines, itemsOf: itemsOf, joinLines: joinLines, paperColour: paperColour, inkColour: inkColour, postForm: postForm, tess: tess, tessPath: TESS, saveAs: saveAs, opened: opened, finalBytes: finalBytes, title: title, pdfBlob: pdfBlob, stampPng: dscStampPng, config: function () { return cfg; }, need: need, err: err, ask: ask };
+    RD.pro = { textItems: textItems, textLines: textLines, itemsOf: itemsOf, joinLines: joinLines, paperColour: paperColour, inkColour: inkColour, postForm: postForm, tess: tess, tessPath: TESS, saveAs: saveAs, opened: opened, finalBytes: finalBytes, title: title, pdfBlob: pdfBlob, stampPng: dscStampPng, config: function () { return cfg; }, need: need, err: err, ask: ask, textToPages: textToPages };
 })();

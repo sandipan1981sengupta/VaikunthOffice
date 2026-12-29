@@ -1,22 +1,22 @@
 @inject CurrentApp Current
 @* The windows every editor shares: share with people, send for approval, answer an approval, use the brand kit. Scripts: js/vk-suite.js *@
 <vk-dialog id="shareDialog" title="Share this file" icon="share-alt" ok-text="Share" ok-icon="paper-plane" ok-cmd="shareSend" width="520px" subtitle="They find it in their Recent files and get a message in their Inbox">
-    <vk-input id="shareTo" label="People in your company" icon="search" placeholder="Type a name or email to find someone" autocomplete="off" />
+    <modern-input id="shareTo" name="shareTo" label="People in your company" placeholder="Type a name or email to find someone" label-font-size="13.5px"></modern-input>
     <div class="vks-people" id="sharePeople" role="group" aria-label="People"></div>
     <vk-radio-group name="shareRight" label="They can" look="cards">
         <vk-radio value="read" title="Read it" hint="Open, comment and download" icon="eye" checked="true" />
         <vk-radio value="edit" title="Change it" hint="Work on it with you, at the same time" icon="pencil" />
     </vk-radio-group>
-    <vk-textarea id="shareNote" label="Message (optional)" rows="2" max-length="1000" placeholder="Please check the second page" />
+    <modern-input id="shareNote" name="shareNote" label="Message (optional)" placeholder="Please check the second page" max-length="1000" multiline="true" rows="2" label-font-size="13.5px"></modern-input>
     <button type="button" class="vk-link-btn vks-toappr" data-cmd="approvalSend"><i class="fa fa-check-square-o"></i> Need a yes or no? Send it for approval instead</button>
 </vk-dialog>
 
 <vk-dialog id="approvalDialog" title="Send for approval" icon="check-square-o" ok-text="Send" ok-icon="paper-plane" ok-cmd="approvalSendGo" width="480px" subtitle="They open the file, then approve it or say what must change">
-    <vk-select id="apprTo" label="Who should approve it" options="" />
-    <vk-input id="apprDue" label="Needed by (optional)" input-type="date" icon="calendar" />
-    <vk-textarea id="apprNote" label="Message (optional)" rows="3" max-length="1000" placeholder="Please approve so I can send it to the client" />
+    <modern-dropdown-with-label id="apprTo" name="apprTo" label="Who should approve it" native="true"></modern-dropdown-with-label>
+    <modern-datepicker-with-label id="apprDue" name="apprDue" label="Needed by (optional)" native="true"></modern-datepicker-with-label>
+    <modern-input id="apprNote" name="apprNote" label="Message (optional)" placeholder="Please approve so I can send it to the client" max-length="1000" multiline="true" rows="3" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="approvalAnswerDialog" title="Your answer" title-id="apprAnsTitle" icon="gavel" ok-text="Send answer" ok-id="apprAnsOk" ok-cmd="approvalAnswerGo" width="460px">
-    <vk-textarea id="apprAnswer" label="Comment" rows="4" max-length="1000" placeholder="What you like, or what must change" />
+    <modern-input id="apprAnswer" name="apprAnswer" label="Comment" placeholder="What you like, or what must change" max-length="1000" multiline="true" rows="4" label-font-size="13.5px"></modern-input>
 </vk-dialog>

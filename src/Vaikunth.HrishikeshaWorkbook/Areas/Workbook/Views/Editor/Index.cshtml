@@ -1153,7 +1153,7 @@
 </vk-dialog>
 
 <vk-dialog id="fnDialogBox" title="Insert function" icon="superscript" ok-text="Insert" ok-cmd="fnInsert" width="620px">
-    <vk-input id="fnSearch" label="Search for a function" icon="search" placeholder="e.g. total, average, look up, join text" />
+    <modern-input id="fnSearch" name="fnSearch" label="Search for a function" placeholder="e.g. total, average, look up, join text" label-font-size="13.5px"></modern-input>
     <div class="wb-fnwrap">
         <div class="wb-fnlist" id="fnList"></div>
         <div class="wb-fndesc" id="fnDesc"></div>
@@ -1161,12 +1161,12 @@
 </vk-dialog>
 
 <vk-dialog id="findDialog" title="Find and replace" icon="search" cancel-text="Close" width="480px">
-    <vk-input id="findText" label="Find" icon="search" />
-    <vk-input id="replaceText" label="Replace with" icon="exchange" />
+    <modern-input id="findText" name="findText" label="Find" label-font-size="13.5px"></modern-input>
+    <modern-input id="replaceText" name="replaceText" label="Replace with" label-font-size="13.5px"></modern-input>
     <div class="vk-checks">
-        <label><input type="checkbox" id="findCase" /> Match case</label>
-        <label><input type="checkbox" id="findWhole" /> Whole cell</label>
-        <label><input type="checkbox" id="findFormulas" /> Look in formulas</label>
+        <modern-checkbox id="findCase" label="Match case" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="findWhole" label="Whole cell" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="findFormulas" label="Look in formulas" label-font-size="13.5px"></modern-checkbox>
     </div>
     <div class="wb-btnrow">
         <button type="button" class="vk-btn vk-btn-light" data-cmd="findGo" data-arg="1"><i class="fa fa-arrow-down"></i> Find next</button>
@@ -1178,19 +1178,19 @@
 </vk-dialog>
 
 <vk-dialog id="sortDialogBox" title="Sort" icon="sort" ok-text="Sort" ok-cmd="sortOk" width="440px">
-    <label class="vk-field">Sort by column<select id="sortCol"></select></label>
-    <label class="vk-field">Order<select id="sortOrder"><option value="1">Smallest to largest, A to Z</option><option value="-1">Largest to smallest, Z to A</option></select></label>
-    <label class="vk-field">Then by (optional)<select id="sortCol2"></select></label>
-    <div class="vk-checks"><label><input type="checkbox" id="sortHeader" checked /> The first row is headings</label></div>
+    <modern-dropdown-with-label id="sortCol" name="sortCol" label="Sort by column" native="true"></modern-dropdown-with-label>
+    <modern-dropdown-with-label id="sortOrder" name="sortOrder" label="Order" native="true"><option value="1">Smallest to largest, A to Z</option><option value="-1">Largest to smallest, Z to A</option></modern-dropdown-with-label>
+    <modern-dropdown-with-label id="sortCol2" name="sortCol2" label="Then by (optional)" native="true"></modern-dropdown-with-label>
+    <div class="vk-checks"><modern-checkbox id="sortHeader" label="The first row is headings" checked="true" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="cfDialog" title="Highlight rule" icon="tasks" ok-text="Add rule" ok-cmd="cfOk" width="440px">
     <p class="vk-muted" id="cfWhat"></p>
     <div class="vk-two">
-        <label class="vk-field" id="cfV1Wrap">Value<input id="cfV1" /></label>
-        <label class="vk-field" id="cfV2Wrap">And<input id="cfV2" /></label>
+        <div id="cfV1Wrap"><modern-input id="cfV1" name="cfV1" label="Value" label-font-size="13.5px"></modern-input></div>
+        <div id="cfV2Wrap"><modern-input id="cfV2" name="cfV2" label="And" label-font-size="13.5px"></modern-input></div>
     </div>
-    <label class="vk-field">Colour<select id="cfStyle"><option value="red">Light red with dark red text</option><option value="gold">Yellow with dark yellow text</option><option value="green">Green with dark green text</option><option value="blue">Light blue with dark blue text</option><option value="bold">Bold text only</option></select></label>
+    <modern-dropdown-with-label id="cfStyle" name="cfStyle" label="Colour" native="true"><option value="red">Light red with dark red text</option><option value="gold">Yellow with dark yellow text</option><option value="green">Green with dark green text</option><option value="blue">Light blue with dark blue text</option><option value="bold">Bold text only</option></modern-dropdown-with-label>
 </vk-dialog>
 
 <vk-dialog id="cfManageDialog" title="Highlight rules on this sheet" icon="list" cancel-text="Close" width="540px">
@@ -1198,38 +1198,38 @@
 </vk-dialog>
 
 <vk-dialog id="validDialog" title="Allowed values" icon="check-circle-o" ok-text="Apply" ok-cmd="validOk" width="460px">
-    <label class="vk-field">Allow<select id="vKind"><option value="list">A list of choices (drop-down)</option><option value="whole">Whole numbers</option><option value="decimal">Numbers</option><option value="date">Dates</option><option value="length">Text of a set length</option></select></label>
+    <modern-dropdown-with-label id="vKind" name="vKind" label="Allow" native="true"><option value="list">A list of choices (drop-down)</option><option value="whole">Whole numbers</option><option value="decimal">Numbers</option><option value="date">Dates</option><option value="length">Text of a set length</option></modern-dropdown-with-label>
     <div class="vk-two">
-        <label class="vk-field"><span id="vV1Label">Choices, separated by commas, or the cells that hold them</span><input id="vV1" placeholder="Yes, No, Maybe   or   =Sheet2!A2:A50" /></label>
-        <label class="vk-field" id="vV2Wrap">Highest<input id="vV2" /></label>
+        <modern-input id="vV1" name="vV1" label="<span id='vV1Label'>Choices, separated by commas, or the cells that hold them</span>" placeholder="Yes, No, Maybe   or   =Sheet2!A2:A50" label-font-size="13.5px"></modern-input>
+        <div id="vV2Wrap"><modern-input id="vV2" name="vV2" label="Highest" label-font-size="13.5px"></modern-input></div>
     </div>
-    <label class="vk-field">Message when a value isn't allowed<input id="vMsg" placeholder="Pick one of the choices." /></label>
+    <modern-input id="vMsg" name="vMsg" label="Message when a value isn't allowed" placeholder="Pick one of the choices." label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="textColsDialog" title="Split text into columns" icon="columns" ok-text="Split" ok-cmd="textColsOk" width="420px">
     <p class="vk-muted">Splits each selected cell of the first column into the cells to its right.</p>
-    <label class="vk-field">Split at<select id="tcDelim"><option value=",">Comma ,</option><option value=";">Semicolon ;</option><option value=" ">Space</option><option value="tab">Tab</option><option value="|">Bar |</option><option value="-">Dash -</option><option value="custom">Other…</option></select></label>
-    <label class="vk-field" id="tcOtherWrap" hidden>Other mark<input id="tcOther" maxlength="3" /></label>
+    <modern-dropdown-with-label id="tcDelim" name="tcDelim" label="Split at" native="true"><option value=",">Comma ,</option><option value=";">Semicolon ;</option><option value=" ">Space</option><option value="tab">Tab</option><option value="|">Bar |</option><option value="-">Dash -</option><option value="custom">Other…</option></modern-dropdown-with-label>
+    <div id="tcOtherWrap" hidden><modern-input id="tcOther" name="tcOther" label="Other mark" max-length="3" label-font-size="13.5px"></modern-input></div>
 </vk-dialog>
 
 <vk-dialog id="goalDialog" title="Goal seek" icon="bullseye" ok-text="Find it" ok-cmd="goalOk" width="420px">
-    <vk-input id="goalCell" label="Formula cell" icon="calculator" placeholder="e.g. D10" />
-    <vk-input id="goalValue" label="Should equal" icon="bullseye" input-type="number" />
-    <vk-input id="goalChange" label="By changing cell" icon="pencil" placeholder="e.g. B2" />
+    <modern-input id="goalCell" name="goalCell" label="Formula cell" placeholder="e.g. D10" label-font-size="13.5px"></modern-input>
+    <modern-input id="goalValue" name="goalValue" label="Should equal" label-font-size="13.5px"></modern-input>
+    <modern-input id="goalChange" name="goalChange" label="By changing cell" placeholder="e.g. B2" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="nameDialog" title="Name manager" icon="tags" cancel-text="Close" width="520px">
     <div class="vk-two">
-        <vk-input id="nmName" label="Name" icon="tag" placeholder="e.g. TaxRate" />
-        <vk-input id="nmRef" label="Refers to" icon="th" placeholder="e.g. B2 or A1:A20" />
+        <modern-input id="nmName" name="nmName" label="Name" placeholder="e.g. TaxRate" label-font-size="13.5px"></modern-input>
+        <modern-input id="nmRef" name="nmRef" label="Refers to" placeholder="e.g. B2 or A1:A20" label-font-size="13.5px"></modern-input>
     </div>
     <div class="wb-btnrow"><button type="button" class="vk-btn vk-btn-light" data-cmd="nameAdd"><i class="fa fa-plus"></i> Add or update</button></div>
     <div id="nameList" class="wb-rules" style="margin-top:12px"></div>
 </vk-dialog>
 
 <vk-dialog id="linkDialog" title="Insert link" icon="link" ok-text="Insert" ok-cmd="linkOk">
-    <vk-input id="linkText" label="Text to show" icon="font" placeholder="Leave empty to keep the cell's text" />
-    <vk-input id="linkUrl" label="Address" icon="globe" placeholder="https://, mailto: or a cell like #Sheet2!A1" />
+    <modern-input id="linkText" name="linkText" label="Text to show" placeholder="Leave empty to keep the cell's text" label-font-size="13.5px"></modern-input>
+    <modern-input id="linkUrl" name="linkUrl" label="Address" placeholder="https://, mailto: or a cell like #Sheet2!A1" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="statsDialog" title="Workbook statistics" icon="bar-chart" cancel-text="Close" width="400px">
@@ -1242,7 +1242,7 @@
     <div id="spellList" class="vk-a11y"></div>
 </vk-dialog>
 <vk-dialog id="promptDialog" title="Type it" icon="pencil" ok-text="OK" ok-cmd="promptOk" width="420px">
-    <vk-input id="promptText" label="Text" />
+    <modern-input id="promptText" name="promptText" label="Text" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="shortcutDialog" title="Keyboard shortcuts" icon="keyboard-o" cancel-text="Close" width="580px">

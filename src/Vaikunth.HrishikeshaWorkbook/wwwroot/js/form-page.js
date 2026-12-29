@@ -6,10 +6,10 @@
         var t = box.getAttribute("data-type"), picks = box.querySelectorAll("input:checked");
         if (t === "many") return [].map.call(picks, function (p) { return p.value; }).join("|");
         if (box.querySelector("input[type=radio]")) return picks[0] ? picks[0].value : "";
-        var el = box.querySelector("input,select,textarea"); return el ? el.value.trim() : "";
+        var el = box.querySelector("[name^=q_]"); return el ? el.value.trim() : "";
     }
     function check(box) {
-        var v = value(box), t = box.getAttribute("data-type"), e = "", el = box.querySelector("input,select,textarea");
+        var v = value(box), t = box.getAttribute("data-type"), e = "", el = box.querySelector("[name^=q_]");
         if (!v && el && el.validity && el.validity.badInput) e = "Please check this.";
         else if (!v && box.getAttribute("data-req")) e = "Please answer this.";
         else if (v && t === "number" && !/^[-+]?[\d,]*\.?\d+$/.test(v)) e = "Please write a number.";
@@ -21,7 +21,7 @@
     f.addEventListener("submit", function (e) {
         e.preventDefault(); err.textContent = ""; var boxes = f.querySelectorAll("[data-q]"), first = null, out = { website: f.elements.website.value };
         [].forEach.call(boxes, function (b) { if (!check(b) && !first) first = b; out[b.getAttribute("data-q")] = value(b); });
-        if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); var el = first.querySelector("input,select,textarea"); if (el) el.focus({ preventScroll: true }); return; }
+        if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); var el = first.querySelector("[name^=q_]"); if (el) el.focus({ preventScroll: true }); return; }
         send.disabled = true; send.textContent = "Sending…";
         fetch(location.pathname, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "RequestVerificationToken": f.elements.__RequestVerificationToken.value }, body: JSON.stringify(out) })
             .then(function (r) { if (!r.ok) throw 0; return r.json(); })

@@ -1,0 +1,210 @@
+@model BrandKit
+@using Vaikunth.ServiceLibrary
+@{
+    ViewData["Title"] = "Smart tools";
+    ViewData["Section"] = "smart";
+    ViewData["HeadSub"] = User.TenantName();
+    Layout = ViewData["Partial"] is true ? "_PanelLayout" : "_AdminLayout";
+    var tools = new[]
+    {
+        ("guard", "Number Guard", "shield", "#4F55C8", "Finds numbers, dates and names that don't match between your files"),
+        ("pay", "Payment Chaser", "inr", "#0F766E", "Who pays late, the interest, and the letter to send"),
+        ("tender", "Tender Desk", "gavel", "#B45309", "A tender PDF becomes dates, papers and a work plan"),
+        ("bills", "Bill Doctor", "stethoscope", "#BE185D", "Photos of bills go into a sheet, mistakes are marked"),
+        ("talk", "Speak and it's done", "microphone", "#1D4ED8", "Say it, and a letter, a sheet or a task list is made")
+    };
+    var langs = new List<(string, string)> { ("en", "English"), ("hi", "हिन्दी · Hindi"), ("bn", "বাংলা · Bengali"), ("mr", "मराठी · Marathi"), ("te", "తెలుగు · Telugu"), ("ta", "தமிழ் · Tamil"), ("gu", "ગુજરાતી · Gujarati"), ("kn", "ಕನ್ನಡ · Kannada"), ("ml", "മലയാളം · Malayalam"), ("pa", "ਪੰਜਾਬੀ · Punjabi"), ("or", "ଓଡ଼ିଆ · Odia"), ("as", "অসমীয়া · Assamese"), ("bho", "भोजपुरी · Bhojpuri"), ("mai", "मैथिली · Maithili"), ("kok", "कोंकणी · Konkani"), ("ne", "नेपाली · Nepali") };
+    var kinds = new List<(string, string)> { ("polite", "Polite reminder"), ("firm", "Firm letter"), ("final", "Final notice (English or Hindi)") };
+    var scanLangs = new List<(string, string)> { ("eng", "English"), ("eng+hin", "English and Hindi") };
+    var me = new { gstin = Model.Gstin, company = Model.Company, phone = Model.Phone, name = User.DisplayName() };
+}
+@section Styles { <vk-bundle name="smart.css" /> }
+<div id="smartPage">
+<div class="vk-admin-ws vks-page">
+    @Html.AntiForgeryToken()
+    <vk-action-header id="SmartHeader" heading="Smart tools" icon="bolt" subtitle="Five helpers for everyday office problems. They work without AI, inside your own browser." />
+    <nav class="sm-tabs" role="tablist" aria-label="Smart tools">
+        @foreach (var (key, name, icon, color, text) in tools)
+        {
+            <button type="button" class="sm-tab vk-glass-card" role="tab" id="smTab_@key" aria-controls="sm_@key" aria-selected="false" data-cmd="smTab" data-arg="@key" style="--sm:@color"><i class="fa fa-@icon" aria-hidden="true"></i><b>@name</b><small>@text</small></button>
+        }
+    </nav>
+
+    @* ================================================= Number Guard *@
+    <section class="sm-panel" id="sm_guard" role="tabpanel" aria-labelledby="smTab_guard" style="--sm:#4F55C8" hidden>
+        <div class="vk-glass-card vks-card">
+            <h2>Files of one job</h2>
+            <p class="sm-lead">Pick the files that belong together, such as the quotation, the budget sheet and the presentation. Number Guard compares every amount, date, percentage, name and GST number in them.</p>
+            <div class="sm-chips" id="sgFiles" translate="no"></div>
+            <div class="sm-row">
+                <button type="button" class="vk-btn vk-btn-light" data-cmd="sgAdd"><i class="fa fa-plus" aria-hidden="true"></i> <span>Add files</span></button>
+                <button type="button" class="vk-btn sm-go" data-cmd="sgCheck" id="sgCheck"><i class="fa fa-search" aria-hidden="true"></i> <span>Check now</span></button>
+                <button type="button" class="vk-btn vk-btn-light" data-cmd="sgKeep"><i class="fa fa-bookmark-o" aria-hidden="true"></i> <span>Keep this job</span></button>
+            </div>
+            <div class="sm-jobs" id="sgJobs"></div>
+        </div>
+        <div id="sgOut" aria-live="polite"></div>
+    </section>
+
+    @* ================================================= Payment Chaser *@
+    <section class="sm-panel" id="sm_pay" role="tabpanel" aria-labelledby="smTab_pay" style="--sm:#0F766E" hidden>
+        <div class="sm-kpis" id="spTotals"></div>
+        <div class="vk-glass-card vks-card">
+            <div class="sm-head"><h2>Who has to pay you</h2>
+                <div class="sm-row">
+                    <button type="button" class="vk-btn sm-go" data-cmd="spNew"><i class="fa fa-plus" aria-hidden="true"></i> <span>Add a bill</span></button>
+                    <button type="button" class="vk-btn vk-btn-light" data-cmd="spImport"><i class="fa fa-table" aria-hidden="true"></i> <span>Take from a workbook</span></button>
+                    <button type="button" class="vk-btn vk-btn-light" data-cmd="spSheet"><i class="fa fa-file-excel-o" aria-hidden="true"></i> <span>Make a workbook</span></button>
+                </div>
+            </div>
+            <div id="spList" aria-live="polite"></div>
+        </div>
+        <div class="vk-glass-card vks-card">
+            <h2>How the interest is counted</h2>
+            <modern-checkbox label-font-size="14px" id="spMsme" name="spMsme" label="We are a registered micro or small business (Udyam)" desc-text="Then the law gives you interest at three times the bank rate, and a buyer must pay within 45 days" is-toggle-button="true"></modern-checkbox>
+            <div class="vks-two sm-gap">
+                <modern-input id="spBank" name="spBank" label="Bank rate of the Reserve Bank (% a year)" label-font-size="13.5px" max-length="6" placeholder="6.25"></modern-input>
+                <modern-input id="spRate" name="spRate" label="Your own interest rate, if not registered (% a year)" label-font-size="13.5px" max-length="6" placeholder="0"></modern-input>
+                <modern-input id="spDays" name="spDays" label="Usual days to pay, when a bill doesn't say" label-font-size="13.5px" max-length="3" placeholder="30"></modern-input>
+                <modern-input id="spUpi" name="spUpi" label="Your UPI ID (goes into the letters)" label-font-size="13.5px" max-length="80" placeholder="name@bank"></modern-input>
+            </div>
+            <p class="sm-note">The bank rate is 6.25% since 4 December 2026. Look it up from time to time on the Reserve Bank's website. This rule is for goods you make or services you give. It doesn't cover businesses that only buy and sell. Let your accountant check the interest before you claim it.</p>
+        </div>
+    </section>
+
+    @* ================================================= Tender Desk *@
+    <section class="sm-panel" id="sm_tender" role="tabpanel" aria-labelledby="smTab_tender" style="--sm:#B45309" hidden>
+        <div class="vk-glass-card vks-card">
+            <h2>The tender</h2>
+            <div class="vks-two">
+                <vk-file id="stFile" label="Tender PDF" accept="application/pdf,.pdf" title="Pick the tender PDF" hint="It is read in your browser and not uploaded" icon="file-pdf-o" />
+                <div>
+                    <modern-dropdown-with-label id="stLang" name="stLang" label="Language of scanned pages" items="scanLangs" value="eng"></modern-dropdown-with-label>
+                    <button type="button" class="vk-btn vk-btn-light sm-gap" data-cmd="stReader"><i class="fa fa-book" aria-hidden="true"></i> <span>Take one from Shashwat Reader</span></button>
+                </div>
+            </div>
+            <div class="sm-progress" id="stProgress" hidden></div>
+        </div>
+        <div id="stOut" aria-live="polite"></div>
+        <div class="vk-glass-card vks-card">
+            <div class="sm-head"><h2>My tender papers</h2><button type="button" class="vk-btn vk-btn-light" data-cmd="stPaper"><i class="fa fa-plus" aria-hidden="true"></i> <span>Add a paper</span></button></div>
+            <p class="sm-lead">Note the papers you already have and until when they are valid. Tender Desk then tells you which ones are missing or run out before the last date.</p>
+            <div id="stPapers"></div>
+        </div>
+    </section>
+
+    @* ================================================= Bill Doctor *@
+    <section class="sm-panel" id="sm_bills" role="tabpanel" aria-labelledby="smTab_bills" style="--sm:#BE185D" hidden>
+        <div class="vk-glass-card vks-card">
+            <h2>Put in the bills</h2>
+            <div class="vks-two">
+                <vk-file id="sbFile" label="Photos or PDFs" accept="image/*,application/pdf,.pdf" multiple="true" title="Pick bills or take a photo" hint="Many at once. They stay in your browser" icon="camera" />
+                <div>
+                    <modern-input id="sbMine" name="sbMine" label="Your own GST number" label-font-size="13.5px" max-length="15" is-caps="true" value="@Model.Gstin"></modern-input>
+                    <modern-dropdown-with-label id="sbLang" name="sbLang" label="Language of the bills" items="scanLangs" value="eng"></modern-dropdown-with-label>
+                </div>
+            </div>
+            <div class="sm-progress" id="sbProgress" hidden></div>
+        </div>
+        <div class="vk-glass-card vks-card">
+            <div class="sm-head"><h2>Bills</h2>
+                <div class="sm-row">
+                    <button type="button" class="vk-btn sm-go" data-cmd="sbSheet"><i class="fa fa-file-excel-o" aria-hidden="true"></i> <span>Make a workbook</span></button>
+                    <button type="button" class="vk-btn vk-btn-light" data-cmd="sbClear"><i class="fa fa-eraser" aria-hidden="true"></i> <span>Empty the list</span></button>
+                </div>
+            </div>
+            <div id="sbList" aria-live="polite"></div>
+        </div>
+    </section>
+
+    @* ================================================= Speak *@
+    <section class="sm-panel" id="sm_talk" role="tabpanel" aria-labelledby="smTab_talk" style="--sm:#1D4ED8" hidden>
+        <div class="sm-talk">
+            <div class="vk-glass-card vks-card">
+                <modern-dropdown-with-label id="skLang" name="skLang" label="I speak" items="langs" value="en"></modern-dropdown-with-label>
+                <div class="sm-mic-row"><button type="button" class="sm-mic" data-cmd="skMic" id="skMic" aria-pressed="false" aria-label="Start or stop the microphone"><i class="fa fa-microphone" aria-hidden="true"></i></button><p id="skState" aria-live="polite">Press the microphone and speak, or type below.</p></div>
+                <modern-input id="skText" name="skText" label="What you said" label-font-size="13.5px" multiline="true" rows="5" max-length="6000" placeholder="Remind me to call Ramesh tomorrow and send the quotation on Friday"></modern-input>
+                <div class="sm-tries"><span>Try one:</span>
+                    <button type="button" class="vk-link-btn" data-cmd="skTry" translate="no">Letter to Ramesh Traders about late delivery. The steel came ten days late.</button>
+                    <button type="button" class="vk-link-btn" data-cmd="skTry" translate="no">Make a list of expenses: rent five thousand, milk two hundred and petrol 1500</button>
+                    <button type="button" class="vk-link-btn" data-cmd="skTry" translate="no">Remind me to call Ramesh tomorrow and send the quotation on Friday</button>
+                    <button type="button" class="vk-link-btn" data-cmd="skTry" translate="no">GST 18% on 45000</button>
+                </div>
+                <p class="sm-note">Chrome and Edge turn your voice into words on Google's or Microsoft's servers. If your company has set up its own speech server, that one is used where the browser has none.</p>
+            </div>
+            <div class="vk-glass-card vks-card" id="skOut" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <div id="smMade"></div>
+</div>
+    @* ================================================= windows (outside the page's own frame, so they open like every other window) *@
+    <vk-dialog id="smPick" title="Pick files" title-id="smPickTitle" subtitle="Your files and files shared with you" icon="folder-open-o" ok-text="Use these files" ok-icon="check" ok-cmd="smPickOk" width="560px">
+        <modern-input id="smPickFind" name="smPickFind" label="Find a file" label-font-size="13.5px" max-length="80" placeholder="Type a part of the name"></modern-input>
+        <div class="sm-picklist" id="smPickList"></div>
+    </vk-dialog>
+
+    <vk-dialog id="spDialog" title="A bill to be paid" subtitle="Fill in what you know. Name, bill date and amount are enough." icon="inr" ok-text="Save" ok-icon="check" ok-cmd="spSave" width="620px">
+        <div class="vks-two">
+            <modern-input id="spdName" name="spdName" label="Customer" mandatory="true" label-font-size="13.5px" max-length="120"></modern-input>
+            <modern-input id="spdNo" name="spdNo" label="Bill number" label-font-size="13.5px" max-length="40"></modern-input>
+            <modern-datepicker-with-label id="spdDate" name="spdDate" label="Bill date" required="true"></modern-datepicker-with-label>
+            <modern-datepicker-with-label id="spdGot" name="spdGot" label="Goods or service accepted on"></modern-datepicker-with-label>
+            <modern-input id="spdAmount" name="spdAmount" label="Bill amount (₹)" mandatory="true" label-font-size="13.5px" max-length="16"></modern-input>
+            <modern-input id="spdPaid" name="spdPaid" label="Paid so far (₹)" label-font-size="13.5px" max-length="16"></modern-input>
+            <modern-input id="spdDays" name="spdDays" label="Agreed days to pay" label-font-size="13.5px" max-length="3"></modern-input>
+            <modern-dropdown-with-label id="spdLang" name="spdLang" label="Language of the letters" items="langs" value="en"></modern-dropdown-with-label>
+            <modern-input id="spdPhone" name="spdPhone" label="Mobile number" label-font-size="13.5px" max-length="16"></modern-input>
+            <modern-input id="spdEmail" name="spdEmail" label="Email" label-font-size="13.5px" max-length="120"></modern-input>
+        </div>
+    </vk-dialog>
+
+    <vk-dialog id="spLetter" title="The letter" subtitle="Read it, change it, then send it yourself" icon="envelope-o" ok-text="Make it in Akshara Pages" ok-icon="file-text-o" ok-cmd="spPages" width="700px">
+        <div class="vks-two">
+            <modern-dropdown-with-label id="splKind" name="splKind" label="Which letter" items="kinds" value="polite"></modern-dropdown-with-label>
+            <modern-dropdown-with-label id="splLang" name="splLang" label="Language" items="langs" value="en"></modern-dropdown-with-label>
+            <modern-datepicker-with-label id="splBy" name="splBy" label="Pay by"></modern-datepicker-with-label>
+        </div>
+        <modern-input id="splText" name="splText" label="Text" label-font-size="13.5px" multiline="true" rows="11" max-length="8000"></modern-input>
+        <p class="sm-note" id="splWarn" hidden>Let a lawyer read a final notice before you send it.</p>
+        <div class="sm-row">
+            <button type="button" class="vk-btn vk-btn-light" data-cmd="spWa"><i class="fa fa-whatsapp" aria-hidden="true"></i> <span>WhatsApp</span></button>
+            <button type="button" class="vk-btn vk-btn-light" data-cmd="spMail"><i class="fa fa-envelope-o" aria-hidden="true"></i> <span>Email</span></button>
+            <button type="button" class="vk-btn vk-btn-light" data-cmd="spCopy"><i class="fa fa-copy" aria-hidden="true"></i> <span>Copy</span></button>
+        </div>
+    </vk-dialog>
+
+    <vk-dialog id="stDialog" title="A paper you have" icon="certificate" ok-text="Save" ok-icon="check" ok-cmd="stPaperSave" width="520px">
+        <modern-dropdown-with-label id="stdKind" name="stdKind" label="Which paper" required="true" placeholder="Pick one"></modern-dropdown-with-label>
+        <modern-input id="stdNo" name="stdNo" label="Its number" label-font-size="13.5px" max-length="60"></modern-input>
+        <modern-datepicker-with-label id="stdTill" name="stdTill" label="Valid until (leave empty if it never runs out)"></modern-datepicker-with-label>
+        <modern-input id="stdNote" name="stdNote" label="Where it is kept" label-font-size="13.5px" max-length="160" placeholder="Red folder, or the name of a file"></modern-input>
+    </vk-dialog>
+
+    <vk-dialog id="sbDialog" title="Correct a bill" subtitle="Change what was read wrongly" icon="pencil" ok-text="Save" ok-icon="check" ok-cmd="sbSave" width="780px">
+        <div class="sm-billwin">
+            <div class="sm-billpic" id="sbPic"></div>
+            <div>
+                <modern-input id="sbdParty" name="sbdParty" label="Seller" label-font-size="13.5px" max-length="120"></modern-input>
+                <div class="vks-two">
+                    <modern-input id="sbdGstin" name="sbdGstin" label="Seller's GST number" label-font-size="13.5px" max-length="15" is-caps="true"></modern-input>
+                    <modern-input id="sbdBuyer" name="sbdBuyer" label="Buyer's GST number" label-font-size="13.5px" max-length="15" is-caps="true"></modern-input>
+                    <modern-input id="sbdNumber" name="sbdNumber" label="Bill number" label-font-size="13.5px" max-length="30"></modern-input>
+                    <modern-datepicker-with-label id="sbdDate" name="sbdDate" label="Bill date"></modern-datepicker-with-label>
+                    <modern-input id="sbdTaxable" name="sbdTaxable" label="Amount before tax" label-font-size="13.5px" max-length="16"></modern-input>
+                    <modern-input id="sbdIgst" name="sbdIgst" label="IGST" label-font-size="13.5px" max-length="16"></modern-input>
+                    <modern-input id="sbdCgst" name="sbdCgst" label="CGST" label-font-size="13.5px" max-length="16"></modern-input>
+                    <modern-input id="sbdSgst" name="sbdSgst" label="SGST" label-font-size="13.5px" max-length="16"></modern-input>
+                    <modern-input id="sbdCess" name="sbdCess" label="Cess" label-font-size="13.5px" max-length="16"></modern-input>
+                    <modern-input id="sbdTotal" name="sbdTotal" label="Total" label-font-size="13.5px" max-length="16"></modern-input>
+                </div>
+                <modern-input id="sbdHsn" name="sbdHsn" label="HSN or SAC codes" label-font-size="13.5px" max-length="120"></modern-input>
+            </div>
+        </div>
+    </vk-dialog>
+    <script type="application/json" id="smMe">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(me))</script>
+</div>
+@section Scripts {
+    <vk-bundle name="smart.js" />
+    <script>VKSmart.page();</script>
+}

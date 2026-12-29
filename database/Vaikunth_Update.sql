@@ -12,7 +12,7 @@
    Then set ConnectionStrings:Default in each app's appsettings.json and open /setup once
    to create the super admin.
 
-   All five apps (Akshara Pages, Vishwaroopa Slides, Hrishikesha Workbook, Shashwat Reader, Dhruva Planner)
+   All six file apps (Akshara Pages, Vishwaroopa Slides, Hrishikesha Workbook, Shashwat Reader, Dhruva Planner, Ananta Canvas)
    share this one database.
    Every client company is a row in Vaikunth_Tenants; everything a client owns carries its TenantId.
 
@@ -30,6 +30,7 @@
        {client id}/Slides/{file id}.json      Vishwaroopa Slides (PowerPoint): theme, slides → boxes, pictures, notes
        {client id}/Reader/{file id}.json      Shashwat Reader (PDF): the PDF itself (base64), notes, bookmarks, last page
        {client id}/Planner/{file id}.json     Dhruva Planner (projects): dates, board columns, tasks (owner, dates, progress)
+       {client id}/Canvas/{file id}.json      Ananta Canvas (diagrams): pages, shapes, lines, layers, comments
    The exact JSON shapes are the classes in Vaikunth.DtoLibrary/DocumentDtos.cs.
    SizeBytes counts towards the client's storage quota.
 
@@ -80,15 +81,15 @@ CREATE TABLE dbo.Vaikunth_Plans
     Name            NVARCHAR(50)     NOT NULL CONSTRAINT UX_Vaikunth_Plans_Name UNIQUE,
     MaxUsers        INT              NOT NULL,
     StorageQuotaMb  BIGINT           NOT NULL,
-    AppsEnabled     TINYINT          NOT NULL CONSTRAINT DF_Vaikunth_Plans_Apps DEFAULT (127),  -- 1 Pages + 2 Workbook + 4 Slides + 8 Reader + 16 Planner + 32 Days + 64 Inbox
+    AppsEnabled     TINYINT          NOT NULL CONSTRAINT DF_Vaikunth_Plans_Apps DEFAULT (255),  -- 1 Pages + 2 Workbook + 4 Slides + 8 Reader + 16 Planner + 32 Days + 64 Inbox + 128 Canvas
     PricePerUser    DECIMAL(10, 2)   NOT NULL CONSTRAINT DF_Vaikunth_Plans_Price DEFAULT (0)
 );
 GO
 IF NOT EXISTS (SELECT 1 FROM dbo.Vaikunth_Plans)
     INSERT dbo.Vaikunth_Plans (Name, MaxUsers, StorageQuotaMb, AppsEnabled, PricePerUser) VALUES
-        (N'Starter', 10, 1024, 127, 0),
-        (N'Business', 50, 10240, 127, 149),
-        (N'Enterprise', 500, 102400, 127, 299);
+        (N'Starter', 10, 1024, 255, 0),
+        (N'Business', 50, 10240, 255, 149),
+        (N'Enterprise', 500, 102400, 255, 299);
 GO
 
 /* ---------- Tenants: one row per client company ---------- */
@@ -99,7 +100,7 @@ CREATE TABLE dbo.Vaikunth_Tenants
     Name                    NVARCHAR(120)    NOT NULL,
     Slug                    NVARCHAR(40)     NOT NULL CONSTRAINT UX_Vaikunth_Tenants_Slug UNIQUE,
     PlanId                  INT              NOT NULL CONSTRAINT FK_Vaikunth_Tenants_Plans REFERENCES dbo.Vaikunth_Plans(PlanId),
-    AppsEnabled             TINYINT          NOT NULL CONSTRAINT DF_Vaikunth_Tenants_Apps DEFAULT (127),
+    AppsEnabled             TINYINT          NOT NULL CONSTRAINT DF_Vaikunth_Tenants_Apps DEFAULT (255),
     IsActive                BIT              NOT NULL CONSTRAINT DF_Vaikunth_Tenants_Active DEFAULT (1),
     MaxUsersOverride        INT              NULL,
     StorageQuotaMbOverride  BIGINT           NULL,
@@ -161,7 +162,7 @@ CREATE TABLE dbo.Vaikunth_Documents
 (
     DocumentId      UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Vaikunth_Documents PRIMARY KEY,
     TenantId        UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_Vaikunth_Documents_Tenants REFERENCES dbo.Vaikunth_Tenants(TenantId),
-    AppKind         TINYINT          NOT NULL,          -- 1 Pages (Word) · 2 Workbook (Excel) · 3 Slides (PowerPoint) · 4 Reader (PDF) · 5 Planner (projects)
+    AppKind         TINYINT          NOT NULL,          -- 1 Pages (Word) · 2 Workbook (Excel) · 3 Slides (PowerPoint) · 4 Reader (PDF) · 5 Planner (projects) · 8 Canvas (diagrams)
     FileName        NVARCHAR(200)    NOT NULL,          -- the name people see, e.g. "Quarterly review"
     StoragePath     NVARCHAR(400)    NOT NULL CONSTRAINT DF_Vaikunth_Documents_Path DEFAULT (N''),  -- relative to Storage:RootPath
     SizeBytes       BIGINT           NOT NULL CONSTRAINT DF_Vaikunth_Documents_Size DEFAULT (0),
@@ -172,7 +173,7 @@ CREATE TABLE dbo.Vaikunth_Documents
     IsDeleted       BIT              NOT NULL CONSTRAINT DF_Vaikunth_Documents_Deleted DEFAULT (0),
     DeletedBy       UNIQUEIDENTIFIER NULL,
     DeletedUtc      DATETIME2(3)     NULL,
-    CONSTRAINT CK_Vaikunth_Documents_AppKind CHECK (AppKind IN (1, 2, 3, 4, 5))
+    CONSTRAINT CK_Vaikunth_Documents_AppKind CHECK (AppKind IN (1, 2, 3, 4, 5, 8))
 );
 GO
 
@@ -333,7 +334,7 @@ GO
 /* Upgrade to seven apps (Vaijayanti Days = 6 / flag 32, Sudarshana Inbox = 7 / flag 64). Runs once, while the
    default is still 31: plans and clients that had all five apps get the two new ones too (127), and the defaults
    become 127. A plan or client that had only some apps keeps exactly those. */
-IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_Vaikunth_Plans_Apps' AND definition NOT LIKE N'%127%')
+IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_Vaikunth_Plans_Apps' AND definition NOT LIKE N'%127%' AND definition NOT LIKE N'%255%')
 BEGIN
     BEGIN TRAN;
     UPDATE dbo.Vaikunth_Plans   SET AppsEnabled = 127 WHERE AppsEnabled = 31;
@@ -345,6 +346,27 @@ BEGIN
     ALTER TABLE dbo.Vaikunth_Tenants ADD CONSTRAINT DF_Vaikunth_Tenants_Apps DEFAULT (127) FOR AppsEnabled;
     COMMIT;
     PRINT N'Vaikunth Desk: Vaijayanti Days and Sudarshana Inbox added to plans and clients that had every app.';
+END
+GO
+
+/* Upgrade to eight apps (Ananta Canvas = 8 / flag 128). Runs once, while the AppKind check does not allow 8 yet: plans and
+   clients that had all seven apps get Ananta Canvas too (255), and the defaults become 255. Others keep exactly what they had. */
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Vaikunth_Documents_AppKind'
+           AND parent_object_id = OBJECT_ID(N'dbo.Vaikunth_Documents') AND definition NOT LIKE N'%8%')
+BEGIN
+    BEGIN TRAN;
+    UPDATE dbo.Vaikunth_Plans   SET AppsEnabled = 255 WHERE AppsEnabled = 127;
+    UPDATE dbo.Vaikunth_Tenants SET AppsEnabled = 255 WHERE AppsEnabled = 127;
+    ALTER TABLE dbo.Vaikunth_Documents DROP CONSTRAINT CK_Vaikunth_Documents_AppKind;
+    ALTER TABLE dbo.Vaikunth_Documents ADD CONSTRAINT CK_Vaikunth_Documents_AppKind CHECK (AppKind IN (1, 2, 3, 4, 5, 8));
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_Vaikunth_Plans_Apps')
+        ALTER TABLE dbo.Vaikunth_Plans DROP CONSTRAINT DF_Vaikunth_Plans_Apps;
+    ALTER TABLE dbo.Vaikunth_Plans ADD CONSTRAINT DF_Vaikunth_Plans_Apps DEFAULT (255) FOR AppsEnabled;
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_Vaikunth_Tenants_Apps')
+        ALTER TABLE dbo.Vaikunth_Tenants DROP CONSTRAINT DF_Vaikunth_Tenants_Apps;
+    ALTER TABLE dbo.Vaikunth_Tenants ADD CONSTRAINT DF_Vaikunth_Tenants_Apps DEFAULT (255) FOR AppsEnabled;
+    COMMIT;
+    PRINT N'Vaikunth Desk: Ananta Canvas added to plans and clients that had every app.';
 END
 GO
 
@@ -443,7 +465,7 @@ BEGIN
     SELECT u.UserId, u.TenantId, t.Name AS TenantName, u.DisplayName, u.Email, u.Role, u.AvatarTone, u.CreatedUtc,
            ISNULL(u.PasswordHash, N'') AS PasswordHash, u.IsActive,
            CAST(CASE WHEN ISNULL(t.IsActive, 1) = 1 AND ISNULL(t.BillingBlocked, 0) = 0 THEN 1 ELSE 0 END AS BIT) AS TenantActive,
-           CAST(ISNULL(t.AppsEnabled, 127) AS TINYINT) AS AppsEnabled,
+           CAST(ISNULL(t.AppsEnabled, 255) AS TINYINT) AS AppsEnabled,
            CAST(ISNULL(t.BillingBlocked, 0) AS BIT) AS TenantBillingBlocked
     FROM dbo.Vaikunth_Users u
     LEFT JOIN dbo.Vaikunth_Tenants t ON t.TenantId = u.TenantId
@@ -456,7 +478,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SELECT u.UserId, u.TenantId, t.Name AS TenantName, u.DisplayName, u.Email, u.Role, u.AvatarTone, u.CreatedUtc,
-           CAST(ISNULL(t.AppsEnabled, 127) AS TINYINT) AS AppsEnabled
+           CAST(ISNULL(t.AppsEnabled, 255) AS TINYINT) AS AppsEnabled
     FROM dbo.Vaikunth_Users u LEFT JOIN dbo.Vaikunth_Tenants t ON t.TenantId = u.TenantId
     WHERE u.UserId = @UserId;
 END
@@ -712,6 +734,7 @@ BEGIN
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 3) AS Decks,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 4) AS Pdfs,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 5) AS Projects,
+           (SELECT COUNT(*) FROM dbo.Vaikunth_Documents d WHERE d.TenantId = t.TenantId AND d.IsDeleted = 0 AND d.AppKind = 8) AS Diagrams,
            a.Email AS AdminEmail, a.UserId AS AdminUserId, a.DisplayName AS AdminName,
            CAST(CASE WHEN a.UserId IS NOT NULL AND a.PasswordHash IS NULL THEN 1 ELSE 0 END AS BIT) AS AdminPending
     FROM dbo.Vaikunth_Tenants t
@@ -734,6 +757,7 @@ BEGIN
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents WHERE IsDeleted = 0 AND AppKind = 3) AS Decks,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents WHERE IsDeleted = 0 AND AppKind = 4) AS Pdfs,
            (SELECT COUNT(*) FROM dbo.Vaikunth_Documents WHERE IsDeleted = 0 AND AppKind = 5) AS Projects,
+           (SELECT COUNT(*) FROM dbo.Vaikunth_Documents WHERE IsDeleted = 0 AND AppKind = 8) AS Diagrams,
            (SELECT ISNULL(SUM(StorageUsedBytes), 0) FROM dbo.Vaikunth_Tenants) AS StorageUsedBytes;
 END
 GO
@@ -994,7 +1018,7 @@ END
 GO
 
 /* =============================== documents =============================== */
-/* Files the person owns or was shared, newest first. @AppKind NULL = all five apps (the launcher). */
+/* Files the person owns or was shared, newest first. @AppKind NULL = all the file apps (the launcher). */
 CREATE OR ALTER PROCEDURE dbo.Vaikunth_Document_Recent @TenantId UNIQUEIDENTIFIER, @UserId UNIQUEIDENTIFIER, @AppKind TINYINT = NULL, @Take INT = 20
 AS
 BEGIN

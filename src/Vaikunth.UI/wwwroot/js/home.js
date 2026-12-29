@@ -179,14 +179,14 @@ window.VKHome = (function ($) {
     VK.on("fileRefresh", function () { refresh(); });
 
     // ---- a new file: ask for the name, make it, put it in the list, open it ----
-    var DEFAULT = { pages: "New document", workbook: "New workbook", slides: "New presentation", reader: "New PDF", planner: "New project" };
+    var DEFAULT = { pages: "New document", workbook: "New workbook", slides: "New presentation", reader: "New PDF", planner: "New project", canvas: "New diagram" };
     function askNew(link) {
         var key = link.getAttribute("data-new-app");
         el("newFileApp").value = key;
         el("newFileAppRow").innerHTML = '<img src="' + esc(link.getAttribute("data-app-icon")) + '" alt="" /><span><b>' + esc(link.getAttribute("data-app-name")) +
             '</b><small>The file opens there in a new tab and shows up in your list.</small></span>';
         el("newFileAppRow").style.setProperty("--app", link.getAttribute("data-app-color"));
-        set("newFileTitle", "New " + ({ pages: "document", workbook: "workbook", slides: "presentation", reader: "PDF", planner: "project" }[key] || "file"));
+        set("newFileTitle", "New " + ({ pages: "document", workbook: "workbook", slides: "presentation", reader: "PDF", planner: "project", canvas: "diagram" }[key] || "file"));
         setModernInputValue("#newFileName", DEFAULT[key] || "New file");
         var d = el("newFileDialog");
         if (d) {   // the split window takes the colour, icon and name of the app the file is for

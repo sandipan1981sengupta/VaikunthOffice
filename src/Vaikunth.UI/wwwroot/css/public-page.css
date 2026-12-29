@@ -10,7 +10,7 @@ body { margin: 0; font: 16px/1.5 Inter, "Segoe UI", system-ui, -apple-system, Ro
 .vkp-top small { opacity: .85; font-size: 14px; } .vkp-top h1 { margin: 2px 0 4px; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; } .vkp-top p { margin: 4px 0 0; white-space: pre-line; }
 .vkp-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 0 0 14px; }
 .vkp-q > label, .vkp-q > .vkp-lab { display: block; font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; } .vkp-q em { color: #C2410C; font-style: normal; } .vkp-help { color: var(--soft); font-size: 14px; margin: -4px 0 8px; }
-.vkp input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), .vkp select, .vkp textarea { width: 100%; min-height: 48px; padding: 11px 13px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid #A9AFC4; border-radius: 12px; }
+.vkp input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), .vkp select, .vkp textarea { width: 100%; min-height: 48px; padding: 11px 13px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid #A9AFC4; border-radius: 24px; padding-left: 18px; } .vkp textarea { border-radius: 16px; }
 .vkp textarea { min-height: 104px; resize: vertical; }
 .vkp :focus-visible { outline: 3px solid color-mix(in srgb, var(--p) 45%, transparent); outline-offset: 2px; }
 .vkp-opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; margin: 0 0 8px; cursor: pointer; overflow-wrap: anywhere; }
@@ -26,3 +26,13 @@ body { margin: 0; font: 16px/1.5 Inter, "Segoe UI", system-ui, -apple-system, Ro
 .vkp-hp { position: absolute; left: -6000px; width: 1px; height: 1px; overflow: hidden; }
 @media print { .vkp-btn { display: none; } }
 .vkp-res { margin: 0 0 14px; } .vkp-res div { display: flex; justify-content: space-between; gap: 12px; } .vkp-res i { display: block; height: 12px; border-radius: 6px; background: #E8EBF4; overflow: hidden; margin-top: 4px; } .vkp-res u { display: block; height: 100%; width: 0; background: var(--p); border-radius: 6px; transition: width .4s; }
+
+/* the same drop-down, date picker, tick box and round choice as in the apps, at a size for thumbs */
+.vkp .ddwl-toggle { min-height: 48px; padding: 0 18px; border-radius: 24px; border-color: #A9AFC4; background: #fff; font-size: 16px; }
+.vkp .mdpwl-input { height: 48px; border-radius: 24px; border-color: #A9AFC4; background: #fff; }
+.vkp .ddwl-toggle:focus-visible, .vkp .vkx-dd.open .ddwl-toggle { border-color: var(--p); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p) 16%, transparent); }
+.ddwl-menu.vkx-pop .ddwl-option { min-height: 44px; font-size: 16px; }
+.vkp-opt input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border: 1.5px solid #8C92AC; border-radius: 50%; background: #fff; }
+.vkp-opt input[type=radio]:checked { border-color: transparent; background: radial-gradient(circle at center, #fff 0 4px, transparent 4.6px), var(--p) border-box; }
+.vkp-opt input[type=checkbox] { border: 0; border-radius: 8px; background: linear-gradient(110deg, #2B2F86 0%, #14A3A0 100%); }
+.vkp-opt input[type=checkbox]:checked { background: #87ceeb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpolyline points='4 12 9 17 20 6' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }

@@ -6,7 +6,8 @@
          /workbook  Hrishikesha Workbook (Excel)    Vaikunth.HrishikeshaWorkbook
          /slides    Vishwaroopa Slides (PowerPoint) Vaikunth.VishwaroopaSlides
          /reader    Shashwat Reader (PDFs)         Vaikunth.ShashvataReader
-         /planner   Dhruva Planner (projects)       Vaikunth.DhruvaPlanner -->
+         /planner   Dhruva Planner (projects)       Vaikunth.DhruvaPlanner
+         /canvas    Ananta Canvas (diagrams)       Vaikunth.AnantaCanvas -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -25,6 +26,7 @@
     <ProjectReference Include="..\Vaikunth.VishwaroopaSlides\Vaikunth.VishwaroopaSlides.csproj" />
     <ProjectReference Include="..\Vaikunth.ShashvataReader\Vaikunth.ShashvataReader.csproj" />
     <ProjectReference Include="..\Vaikunth.DhruvaPlanner\Vaikunth.DhruvaPlanner.csproj" />
+    <ProjectReference Include="..\Vaikunth.AnantaCanvas\Vaikunth.AnantaCanvas.csproj" />
     <ProjectReference Include="..\Vaikunth.VaijayantiDays\Vaikunth.VaijayantiDays.csproj" />
     <ProjectReference Include="..\Vaikunth.SudarshanaInbox\Vaikunth.SudarshanaInbox.csproj" />
   </ItemGroup>

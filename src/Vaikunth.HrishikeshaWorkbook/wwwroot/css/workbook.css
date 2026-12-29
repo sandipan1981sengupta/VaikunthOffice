@@ -114,7 +114,7 @@ body.wb-painting .vk-grid td { cursor: copy; }
 .wb-add { flex: none; }
 .wb-sheetlist { position: fixed; z-index: 1200; width: 280px; max-height: min(60vh, 460px); display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 18px 50px -12px rgba(20,22,52,.4); border: 1px solid rgba(30,32,96,.1); overflow: hidden; font-size: 13px; }
 .wb-sheetlist-h { padding: 10px 14px 4px; font-weight: 700; color: #5B6170; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
-.wb-sheetlist input { margin: 4px 10px 8px; border: 1px solid rgba(30,32,96,.16); border-radius: 9px; padding: 7px 10px; font: inherit; outline: none; }
+.wb-sheetlist input { margin: 4px 10px 8px; border: 1px solid rgba(30,32,96,.16); border-radius: 16px; padding: 7px 14px; font: inherit; outline: none; }
 .wb-sheetlist input:focus { border-color: var(--app); }
 .wb-sheetlist-l { overflow: auto; padding: 0 6px 8px; }
 .wb-sheetlist-l button { display: flex; width: 100%; gap: 9px; align-items: center; border: 0; background: transparent; padding: 7px 9px; border-radius: 8px; cursor: pointer; text-align: left; color: #1F2238; font: inherit; }
@@ -182,7 +182,7 @@ body.wb-painting .vk-grid td { cursor: copy; }
 .wb-btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
 .wb-btnrow .vk-btn { height: 34px; padding: 0 12px; font-size: 13px; }
 #findDialog:not(.wb-replace) [data-cmd="replaceOne"], #findDialog:not(.wb-replace) [data-cmd="replaceAll"] { display: none; }
-#findDialog:not(.wb-replace) .vk-field:has(#replaceText), #findDialog:not(.wb-replace) div:has(> #replaceText) { display: none; }
+#findDialog:not(.wb-replace) .modern-input-wrapper:has(#replaceText), #findDialog:not(.wb-replace) div:has(> #replaceText) { display: none; }
 .wb-fnwrap { display: grid; grid-template-columns: 220px 1fr; gap: 14px; height: 300px; }
 .wb-fnlist { overflow: auto; border: 1px solid var(--pop-line, #ECEDF3); border-radius: 10px; padding: 4px; }
 .wb-fnlist .vk-rmi { padding: 5px 10px; font: 600 12.5px "JetBrains Mono", Consolas, monospace; }
@@ -933,7 +933,7 @@ dialog.wb-pq::backdrop { background: rgba(20,22,48,.22); }
 .wb-dm-rel em + .wb-dm-x { margin-left: 4px; }
 .wb-dm-x:hover { background: rgba(176, 74, 74, .1); }
 .wb-dm-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.wb-dm-add select, .wb-dm-add input, .wb-dm-sec > select { height: 32px; border-radius: 10px; border: 1px solid rgba(31, 34, 56, .16); padding: 0 8px; background: rgba(255, 255, 255, .85); font: inherit; font-size: 12.5px; min-width: 0; }
+.wb-dm-add select, .wb-dm-add input, .wb-dm-sec > select { height: 32px; border-radius: 16px; border: 1px solid rgba(31, 34, 56, .16); padding: 0 8px; background: rgba(255, 255, 255, .85); font: inherit; font-size: 12.5px; min-width: 0; }
 .wb-dm-add input { flex: 1 1 150px; }
 .wb-dm-none { font-size: 12px; color: #8A8FAE; margin: 2px 0 4px; }
 .wb-dm-chk { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 3px 0; }

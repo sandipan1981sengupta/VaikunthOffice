@@ -20,7 +20,7 @@
     var SKIP = "script,style,textarea,code,pre,svg,canvas,[translate='no'],[contenteditable='true'],[contenteditable='']," +
         ".vk-avatar,.vk-who-text>b,.vk-ws-user-text>b,.vk-file-name,.vk-hub-file-name," +
         "#canvas,#sheetWrap,#sheetTabs,#stageArea,#outline,#sorter,#notesPage,#showStage,#printArea,#presenter .sl-pv-main,#pages,#tocList,#bmList," +
-        ".pl-gname,.pl-u-name,.pl-bl-title,.pl-ip-title,.pl-no-hi,.sl-thumb,.pg-nav-list,.pg-cmt-list";
+        ".pl-gname,.pl-u-name,.pl-bl-title,.pl-ip-title,.pl-no-hi,.sl-thumb,.cv-view,.cv-tab,.cv-kp,.cv-recent a,.cv-cmt,.cv-nav-map,.pg-nav-list,.pg-cmt-list";
     var cur = "en", words = null, tpl = null, obs = null, busy = false, langBox = {};
     var dates = null;
 

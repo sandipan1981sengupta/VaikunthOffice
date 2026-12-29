@@ -6,9 +6,9 @@ namespace Vaikunth.UI.Infrastructure;
 public sealed record SuiteAppInfo(SuiteApp App, string Key, string Name, string Kind, string Color, string Tint, string Icon, string Tagline)
 {
     public string IconUrl => $"/_content/Vaikunth.UI/images/{Icon}";
-    /// <summary>What one file of this app is called (file list, tooltips): Document, Presentation, Spreadsheet, PDF, Project.
+    /// <summary>What one file of this app is called (file list, tooltips): Document, Presentation, Spreadsheet, PDF, Project, Diagram.
     /// The labels are our own words: Word, Excel and PowerPoint are Microsoft's trademarks, used only to name file formats.</summary>
-    public string KindOne => Kind switch { "Documents" => "Document", "Presentations" => "Presentation", "Spreadsheets" => "Spreadsheet", "Projects" => "Project", _ => Kind };
+    public string KindOne => Kind switch { "Documents" => "Document", "Presentations" => "Presentation", "Spreadsheets" => "Spreadsheet", "Projects" => "Project", "Diagrams" => "Diagram", _ => Kind };
     /// <summary>Apps that keep files (documents, decks, workbooks, PDFs, projects). Calendar and mail don't.</summary>
     public bool HasFiles => App is not (SuiteApp.Days or SuiteApp.Inbox);
     /// <summary>Calendar and mail live inside the workspace (with the side rail) and open in the same tab; file apps open in a tab of their own.</summary>
@@ -34,15 +34,18 @@ public static class SuiteApps
     public static readonly SuiteAppInfo Inbox = new(SuiteApp.Inbox, "inbox", "Sudarshana Inbox", "Mail",
         "#1F56B8", "#E2EBFA", "app-inbox.svg", "Mail for the whole office, sent in a moment");
 
-    /// <summary>In the order the person listed them: documents, presentations, spreadsheets, PDFs, projects, calendar, mail.</summary>
-    public static readonly IReadOnlyList<SuiteAppInfo> All = [Pages, Slides, Workbook, Reader, Planner, Days, Inbox];
+    public static readonly SuiteAppInfo Canvas = new(SuiteApp.Canvas, "canvas", "Ananta Canvas", "Diagrams",
+        "#171E3D", "#E6E9F6", "app-canvas.svg", "Flowcharts, team charts, networks and floor plans");
+
+    /// <summary>In the order the person listed them: documents, presentations, spreadsheets, PDFs, projects, diagrams, calendar, mail.</summary>
+    public static readonly IReadOnlyList<SuiteAppInfo> All = [Pages, Slides, Workbook, Reader, Planner, Canvas, Days, Inbox];
 
     /// <summary>The apps that keep files (the home page's Recent files, downloads, storage).</summary>
-    public static readonly IReadOnlyList<SuiteAppInfo> FileApps = [Pages, Slides, Workbook, Reader, Planner];
+    public static readonly IReadOnlyList<SuiteAppInfo> FileApps = [Pages, Slides, Workbook, Reader, Planner, Canvas];
 
     /// <summary>The landing page, People, Clients, sign-in: pages that belong to the whole suite, not one app.</summary>
     public static readonly SuiteAppInfo Suite = new(SuiteApp.Pages, "suite", "Vaikunth Desk", "Office suite",
-        "#1E2060", "#E8E9F7", "vaikunth-logo.svg", "Documents, slides, workbooks, PDFs, projects, calendar and mail for your whole office");
+        "#1E2060", "#E8E9F7", "vaikunth-logo.svg", "Documents, slides, workbooks, PDFs, projects, diagrams, calendar and mail for your whole office");
 
     /// <summary>The kind of file the Download button makes for an app.</summary>
     public static string DownloadExt(SuiteApp app) => app switch
@@ -50,6 +53,7 @@ public static class SuiteApps
         SuiteApp.Workbook or SuiteApp.Planner => ".xlsx",
         SuiteApp.Slides => ".pptx",
         SuiteApp.Reader => ".pdf",
+        SuiteApp.Canvas => ".vsdx",
         _ => ".docx"
     };
 
@@ -59,6 +63,7 @@ public static class SuiteApps
         SuiteApp.Slides => Slides,
         SuiteApp.Reader => Reader,
         SuiteApp.Planner => Planner,
+        SuiteApp.Canvas => Canvas,
         SuiteApp.Days => Days,
         SuiteApp.Inbox => Inbox,
         _ => Pages

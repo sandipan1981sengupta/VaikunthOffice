@@ -1,4 +1,4 @@
-/* Vaikunth Desk · the Approvals (/approvals) and Brand kit (/brand) pages. ES5. */
+/* Vaikunth Desk · the Approvals (/approvals), Brand kit (/brand) and AI help (/ai) pages. ES5. */
 window.VKSuitePages = window.VKSuitePages || (function () {
     "use strict";
     var VK = window.VK;
@@ -33,7 +33,7 @@ window.VKSuitePages = window.VKSuitePages || (function () {
         function kit() {
             return { on: val("bkOn"), company: hidden("Company"), tagline: hidden("Tagline"), phone: hidden("Phone"), email: hidden("Email"), web: hidden("Web"), gstin: hidden("Gstin"), address: hidden("Address"), footer: hidden("Footer"),
                 logo: logo, logoRatio: ratio, primary: val("bkPrimary"), accent: val("bkAccent"), fonts: hidden("Fonts") || "modern", letterhead: radio("bkLetterhead") || "left",
-                onPages: val("bkOnPages"), onSlides: val("bkOnSlides"), onWorkbook: val("bkOnWorkbook"), onPlanner: val("bkOnPlanner"), sheetTop: val("bkSheetTop") };
+                onPages: val("bkOnPages"), onSlides: val("bkOnSlides"), onWorkbook: val("bkOnWorkbook"), onPlanner: val("bkOnPlanner"), onCanvas: val("bkOnCanvas"), sheetTop: val("bkSheetTop") };
         }
         var FF = { modern: "Inter, 'Segoe UI', sans-serif", classic: "Georgia, serif", clean: "'Segoe UI', sans-serif", friendly: "'Trebuchet MS', sans-serif", book: "'Palatino Linotype', Palatino, serif", report: "Calibri, 'Segoe UI', sans-serif" };
         function draw() {
@@ -67,5 +67,13 @@ window.VKSuitePages = window.VKSuitePages || (function () {
         VK.on("brandSave", function () { post("/brand", kit()).then(function (r) { VK.toast(r.ok ? "Saved. New files use your brand kit from now on." : r.error, r.ok ? "success" : "error"); }).catch(fail); });
         draw();
     }
-    return { approvals: approvals, brand: brand };
+    /** AI help (/ai): the switch saves by itself. */
+    function aiHelp() {
+        var box = $("aiOn"); if (!box) return;
+        box.addEventListener("change", function () {
+            var on = box.checked;
+            post("/ai", { on: on }).then(function (r) { if (!r.ok) box.checked = !on; VK.toast(r.ok ? on ? "AI help is on for your company." : "AI help is off for your company." : r.error, r.ok ? "success" : "error"); }).catch(function (e) { box.checked = !on; fail(e); });
+        });
+    }
+    return { approvals: approvals, brand: brand, aiHelp: aiHelp };
 })();

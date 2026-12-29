@@ -170,7 +170,7 @@
     </vk-ribbon-tab>
     <vk-ribbon-tab title="Smart">
         <vk-ribbon-group label="Read">
-            <vk-ribbon-btn cmd="ai" arg="sum" icon="magic" text="Summary" size="large" tooltip="Summary: the PDF in a few lines, or its key points" />
+            <vk-ribbon-btn cmd="ai" arg="sum" icon="magic" text="Summary" size="large" tooltip="Summary: the gist first, then key points with their pages, then chapter by chapter. Works for very big PDFs" />
             <vk-ribbon-btn cmd="ai" arg="ask" icon="question-circle-o" text="Ask the PDF" size="large" tooltip="Ask the PDF: a question, answered from the PDF with its page" />
             <vk-ribbon-btn cmd="translate" icon="language" text="Translate" size="large" tooltip="Translate: this page, all pages or the words you selected, into Hindi, Bengali, Tamil and more" />
             <vk-ribbon-btn cmd="ocr" icon="eye" text="Make searchable" size="large" tooltip="Make searchable (OCR): English and Hindi" />
@@ -276,6 +276,7 @@
         </div>
         <div class="rd-loading" id="loading" hidden><i class="fa fa-circle-o-notch fa-spin"></i> Opening the PDF…</div>
     </div>
+    <partial name="_Gist" />
     <div class="rd-dropmask" id="dropMask" hidden><div><i class="fa fa-file-pdf-o"></i><b>Drop the PDF to open it</b></div></div>
 </div>
 <input type="file" id="pdfPick" accept="application/pdf,.pdf" hidden />
@@ -587,17 +588,6 @@
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trCopy"><i class="fa fa-clone"></i> Copy</button>
         <button type="button" class="vk-btn vk-btn-light vk-btn-sm" id="trToPages"><i class="fa fa-file-word-o"></i> Open in Akshara Pages</button>
     </div>
-</vk-dialog>
-
-<vk-dialog id="aiDialog" title="Summary and questions" icon="magic" ok-text="Go" ok-cmd="aiGo" cancel-text="Close" width="660px">
-    <nav class="rd-sign-tabs" role="tablist">
-        <button type="button" class="on" data-ai-tab="sum"><i class="fa fa-magic"></i> Summary</button>
-        <button type="button" data-ai-tab="ask"><i class="fa fa-question-circle-o"></i> Ask the PDF</button>
-    </nav>
-    <p class="rd-setup" id="aiSetup" hidden><i class="fa fa-info-circle"></i> No AI service is switched on, so this works on this computer by picking the PDF's own sentences. Your admin can switch on written answers in appsettings (<b>Pdf:Ai</b>), for example with Ollama on your own server.</p>
-    <div data-ai-pane="sum"><modern-radio-group name="aiLen" label="How long" selected-value="short" inline="true" label-font-size="13.5px"><modern-radio value="short" label="Short"></modern-radio><modern-radio value="points" label="Key points"></modern-radio><modern-radio value="long" label="Detailed"></modern-radio></modern-radio-group></div>
-    <div data-ai-pane="ask" hidden><modern-input id="aiQ" name="aiQ" label="Your question" placeholder="e.g. What is the notice period? When is the payment due?" max-length="500" label-font-size="13.5px"></modern-input></div>
-    <div class="rd-result" id="aiOut" hidden><div id="aiText" class="rd-ai-text"></div><small id="aiNote" class="vk-muted"></small></div>
 </vk-dialog>
 
 <vk-dialog id="fieldDialog" title="Form field" icon="i-cursor" ok-text="Add field" ok-cmd="fieldOk" cancel-text="Cancel" width="440px">

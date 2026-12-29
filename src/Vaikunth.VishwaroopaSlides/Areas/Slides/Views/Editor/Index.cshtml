@@ -260,6 +260,10 @@
                 <vk-ribbon-menu-head text="Icons" />
                 <div class="sl-icons">@foreach (var i in icons) {<button type="button" data-cmd="addIcon" data-arg="@i" title="@i.Replace('-', ' ')"><i class="fa fa-@i"></i></button>}</div>
             </vk-ribbon-menu>
+            <vk-ribbon-menu icon="object-group" text="Ananta Canvas" size="large" tooltip="Ananta Canvas | A flowchart, team chart or plan from Ananta Canvas. Double-click it to change it.">
+                <vk-ribbon-item cmd="slCanvas" icon="object-group" text="From Ananta Canvas…" />
+                <vk-ribbon-item cmd="slCanvasNew" icon="refresh" text="Bring drawings up to date" />
+            </vk-ribbon-menu>
             <vk-ribbon-menu icon="cube" text="3D Models" size="large" tooltip="Insert a 3-D model you can turn in any direction">
                 <vk-ribbon-item cmd="model3dGallery" icon="cubes" text="Our 3-D models…" />
                 <vk-ribbon-item cmd="model3dFile" icon="upload" text="From this device (.glb)…" />
@@ -1474,9 +1478,9 @@
     <p class="vk-muted"><button type="button" class="vk-btn vk-btn-light" data-cmd="macroRecord"><i class="fa fa-circle" style="color:#e0245e"></i> Record a new macro</button></p>
 </vk-dialog>
 <vk-dialog id="dlgPassword" title="Encrypt with password" icon="key" subtitle="Only people who know the password can open this presentation." ok-text="Protect" ok-cmd="pwOk" cancel-text="Cancel" width="520px">
-    <label class="vk-field">Password<input type="password" id="pwNew" autocomplete="new-password" /></label>
-    <label class="vk-field">Type it again<input type="password" id="pwAgain" autocomplete="new-password" /></label>
-    <label class="vk-field">Hint (optional, shown on the lock screen)<input type="text" id="pwHint" maxlength="80" /></label>
+    <modern-input id="pwNew" name="pwNew" label="Password" is-password="true" label-font-size="13.5px"></modern-input>
+    <modern-input id="pwAgain" name="pwAgain" label="Type it again" is-password="true" label-font-size="13.5px"></modern-input>
+    <modern-input id="pwHint" name="pwHint" label="Hint (optional, shown on the lock screen)" max-length="80" label-font-size="13.5px"></modern-input>
     <p class="sl-pw-warn"><i class="fa fa-exclamation-triangle"></i> If you lose the password, the presentation can't be opened. Nobody, not even your admin, can get it back. Passwords are case-sensitive.</p>
     <p class="sl-lock-err" id="pwErr" role="alert"></p>
 </vk-dialog>
@@ -1584,30 +1588,30 @@
 
 <vk-dialog id="slAnMoreDialog" title="Change entrance effect" icon="star" ok-text="OK" ok-cmd="anMoreOk" width="620px">
     <div class="sl-more-body" id="anMoreBody"></div>
-    <div class="vk-checks"><label><input type="checkbox" id="anMorePreview" checked /> Preview effect</label></div>
+    <div class="vk-checks"><modern-checkbox id="anMorePreview" label="Preview effect" checked="true" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="slAnFxDialog" title="Effect settings" icon="sliders" ok-text="OK" ok-cmd="anDialogOk" width="560px">
     <p class="sl-afx-name" id="afxName"></p>
     <div class="sl-afx-tabs">
         <fieldset><legend>Effect</legend>
-            <label class="vk-field">Direction or shape<select id="afxOpt"></select></label>
-            <div class="vk-checks"><label><input type="checkbox" id="afxSmoothS" /> Smooth start</label><label><input type="checkbox" id="afxSmoothE" /> Smooth end</label><label><input type="checkbox" id="afxBounce" /> Bounce end</label></div>
-            <label class="vk-field">Sound<span class="sl-afx-snd"><select id="afxSound"></select><button type="button" class="vk-btn vk-btn-light" data-cmd="anSoundTry" title="Play the sound"><i class="fa fa-play"></i></button></span></label>
+            <modern-dropdown-with-label id="afxOpt" name="afxOpt" label="Direction or shape" native="true"></modern-dropdown-with-label>
+            <div class="vk-checks"><modern-checkbox id="afxSmoothS" label="Smooth start" label-font-size="13.5px"></modern-checkbox><modern-checkbox id="afxSmoothE" label="Smooth end" label-font-size="13.5px"></modern-checkbox><modern-checkbox id="afxBounce" label="Bounce end" label-font-size="13.5px"></modern-checkbox></div>
+            <div class="vk-field"><label class="ddwl-label" for="afxSound">Sound</label><span class="sl-afx-snd"><modern-dropdown-with-label id="afxSound" name="afxSound" native="true"></modern-dropdown-with-label><button type="button" class="vk-btn vk-btn-light" data-cmd="anSoundTry" title="Play the sound"><i class="fa fa-play"></i></button></span></div>
             <div class="vk-two">
-                <label class="vk-field">After animation<select id="afxAfter"><option value="">Don't dim</option><option value="dim">Change to colour…</option><option value="hide">Hide after animation</option><option value="hideNext">Hide on next click</option></select></label>
+                <modern-dropdown-with-label id="afxAfter" name="afxAfter" label="After animation" native="true"><option value="">Don't dim</option><option value="dim">Change to colour…</option><option value="hide">Hide after animation</option><option value="hideNext">Hide on next click</option></modern-dropdown-with-label>
                 <label class="vk-field">Dim colour<input type="color" id="afxDim" value="#9AA0B5" /></label>
             </div>
-            <label class="vk-field">Animate text<select id="afxText"><option value="all">All at once</option><option value="word">By word</option><option value="letter">By letter</option></select></label>
+            <modern-dropdown-with-label id="afxText" name="afxText" label="Animate text" native="true"><option value="all">All at once</option><option value="word">By word</option><option value="letter">By letter</option></modern-dropdown-with-label>
         </fieldset>
         <fieldset><legend>Timing</legend>
             <div class="vk-two">
-                <label class="vk-field">Start<select id="afxStart"><option value="click">On click</option><option value="with">With previous</option><option value="after">After previous</option></select></label>
-                <label class="vk-field">Delay (seconds)<input type="number" id="afxDelay" min="0" max="60" step="0.1" /></label>
-                <label class="vk-field">Duration (seconds)<input type="number" id="afxDur" min="0.05" max="60" step="0.1" /></label>
-                <label class="vk-field">Repeat<select id="afxRepeat"><option value="">(none)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="10">10</option><option value="next">Until next click</option><option value="end">Until end of slide</option></select></label>
+                <modern-dropdown-with-label id="afxStart" name="afxStart" label="Start" native="true"><option value="click">On click</option><option value="with">With previous</option><option value="after">After previous</option></modern-dropdown-with-label>
+                <modern-input id="afxDelay" name="afxDelay" label="Delay (seconds)" label-font-size="13.5px"></modern-input>
+                <modern-input id="afxDur" name="afxDur" label="Duration (seconds)" label-font-size="13.5px"></modern-input>
+                <modern-dropdown-with-label id="afxRepeat" name="afxRepeat" label="Repeat" native="true"><option value="">(none)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="10">10</option><option value="next">Until next click</option><option value="end">Until end of slide</option></modern-dropdown-with-label>
             </div>
-            <div class="vk-checks"><label><input type="checkbox" id="afxRewind" /> Rewind when done playing</label></div>
+            <div class="vk-checks"><modern-checkbox id="afxRewind" label="Rewind when done playing" label-font-size="13.5px"></modern-checkbox></div>
         </fieldset>
     </div>
 </vk-dialog>
@@ -1623,16 +1627,16 @@
 <vk-dialog id="slVideoDialog" title="Export to video" icon="file-video-o" ok-text="Create video" ok-cmd="videoExportOk" width="480px">
     <p class="vk-muted" style="margin-top:0">The show plays by itself, with its transitions, animations, narration and sounds, while this tab is recorded. When it ends, the video downloads.</p>
     <div class="vk-two">
-        <label class="vk-field">Quality<select id="vidQuality"><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option><option value="480">Standard (480p)</option></select></label>
-        <label class="vk-field">Seconds on each slide<input type="number" id="vidSecs" value="5" min="1" max="600" step="0.5" /></label>
+        <modern-dropdown-with-label id="vidQuality" name="vidQuality" label="Quality" native="true"><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option><option value="480">Standard (480p)</option></modern-dropdown-with-label>
+        <modern-input id="vidSecs" name="vidSecs" label="Seconds on each slide" value="5" label-font-size="13.5px"></modern-input>
     </div>
-    <div class="vk-checks"><label><input type="checkbox" id="vidUseRec" checked /> Use recorded timings and narration</label></div>
+    <div class="vk-checks"><modern-checkbox id="vidUseRec" label="Use recorded timings and narration" checked="true" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="findDialog" title="Find and replace" icon="search" cancel-text="Close" width="480px">
-    <vk-input id="findText" label="Find" icon="search" />
-    <vk-input id="replaceText" label="Replace with" icon="exchange" />
-    <div class="vk-checks"><label><input type="checkbox" id="findCase" /> Match case</label><span id="findInfo" class="vk-muted" style="margin:0"></span></div>
+    <modern-input id="findText" name="findText" label="Find" label-font-size="13.5px"></modern-input>
+    <modern-input id="replaceText" name="replaceText" label="Replace with" label-font-size="13.5px"></modern-input>
+    <div class="vk-checks"><modern-checkbox id="findCase" label="Match case" label-font-size="13.5px"></modern-checkbox><span id="findInfo" class="vk-muted" style="margin:0"></span></div>
     <div class="sl-btnrow">
         <button type="button" class="vk-btn vk-btn-light" data-cmd="findNext"><i class="fa fa-search"></i> Find next</button>
         <button type="button" class="vk-btn vk-btn-light" data-cmd="replaceOne"><i class="fa fa-exchange"></i> Replace</button>
@@ -1642,45 +1646,36 @@
 
 <vk-dialog id="chartDialogBox" title="Chart" icon="bar-chart" ok-text="Insert" ok-cmd="chartOk" width="520px">
     <div class="vk-two">
-        <label class="vk-field">Kind of chart
-            <select id="chartType"><option value="column">Column</option><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option><option value="stacked">Stacked column</option><option value="stacked100">100% stacked column</option><option value="stackedBar">Stacked bar</option><option value="combo">Column and line</option><option value="scatter">Scatter (X, Y)</option><option value="radar">Radar</option></select>
-        </label>
-        <label class="vk-field">Title<input id="chartTitle" placeholder="Optional" /></label>
+        <modern-dropdown-with-label id="chartType" name="chartType" label="Kind of chart" native="true"><option value="column">Column</option><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option><option value="stacked">Stacked column</option><option value="stacked100">100% stacked column</option><option value="stackedBar">Stacked bar</option><option value="combo">Column and line</option><option value="scatter">Scatter (X, Y)</option><option value="radar">Radar</option></modern-dropdown-with-label>
+        <modern-input id="chartTitle" name="chartTitle" label="Title" placeholder="Optional" label-font-size="13.5px"></modern-input>
     </div>
-    <label class="vk-field">Data: one row per label. The first row names the series; separate with commas or tabs (paste from Workbook works).
-        <textarea id="chartData" rows="7" spellcheck="false"></textarea>
-    </label>
-    <div class="vk-checks"><label><input type="checkbox" id="chartLegend" checked /> Show the legend</label></div>
+    <modern-input id="chartData" name="chartData" label="Data: one row per label. The first row names the series; separate with commas or tabs (paste from Workbook works)." multiline="true" rows="7" label-font-size="13.5px"></modern-input>
+    <div class="vk-checks"><modern-checkbox id="chartLegend" label="Show the legend" checked="true" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="hfDialog" title="Header and footer" icon="window-maximize" ok-text="Apply to all" ok-cmd="hfOk" width="460px">
     <div class="vk-checks" style="flex-direction:column;align-items:flex-start">
-        <label><input type="checkbox" id="hfDate" /> Date</label>
-        <label><input type="checkbox" id="hfNo" /> Slide number</label>
-        <label><input type="checkbox" id="hfTextOn" /> Footer</label>
+        <modern-checkbox id="hfDate" label="Date" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="hfNo" label="Slide number" label-font-size="13.5px"></modern-checkbox>
+        <modern-checkbox id="hfTextOn" label="Footer" label-font-size="13.5px"></modern-checkbox>
     </div>
-    <vk-input id="hfText" label="Footer text" icon="font" />
-    <div class="vk-checks"><label><input type="checkbox" id="hfNotTitle" checked /> Don't show on title slides</label></div>
+    <modern-input id="hfText" name="hfText" label="Footer text" label-font-size="13.5px"></modern-input>
+    <div class="vk-checks"><modern-checkbox id="hfNotTitle" label="Don't show on title slides" checked="true" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="bgDialog" title="Format background" icon="paint-brush" ok-text="Apply" ok-cmd="bgOk" width="460px">
-    <div class="vk-checks">
-        <label><input type="radio" name="bgKind" value="theme" checked /> Theme</label>
-        <label><input type="radio" name="bgKind" value="solid" /> Solid</label>
-        <label><input type="radio" name="bgKind" value="gradient" /> Gradient</label>
-        <label><input type="radio" name="bgKind" value="picture" /> Picture</label>
-    </div>
+    <modern-radio-group name="bgKind" label="Fill" selected-value="theme" inline="true" label-font-size="13.5px"><modern-radio value="theme" label="Theme"></modern-radio><modern-radio value="solid" label="Solid"></modern-radio><modern-radio value="gradient" label="Gradient"></modern-radio><modern-radio value="picture" label="Picture"></modern-radio></modern-radio-group>
     <div class="vk-two">
         <label class="vk-field">Colour<input type="color" id="bgC1" value="#FFF4EA" /></label>
         <label class="vk-field">Second colour<input type="color" id="bgC2" value="#FCE3D3" /></label>
     </div>
     <div class="sl-btnrow"><button type="button" class="vk-btn vk-btn-light" data-cmd="bgPicture"><i class="fa fa-picture-o"></i> Pick a picture…</button><span class="vk-muted" id="bgPicName" style="margin:0"></span></div>
-    <div class="vk-checks"><label><input type="checkbox" id="bgAll" /> Apply to every slide</label></div>
+    <div class="vk-checks"><modern-checkbox id="bgAll" label="Apply to every slide" label-font-size="13.5px"></modern-checkbox></div>
 </vk-dialog>
 
 <vk-dialog id="linkDialog" title="Insert link" icon="link" ok-text="Insert" ok-cmd="linkOk">
-    <vk-input id="linkText" label="Text to show" icon="font" placeholder="Leave empty to use the selected text" />
-    <vk-input id="linkUrl" label="Address" icon="globe" placeholder="https:// or mailto:" />
+    <modern-input id="linkText" name="linkText" label="Text to show" placeholder="Leave empty to use the selected text" label-font-size="13.5px"></modern-input>
+    <modern-input id="linkUrl" name="linkUrl" label="Address" placeholder="https:// or mailto:" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 
 <vk-dialog id="statsDialog" title="Word count" icon="bar-chart" cancel-text="Close" width="400px">
@@ -1690,11 +1685,11 @@
     <div id="a11yList" class="vk-a11y"></div>
 </vk-dialog>
 <vk-dialog id="promptDialog" title="Type it" icon="pencil" ok-text="OK" ok-cmd="promptOk" width="440px">
-    <vk-input id="promptText" label="Text" />
+    <modern-input id="promptText" name="promptText" label="Text" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 <vk-dialog id="outlineDialog" title="Slides from an outline" icon="list" ok-text="Make slides" ok-cmd="outlineOk" width="520px">
     <p class="vk-muted">One slide for each line that isn't indented. Lines that start with a space, a tab or "-" become its bullet points.</p>
-    <label class="vk-field">Outline<textarea id="outlineText" rows="10" spellcheck="true" placeholder="Our plan&#10;- Hire two engineers&#10;- Open the Central office&#10;Budget&#10;- ₹12 lakh for the year"></textarea></label>
+    <modern-input id="outlineText" name="outlineText" label="Outline" placeholder="Our plan&#10;- Hire two engineers&#10;- Open the Central office&#10;Budget&#10;- ₹12 lakh for the year" multiline="true" rows="10" label-font-size="13.5px"></modern-input>
 </vk-dialog>
 <vk-dialog id="customShowDialog" title="Custom show" icon="list" ok-text="Start" ok-cmd="customShowOk" width="460px">
     <p class="vk-muted">Tick the slides to show, in their order.</p>

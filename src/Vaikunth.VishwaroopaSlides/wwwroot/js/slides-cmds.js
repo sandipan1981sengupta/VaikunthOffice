@@ -604,7 +604,7 @@
         if (!b && !SL.sel.length) { VK.toast("Select a box or some words first."); return; }
         set("linkText", SL.editing() >= 0 ? window.getSelection().toString() : ""); set("linkUrl", (b && b.link) || "https://");
         linkRange = SL.editing() >= 0 && window.getSelection().rangeCount ? window.getSelection().getRangeAt(0).cloneRange() : null;
-        document.getElementById("linkText").closest(".vk-input, label, div").hidden = SL.editing() < 0;
+        document.getElementById("linkText").closest(".modern-input-wrapper").hidden = SL.editing() < 0;
         dlg("linkDialog"); setTimeout(function () { var u = document.getElementById("linkUrl"); u.focus(); u.select(); }, 60);
     });
     var linkRange = null;
@@ -928,7 +928,8 @@
             html += mi("cut", "scissors", "Cut", null, "Ctrl+X") + mi("copy", "copy", "Copy", null, "Ctrl+C") + mi("paste", "clipboard", "Paste", null, "Ctrl+V") + mi("duplicateBoxes", "clone", "Duplicate", null, "Ctrl+D") + "<hr>";
             if (b.kind === "table") html += mi("tableRow", "plus", "Insert row below", "below") + mi("tableCol", "plus", "Insert column right", "right") + mi("tableDelRow", "minus", "Delete row") + mi("tableDelCol", "minus", "Delete column") + "<hr>";
             if (b.kind === "chart") html += mi("chartEdit", "table", "Edit chart data") + "<hr>";
-            if (b.kind === "image") html += mi("addImage", "picture-o", "Change picture", "fill") + "<hr>";
+            if (b.kind === "image" && b.canvas) html += mi("slCanvasOpen", "object-group", "Open in Ananta Canvas") + mi("slCanvas", "exchange", "Change the drawing…", "change") + "<hr>";
+            else if (b.kind === "image") html += mi("addImage", "picture-o", "Change picture", "fill") + "<hr>";
             html += mi("order", "angle-double-up", "Bring to front", "front") + mi("order", "angle-double-down", "Send to back", "back") + "<hr>" +
                 mi("link", "link", "Link…", null, "Ctrl+K") + mi("altText", "picture-o", "Alt text…") + mi("formatPane", "sliders", "Format…") + mi("comment", "comment-o", "New comment") + "<hr>" +
                 mi("deleteBoxes", "trash-o", "Delete", null, "Del");

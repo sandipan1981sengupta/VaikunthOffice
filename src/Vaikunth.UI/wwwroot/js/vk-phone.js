@@ -1,4 +1,4 @@
-/* Vaikunth Desk · the five editors on a phone: the short menu at the bottom, the ribbon as a sheet ("Tools"),
+/* Vaikunth Desk · the six editors on a phone: the short menu at the bottom, the ribbon as a sheet ("Tools"),
    and small things that make a finger as good as a mouse. The look is in vk-phone.css. ES5, no libraries. */
 (function () {
     "use strict";
@@ -8,7 +8,8 @@
         workbook: [["edit", "pencil", "Edit"], ["autoSum", "calculator", "Sum"], ["filter", "filter", "Filter"], ["comment", "commenting-o", "Comment"]],
         slides: [["newSlide", "plus-square-o", "New"], ["notesToggle", "sticky-note-o", "Notes"], ["comment", "commenting-o", "Comment"], ["present", "play", "Present"]],
         reader: [["toggleSide", "th-large", "Pages"], ["tool", "paint-brush", "Mark", "highlight"], ["signature", "pencil-square-o", "Sign"], ["addNote", "sticky-note-o", "Note"]],
-        planner: [["view", "check-square-o", "My work", "mywork"], ["view", "columns", "Board", "board"], ["newTask", "plus-circle", "Add"], ["view", "list", "List", "list"]]
+        planner: [["view", "check-square-o", "My work", "mywork"], ["view", "columns", "Board", "board"], ["newTask", "plus-circle", "Add"], ["view", "list", "List", "list"]],
+        canvas: [["shapesPanel", "plus-circle", "Add"], ["connectMode", "share-alt", "Connect"], ["autoArrange", "magic", "Arrange"], ["wordsOpen", "pencil", "Words"]]
     };
     var bar, shade, quick, made = false;
     function isPhone() { return root.classList.contains("vk-phone"); }

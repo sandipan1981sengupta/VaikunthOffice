@@ -43,3 +43,10 @@ html[data-theme="dark"] .vks-state.s-approved { color: #6EE7B7; } html[data-them
     .vks-item { flex-wrap: wrap; } .vks-item-do { width: 100%; } .vks-item-do .vk-btn { min-height: 46px; } .vks-two { grid-template-columns: minmax(0, 1fr); }
     .vks-card { padding: 14px; }
 }
+
+/* AI help (/ai) */
+.vks-ai-by { margin: 12px 0 0; font-size: 13.5px; color: var(--vk-text-2); }
+.vks-ai-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.75; color: var(--vk-text); }
+.vks-ai-use { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 14px; color: var(--vk-text); }
+.vks-ai-use th, .vks-ai-use td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--ws-line); font-variant-numeric: tabular-nums; }
+.vks-ai-use th { font-size: 12.5px; color: var(--vk-text-2); }
