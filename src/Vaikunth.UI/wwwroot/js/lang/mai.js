@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Maithili: "what the screen says in English": "what it says in Maithili". # stands for a number. */
 VKLang("mai", {
+    "Restore": "वापस आनू",
+    "Which AI": "कोन AI",
+    "Low-cost": "कम खर्च वला",
+    "Best": "सभसँ नीक",
+    "Show only your files, on the full screen": "पूरा स्क्रीन पर मात्र अपन फाइल देखाउ",
+    "Back to the normal page (Esc)": "सामान्य पृष्ठ पर वापस (Esc)",
     "File": "फाइल",
     "Home": "होम",
     "Insert": "राखू",

@@ -15,8 +15,8 @@ public sealed class SmartBook { public int Rev { get; set; } public string Json 
 /// tenders and voices people put in are not sent to this server. Only what a person chooses to keep is stored here: one small file per
 /// person and list, beside the company's documents. Nobody else sees it.
 /// </summary>
-[Authorize]
-public sealed class SmartController(SuiteData data) : Controller
+[Authorize, NeedsPlan("smart")]
+public sealed class SmartController(SuiteData data, BrandDesk brand) : Controller
 {
     private static readonly string[] Lists = ["dues", "bills", "papers", "jobs"];
     private static string PathOf(Guid tenant, Guid user, string list) => SuiteData.ClientPath(tenant, $"smart/{user:N}-{list}.json");
@@ -26,7 +26,7 @@ public sealed class SmartController(SuiteData data) : Controller
     {
         if (User.IsSuperAdmin()) return Redirect("/admin");
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
-        return View("~/Views/Suite/Smart.cshtml", await data.ReadAsync<BrandKit>(SuiteData.ClientPath(User.TenantId(), "brand.json")));
+        return View("~/Views/Suite/Smart.cshtml", await brand.KitAsync(User.TenantId()));
     }
 
     [HttpGet("smart/data/{list}")]

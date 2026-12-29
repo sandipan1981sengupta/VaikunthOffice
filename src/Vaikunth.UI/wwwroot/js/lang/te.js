@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Telugu: "what the screen says in English": "what it says in Telugu". # stands for a number. */
 VKLang("te", {
+    "Restore": "మునుపటిలా చేయండి",
+    "Which AI": "ఏ AI",
+    "Low-cost": "తక్కువ ఖర్చు",
+    "Best": "ఉత్తమం",
+    "Show only your files, on the full screen": "పూర్తి స్క్రీన్‌లో మీ ఫైళ్లను మాత్రమే చూపించు",
+    "Back to the normal page (Esc)": "సాధారణ పేజీకి తిరిగి (Esc)",
     "File": "ఫైల్",
     "Home": "హోమ్",
     "Insert": "చొప్పించు",

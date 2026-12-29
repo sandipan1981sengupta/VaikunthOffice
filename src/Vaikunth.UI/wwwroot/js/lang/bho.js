@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Bhojpuri: "what the screen says in English": "what it says in Bhojpuri". # stands for a number. */
 VKLang("bho", {
+    "Restore": "वापस लाईं",
+    "Which AI": "कवन AI",
+    "Low-cost": "कम खरचा वाला",
+    "Best": "सबसे बढ़िया",
+    "Show only your files, on the full screen": "पूरा स्क्रीन पर खाली आपन फाइल देखाईं",
+    "Back to the normal page (Esc)": "सामान्य पन्ना पर वापस (Esc)",
     "File": "फाइल",
     "Home": "होम",
     "Insert": "डालीं",

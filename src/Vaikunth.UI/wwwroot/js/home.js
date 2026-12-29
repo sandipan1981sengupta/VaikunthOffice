@@ -178,6 +178,42 @@ window.VKHome = (function ($) {
 
     VK.on("fileRefresh", function () { refresh(); });
 
+    // ---------- Maximize: only the files, on the full screen ----------
+    var MAX = "vk-files-max", ownFull = false, leftPage = false, shownRows = 10;
+    function filesMax(on) {
+        var b = document.body, root = document.documentElement;
+        if (on === b.classList.contains(MAX)) return;
+        b.classList.toggle(MAX, on); leftPage = false;
+        var s = document.querySelector(".vk-hub-scroll"); if (s) s.scrollTop = 0;
+        if (on) {
+            if (!document.fullscreenElement && root.requestFullscreen) { ownFull = true; root.requestFullscreen().catch(function () { ownFull = false; }); }   // refused: it still fills the browser window
+        } else {
+            if (ownFull && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+            ownFull = false;
+            var bar = document.getElementById("fileBar"); if (bar) bar.scrollIntoView({ block: "start" });
+        }
+        window.dispatchEvent(new Event("resize"));
+        rowsFit(); setTimeout(rowsFit, 400);
+    }
+    /** As many rows on a page as the big list has room for. */
+    function rowsFit() {
+        var big = document.body.classList.contains(MAX), box = document.querySelector("#recentGrid .mt-scroll");
+        if (!box) return;
+        var n = big ? Math.max(10, Math.floor((box.clientHeight - 48) / 54)) : 10;
+        if (n !== shownRows) { shownRows = n; $("#recentGrid").trigger("mt:pagesize", [n]); }
+    }
+    window.addEventListener("resize", function () { if (document.body.classList.contains(MAX)) setTimeout(rowsFit, 60); });
+    VK.on("filesMax", function () { filesMax(!document.body.classList.contains(MAX)); });
+    // a file that opens in a new tab ends the browser's full screen: the big list stays for when the person comes back
+    window.addEventListener("blur", function () { leftPage = true; });
+    window.addEventListener("focus", function () { setTimeout(function () { leftPage = false; }, 500); });
+    document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && ownFull) { ownFull = false; if (!leftPage && !document.hidden) filesMax(false); } });
+    document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape" || e.defaultPrevented || !document.body.classList.contains(MAX) || document.querySelector("dialog[open]")) return;
+        if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.value) return;
+        filesMax(false);
+    });
+
     // ---- a new file: ask for the name, make it, put it in the list, open it ----
     var DEFAULT = { pages: "New document", workbook: "New workbook", slides: "New presentation", reader: "New PDF", planner: "New project", canvas: "New diagram" };
     function askNew(link) {

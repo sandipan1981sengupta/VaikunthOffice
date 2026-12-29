@@ -8,10 +8,11 @@ using Vaikunth.ServiceLibrary;
 namespace Vaikunth.UI.Infrastructure;
 
 /// <summary>Puts the company's brand kit (logo, colours, fonts, letterhead) on a new file of any app. Files that already exist are never changed.</summary>
-public sealed class BrandDesk(SuiteData data)
+public sealed class BrandDesk(SuiteData data, PlanDesk plans)
 {
     public static string PathOf(Guid tenant) => SuiteData.ClientPath(tenant, "brand.json");
-    public Task<BrandKit> KitAsync(Guid tenant) => data.ReadAsync<BrandKit>(PathOf(tenant));
+    /// <summary>The company's kit. Empty (never saved) when its plan has no Brand; the saved one is kept for when it comes back.</summary>
+    public async Task<BrandKit> KitAsync(Guid tenant) => (await plans.ForTenantAsync(tenant)).Brand ? await data.ReadAsync<BrandKit>(PathOf(tenant)) : new BrandKit();
 
     // the brand's font pairing in each app's own list of theme fonts
     private static int PagesFont(string f) => f switch { "classic" => 1, "clean" => 2, "friendly" => 3, "book" => 4, "report" => 5, _ => 0 };

@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Nepali: "what the screen says in English": "what it says in Nepali". # stands for a number. */
 VKLang("ne", {
+    "Restore": "फर्काउनुहोस्",
+    "Which AI": "कुन AI",
+    "Low-cost": "कम खर्चको",
+    "Best": "सबैभन्दा राम्रो",
+    "Show only your files, on the full screen": "पूरा स्क्रिनमा तपाईंका फाइल मात्र देखाउनुहोस्",
+    "Back to the normal page (Esc)": "सामान्य पृष्ठमा फर्कनुहोस् (Esc)",
     "File": "फाइल",
     "Home": "गृह",
     "Insert": "राख्नुहोस्",

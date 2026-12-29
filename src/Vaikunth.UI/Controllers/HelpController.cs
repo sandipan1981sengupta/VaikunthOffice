@@ -2,7 +2,9 @@ using System.IO.Compression;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
 using Vaikunth.DtoLibrary;
+using Vaikunth.ServiceLibrary;
 using Vaikunth.UI.Infrastructure;
 
 namespace Vaikunth.UI.Controllers;
@@ -25,7 +27,7 @@ public sealed class HelpController : Controller
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Manuals");
 
-    /// <summary>Not an app of its own: the five helpers at /smart. Everyone in a company has them, so everyone sees their manual.</summary>
+    /// <summary>Not an app of its own: the five helpers at /smart. Everyone whose plan has them sees their manual.</summary>
     private static readonly SuiteAppInfo Smart = new(default, "smart", "Smart tools", "Five helpers", "#262B6B", "#E8E9F7", "app-smart.svg", "Five helpers for everyday office problems");
 
     private static readonly (SuiteAppInfo App, string About, int Pages)[] Books =
@@ -39,32 +41,33 @@ public sealed class HelpController : Controller
         (Smart, "Number Guard, Payment Chaser, Tender Desk, Bill Doctor and Speak and it's done, step by step", 18)
     ];
 
-    private List<UserManual> Mine()
+    private async Task<List<UserManual>> Mine()
     {
         var all = User.IsSuperAdmin();
         var apps = User.Apps();
-        return Books.Where(b => all || b.App == Smart || apps.Has(b.App.App)).Select(b =>
+        var smart = (await HttpContext.RequestServices.GetRequiredService<PlanDesk>().ForTenantAsync(User.TenantId())).Smart;
+        return Books.Where(b => all || (b.App == Smart ? smart : apps.Has(b.App.App))).Select(b =>
         {
             var file = new FileInfo(Path.Combine(Folder, b.App.Key + ".pdf"));
             return new UserManual(b.App, b.About, b.Pages, file.Exists ? file : null);
         }).ToList();
     }
 
-    private UserManual? One(string key) => Mine().FirstOrDefault(m => m.File is not null && string.Equals(m.App.Key, key, StringComparison.OrdinalIgnoreCase));
+    private async Task<UserManual?> One(string key) => (await Mine()).FirstOrDefault(m => m.File is not null && string.Equals(m.App.Key, key, StringComparison.OrdinalIgnoreCase));
 
     [HttpGet("")]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         // X-Partial: the side rail opens the page in place (js/ajax-panel.js) and asks for its content only
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
-        return View(Mine());
+        return View(await Mine());
     }
 
     /// <summary>Opens the manual in the browser's own PDF view.</summary>
     [HttpGet("read/{key}")]
-    public IActionResult Read(string key)
+    public async Task<IActionResult> Read(string key)
     {
-        if (One(key) is not { File: { } file } m) return NotFound();
+        if (await One(key) is not { File: { } file } m) return NotFound();
         var show = new ContentDispositionHeaderValue("inline");
         show.SetHttpFileName(m.FileName);
         Response.Headers.ContentDisposition = show.ToString();
@@ -72,14 +75,14 @@ public sealed class HelpController : Controller
     }
 
     [HttpGet("download/{key}")]
-    public IActionResult Download(string key) =>
-        One(key) is { File: { } file } m ? PhysicalFile(file.FullName, "application/pdf", m.FileName, enableRangeProcessing: true) : NotFound();
+    public async Task<IActionResult> Download(string key) =>
+        await One(key) is { File: { } file } m ? PhysicalFile(file.FullName, "application/pdf", m.FileName, enableRangeProcessing: true) : NotFound();
 
     /// <summary>Every manual this person can see, in one zip.</summary>
     [HttpGet("download-all")]
     public async Task<IActionResult> DownloadAll(CancellationToken stop)
     {
-        var books = Mine().Where(m => m.File is not null).ToList();
+        var books = (await Mine()).Where(m => m.File is not null).ToList();
         if (books.Count == 0) return NotFound();
         // built in a temporary file, which goes away by itself once it has been sent
         var temp = new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew, FileAccess.ReadWrite,

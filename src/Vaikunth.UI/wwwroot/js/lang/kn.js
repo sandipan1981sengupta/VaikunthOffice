@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Kannada: "what the screen says in English": "what it says in Kannada". # stands for a number. */
 VKLang("kn", {
+    "Restore": "ಮರಳಿ ತನ್ನಿ",
+    "Which AI": "ಯಾವ AI",
+    "Low-cost": "ಕಡಿಮೆ ವೆಚ್ಚದ",
+    "Best": "ಅತ್ಯುತ್ತಮ",
+    "Show only your files, on the full screen": "ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ",
+    "Back to the normal page (Esc)": "ಸಾಮಾನ್ಯ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ (Esc)",
     "File": "ಫೈಲ್",
     "Home": "ಮುಖಪುಟ",
     "Insert": "ಸೇರಿಸಿ",

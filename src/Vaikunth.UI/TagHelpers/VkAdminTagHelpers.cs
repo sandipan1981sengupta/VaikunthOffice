@@ -127,6 +127,40 @@ public sealed class VkAppPickerTagHelper : TagHelper
     }
 }
 
+/// <summary>
+/// Pick what a plan has besides the apps: Smart tools, Approvals, Compliance and Brand. Posts one "extras" value for each one that is on.
+///   &lt;vk-extras-picker value="plan" id-prefix="plan1" /&gt;
+/// </summary>
+[HtmlTargetElement("vk-extras-picker", TagStructure = TagStructure.WithoutEndTag)]
+public sealed class VkExtrasPickerTagHelper : TagHelper
+{
+    public Vaikunth.ServiceLibrary.PlanExtras Value { get; set; } = new();
+    public string IdPrefix { get; set; } = "x";
+    private static readonly (string Key, string Icon, string About, string Color, string Tint)[] All =
+    [
+        ("smart", "bolt", "Five helpers for office problems", "#8A5A00", "#FFF4DC"), ("approvals", "check-square-o", "Send a file for a yes or no", "#0F766E", "#DDF3EF"),
+        ("compliance", "shield", "Labels, retention, holds, audit", "#4338A8", "#E9E8FA"), ("brand", "paint-brush", "Logo, colours and letterhead", "#A32A63", "#FBE6EF")
+    ];
+
+    public override void Process(TagHelperContext context, TagHelperOutput output)
+    {
+        output.TagName = "fieldset";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("class", "vk-app-picker vk-extras-picker");
+        var sb = new StringBuilder("<div class='vk-app-picker-row'>");
+        foreach (var x in All)
+            sb.Append($"""
+                <label class="vk-app-pick" style="--tile:{x.Color};--tile-tint:{x.Tint}">
+                    <input type="checkbox" name="extras" value="{x.Key}" id="{E(IdPrefix)}-{x.Key}"{(Value.Has(x.Key) ? " checked" : "")} />
+                    <span class="vk-extra-ic"><i class="fa fa-{x.Icon}" aria-hidden="true"></i></span>
+                    <span><b>{E(Vaikunth.ServiceLibrary.PlanExtras.NameOf(x.Key))}</b><small>{E(x.About)}</small></span>
+                    <i class="fa fa-check-circle vk-app-pick-tick"></i>
+                </label>
+                """);
+        output.Content.SetHtmlContent(sb.Append("</div>").ToString());
+    }
+}
+
 /// <summary>Small icons for the apps a client has, greyed out for the ones it doesn't.  &lt;vk-app-badges value="5" /&gt;</summary>
 [HtmlTargetElement("vk-app-badges", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class VkAppBadgesTagHelper : TagHelper

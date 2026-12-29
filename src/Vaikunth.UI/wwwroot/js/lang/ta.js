@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Tamil: "what the screen says in English": "what it says in Tamil". # stands for a number. */
 VKLang("ta", {
+    "Restore": "பழைய நிலைக்கு",
+    "Which AI": "எந்த AI",
+    "Low-cost": "குறைந்த செலவு",
+    "Best": "சிறந்தது",
+    "Show only your files, on the full screen": "முழுத் திரையில் உங்கள் கோப்புகளை மட்டும் காட்டு",
+    "Back to the normal page (Esc)": "வழக்கமான பக்கத்திற்குத் திரும்பு (Esc)",
     "File": "கோப்பு",
     "Home": "முகப்பு",
     "Insert": "செருகு",

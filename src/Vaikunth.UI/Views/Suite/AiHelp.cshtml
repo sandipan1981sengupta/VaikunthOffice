@@ -1,6 +1,7 @@
 @model AiHelpState
 @inject IClaudeHelp Claude
 @{
+    var terms = await Claude.TermsAsync(User.TenantId());
     ViewData["Title"] = "AI help";
     ViewData["Section"] = "aihelp";
     ViewData["HeadSub"] = User.TenantName();
@@ -16,6 +17,13 @@
         @if (Claude.HasKey)
         {
             <modern-checkbox label-font-size="14px" id="aiOn" name="On" label="Use AI help in our company" desc-text="People can then ask the AI from inside the apps" checked="@Model.On" is-toggle-button="true"></modern-checkbox>
+            @if (terms.CanPick)
+            {
+                <vk-radio-group name="aiModel" label="Which AI" look="cards">
+                    <vk-radio value="low" title="Low-cost" hint="Quick and cheap. Good for most files" icon="leaf" checked="@(!terms.Best)" />
+                    <vk-radio value="best" title="Best" hint="Reads harder files better, and uses your limit much faster" icon="star-o" checked="@terms.Best" />
+                </vk-radio-group>
+            }
             @if (Model.ChangedUtc is { } at)
             {
                 <p class="vks-ai-by"><span>Last changed by</span> <b translate="no">@Model.ByName</b>, @at.AddMinutes(330).ToString("d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</p>
@@ -30,11 +38,11 @@
             <li>When someone asks the AI, the text or the picture they ask about goes to Anthropic, the company that makes the AI.</li>
             <li>Nothing is sent by itself. The person sees the estimated cost first and has to press a button.</li>
             <li>Files with a label that stops copying or sharing are never sent.</li>
-            <li>Every use is written in the audit log under Compliance.</li>
+            <li>Every use is written in your company's audit log.</li>
         </ul>
-        @if (Claude.MonthlyLimit > 0)
+        @if (terms.Limit > 0)
         {
-            <p class="vks-ai-by">Your company can use up to @Rs(Claude.MonthlyLimit) a month. After that the AI stops until the next month.</p>
+            <p class="vks-ai-by">Your company can use up to @Rs(terms.Limit) a month. After that the AI stops until the next month.</p>
         }
     </section>
     @if (months.Count > 0)

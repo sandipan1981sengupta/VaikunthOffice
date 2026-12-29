@@ -29,6 +29,7 @@ public static class ServiceRegistration
 
         // brand kit, approvals, forms, schedules, viewer links: small JSON files beside the client's documents
         services.AddSingleton<SuiteData>();
+        services.AddSingleton<PlanDesk>();   // which plan has Smart tools, Approvals, Compliance, Brand and AI
         services.AddScoped<ApprovalDesk>();
 
         // billing: who is paid, late or blocked (BillingDesk), checked every hour by BillingSweepService

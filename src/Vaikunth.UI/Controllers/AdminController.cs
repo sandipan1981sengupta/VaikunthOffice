@@ -25,6 +25,8 @@ public sealed class AdminViewModel
     public bool EmailConfigured { get; init; }
     /// <summary>Money: every client's bill, the payments and the billing rules.</summary>
     public required BillingOverview Billing { get; init; }
+    /// <summary>Smart tools, Approvals, Compliance, Brand and AI: which plan has them.</summary>
+    public Dictionary<string, PlanExtras> Extras { get; init; } = [];
 }
 
 /// <summary>
@@ -44,10 +46,12 @@ public sealed class AdminController : Controller
     private readonly IAppEmailSender _sender;
     private readonly IBillingService _billing;
     private readonly BillingDesk _desk;
+    private readonly PlanDesk _plans;
 
     public AdminController(ITenantService tenants, IConfiguration config, IPasswordLinkService links, IAccountEmailService emails,
-        IOptions<SuiteOptions> suite, IDocumentFileStore files, IAppEmailSender sender, IBillingService billing, BillingDesk desk)
+        IOptions<SuiteOptions> suite, IDocumentFileStore files, IAppEmailSender sender, IBillingService billing, BillingDesk desk, PlanDesk plans)
     {
+        _plans = plans;
         _billing = billing;
         _desk = desk;
         _files = files;
@@ -72,7 +76,7 @@ public sealed class AdminController : Controller
             Stats = await _tenants.StatsAsync(), Clients = billing.Clients, Plans = await _tenants.GetPlansAsync(),
             Search = q ?? "", Show = show, MockMode = ServiceRegistration.UsesMockData(_config),
             Tab = tab is "plans" or "payments" ? tab : "clients", Selected = sel, EmailConfigured = _sender.IsConfigured,
-            Billing = billing
+            Billing = billing, Extras = await _plans.AllAsync()
         });
     }
 
@@ -94,6 +98,7 @@ public sealed class AdminController : Controller
     {
         request.Apps = Flags(apps);
         var result = await _tenants.CreateAsync(request);
+        _plans.Forget();
         if (!result.Succeeded) { TempData["Error"] = result.Error; TempData["ReopenNew"] = true; return Back(); }
 
         if (!request.SendInvite)
@@ -157,6 +162,7 @@ public sealed class AdminController : Controller
         var before = (await _tenants.ListAsync()).FirstOrDefault(t => t.TenantId == request.TenantId);
         if (before?.AdminUserId is null) { request.AdminEmail = null; request.AdminName = null; }
         var result = await _tenants.UpdateAsync(request);
+        _plans.Forget();
         if (!result.Succeeded) { TempData["Error"] = result.Error; return Back(request.TenantId); }
         var newEmail = request.AdminEmail?.Trim().ToLowerInvariant();
         var emailChanged = newEmail is not null && before?.AdminEmail is string old && !string.Equals(old, newEmail, StringComparison.OrdinalIgnoreCase);
@@ -182,17 +188,21 @@ public sealed class AdminController : Controller
         var client = (await _tenants.ListAsync()).FirstOrDefault(t => t.TenantId == tenantId);
         if (plan is null || client is null) { TempData["Error"] = "Pick a plan."; return Back(tenantId); }
         await _tenants.SetPlanAsync(tenantId, planId);
+        _plans.Forget();
         TempData["Ok"] = $"{client.Name} is now on the {plan.Name} plan. Its {client.MaxUsers} licenses stay; storage is now {Sizes.Bytes(plan.StorageQuotaMb * 1048576)}.";
         return Back(tenantId);
     }
 
     /// <summary>Plans and limits tab: save one plan.</summary>
     [HttpPost("plans/{planId:int}"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> SavePlan(int planId, UpdatePlanRequest request, int[]? apps)
+    public async Task<IActionResult> SavePlan(int planId, UpdatePlanRequest request, int[]? apps, string[]? extras, string? ai, string? aiRupees)
     {
+        var more = Extras(extras, ai, aiRupees);
+        if (more.Problem() is string wrong) { TempData["Error"] = wrong; return Back(tab: "plans"); }
         request.PlanId = planId;
         request.Apps = Flags(apps);
         var result = await _tenants.UpdatePlanAsync(request);
+        if (result.Succeeded) await _plans.SaveAsync(planId, more);
         var name = (await _tenants.GetPlansAsync()).FirstOrDefault(p => p.PlanId == planId)?.Name ?? "The";
         TempData[result.Succeeded ? "Ok" : "Error"] = result.Succeeded ? $"{name} plan is saved. Its clients have the new limits now." : result.Error;
         return Back(tab: "plans");
@@ -200,10 +210,16 @@ public sealed class AdminController : Controller
 
     /// <summary>Plans and limits › New plan.</summary>
     [HttpPost("plans/new"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreatePlan(UpdatePlanRequest request, int[]? apps)
+    public async Task<IActionResult> CreatePlan(UpdatePlanRequest request, int[]? apps, string[]? extras, string? ai, string? aiRupees)
     {
+        var more = Extras(extras, ai, aiRupees);
+        if (more.Problem() is string wrong) { TempData["Error"] = wrong; return Back(tab: "plans"); }
         request.Apps = Flags(apps);
+        var before = (await _tenants.GetPlansAsync()).Select(p => p.PlanId).ToHashSet();
         var result = await _tenants.CreatePlanAsync(request);
+        if (result.Succeeded)
+            foreach (var p in (await _tenants.GetPlansAsync()).Where(p => !before.Contains(p.PlanId) && string.Equals(p.Name, request.Name?.Trim(), StringComparison.OrdinalIgnoreCase)))
+                await _plans.SaveAsync(p.PlanId, more);
         TempData[result.Succeeded ? "Ok" : "Error"] = result.Succeeded
             ? $"{request.Name?.Trim()} plan is added. Pick it for a client in New client or Edit client."
             : result.Error;
@@ -216,6 +232,7 @@ public sealed class AdminController : Controller
     {
         var name = (await _tenants.GetPlansAsync()).FirstOrDefault(p => p.PlanId == planId)?.Name ?? "The";
         var result = await _tenants.DeletePlanAsync(planId);
+        if (result.Succeeded) await _plans.RemoveAsync(planId);
         TempData[result.Succeeded ? "Ok" : "Error"] = result.Succeeded ? $"{name} plan is deleted." : result.Error;
         return Back(tab: "plans");
     }
@@ -376,6 +393,15 @@ public sealed class AdminController : Controller
     private static decimal ParseAmount(string? text) =>
         decimal.TryParse(new string((text ?? "").Where(c => char.IsDigit(c) || c == '.').ToArray()),
             System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+
+    /// <summary>The ticked extras of a plan form. No AI: the typed limit is kept if it makes sense, for when AI is switched on later.</summary>
+    private static PlanExtras Extras(string[]? on, string? ai, string? aiRupees)
+    {
+        var has = on ?? [];
+        var x = new PlanExtras { Smart = has.Contains("smart"), Approvals = has.Contains("approvals"), Compliance = has.Contains("compliance"), Brand = has.Contains("brand"), Ai = string.IsNullOrEmpty(ai) ? "none" : ai, AiRupees = (int)Math.Min(ParseAmount(aiRupees), 100_000_000m) };
+        if (!x.HasAi && x.AiRupees is < 1 or > 1_000_000) x.AiRupees = 2000;
+        return x;
+    }
 
     private static SuiteAppFlags Flags(int[]? apps) => (SuiteAppFlags)(apps ?? []).Aggregate(0, (all, a) => all | a);
 }

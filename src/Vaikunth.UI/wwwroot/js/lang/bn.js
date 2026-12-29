@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Bengali: "what the screen says in English": "what it says in Bengali". # stands for a number. */
 VKLang("bn", {
+    "Restore": "আগের মতো করুন",
+    "Which AI": "কোন AI",
+    "Low-cost": "কম খরচের",
+    "Best": "সেরা",
+    "Show only your files, on the full screen": "পুরো স্ক্রিনে শুধু আপনার ফাইল দেখান",
+    "Back to the normal page (Esc)": "সাধারণ পাতায় ফিরুন (Esc)",
     "File": "ফাইল",
     "Home": "হোম",
     "Insert": "সন্নিবেশ",

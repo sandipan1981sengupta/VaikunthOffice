@@ -718,3 +718,25 @@ html[data-theme=dark] .vk-store-bar { background: rgba(255, 255, 255, .1); }
 .vk-ws-menu a[role="menuitem"]:hover { background: rgba(30, 32, 96, .06); }
 html[data-theme="dark"] .vk-ws-menu a[role="menuitem"]:hover { background: rgba(255, 255, 255, .07); }
 .vk-rail-item > span { text-align: center; }
+
+/* ---- what a plan has besides the apps (Plans and limits) ---- */
+.vk-extra-ic { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; color: #fff; background: #9AA0B8; }
+.vk-app-pick:has(input:checked) .vk-extra-ic { background: var(--tile); }
+.vk-ai-row { align-items: end; }
+html[data-theme=dark] .vk-app-pick:has(input:checked) { background: rgba(255, 255, 255, .09); }
+html[data-theme=dark] .vk-extras-picker .vk-app-pick:has(input:checked) { border-color: #A9AECF; }
+html[data-theme=dark] .vk-extras-picker .vk-app-pick-tick { color: #C9CDF0; }
+
+/* ---- Home: Maximize on the file list. Only the files are shown, over the whole window ---- */
+.vk-files-big, .vk-files-small { display: contents; }
+body:not(.vk-files-max) .vk-files-small, .vk-files-max .vk-files-big { display: none; }
+.vk-hub-filebar[data-state=empty] .vk-files-big .vk-abtn, .vk-hub-filebar[data-state=empty] .vk-files-small .vk-abtn { opacity: 1; }
+.vk-files-max .vk-rail, .vk-files-max .vk-ws-head, .vk-files-max .vk-hub-hero, .vk-files-max .vk-hub-scroll > :not(#fileBar):not(#recentGrid) { display: none !important; }
+.vk-files-max .vk-ws { display: block; padding: 12px; box-sizing: border-box; height: 100vh; height: 100dvh; }
+.vk-files-max .vk-ws-col, .vk-files-max .vk-ws-main, .vk-files-max .vk-admin-ws { height: 100%; margin: 0; padding: 0; max-width: none; }
+.vk-files-max .vk-hub-scroll { height: 100%; box-sizing: border-box; margin: 0 !important; padding: 0 !important; gap: 12px; overflow: hidden !important; -webkit-mask-image: none !important; mask-image: none !important; }
+.vk-files-max .vk-hub-scroll > * { animation: none; }
+.vk-files-max #fileBar { flex: none; }
+.vk-files-max #recentGrid { flex: 1 1 0; min-height: 0; height: auto; --mt-body-height: auto !important; }
+.vk-ai-note { display: block; margin: 0; }
+

@@ -1,4 +1,5 @@
 @inject CurrentApp Current
+@inject Vaikunth.ServiceLibrary.PlanDesk Plans
 @* Full-window layout for the six app editors: the app bar, the ribbon, the work area and the status bar
    come from the app's own Editor/Index view (sections). *@
 <!DOCTYPE html>
@@ -48,10 +49,13 @@
                     <span><b>Save as PDF in Shashwat Reader</b><small>Makes a PDF of this file and opens it in Shashwat Reader in a new tab, ready to mark, sign and share.</small></span>
                 </button>
             }
-            <button type="button" class="vk-file-act" data-cmd="approvalSend">
-                <i class="fa fa-check-square-o"></i>
-                <span><b>Send for approval</b><small>Someone in your company approves it, or says what must change. You both see the answer on the file.</small></span>
-            </button>
+            @if ((await Plans.ForTenantAsync(User.TenantId())).Approvals)
+            {
+                <button type="button" class="vk-file-act" data-cmd="approvalSend">
+                    <i class="fa fa-check-square-o"></i>
+                    <span><b>Send for approval</b><small>Someone in your company approves it, or says what must change. You both see the answer on the file.</small></span>
+                </button>
+            }
             <a class="vk-file-act" href="/@Current.Info.Key/editor/new">
                 <i class="fa fa-plus-square-o"></i>
                 <span><b>New @Current.Info.Name file</b><small>Starts a blank file in this tab.</small></span>

@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Gujarati: "what the screen says in English": "what it says in Gujarati". # stands for a number. */
 VKLang("gu", {
+    "Restore": "પાછું લાવો",
+    "Which AI": "કયું AI",
+    "Low-cost": "ઓછા ખર્ચવાળું",
+    "Best": "શ્રેષ્ઠ",
+    "Show only your files, on the full screen": "આખી સ્ક્રીન પર ફક્ત તમારી ફાઇલો બતાવો",
+    "Back to the normal page (Esc)": "સામાન્ય પેજ પર પાછા (Esc)",
     "File": "ફાઇલ",
     "Home": "હોમ",
     "Insert": "દાખલ કરો",

@@ -393,7 +393,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .vk-app-picker { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
 .vk-app-picker legend { padding: 0; margin-bottom: 7px; }
 .vk-app-picker-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.vk-app-pick { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px; border-radius: 14px; border: 1.5px solid var(--vk-line); cursor: pointer; background: #fff; transition: .15s; }
+.vk-app-pick { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 24px 10px 10px; border-radius: 14px; border: 1.5px solid var(--vk-line); cursor: pointer; background: #fff; transition: .15s; }
 .vk-app-pick input { position: absolute; opacity: 0; pointer-events: none; }
 .vk-app-pick img { border-radius: 8px; filter: grayscale(1); opacity: .45; transition: .15s; }
 .vk-app-pick b, .vk-app-pick small { display: block; font-size: 12.5px; line-height: 1.25; }

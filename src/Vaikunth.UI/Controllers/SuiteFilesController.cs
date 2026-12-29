@@ -31,7 +31,7 @@ public sealed class WriteRequest { public string Mode { get; set; } = "rewrite";
 /// the Reader's "Pdf:Ai" is used when that is empty. Any service with the usual chat address works, also one on your own server.
 /// </summary>
 [Authorize, Route("suite")]
-public sealed class SuiteFilesController(IDocumentService documents, SuiteData data, IConfiguration config, IComplianceService compliance) : Controller
+public sealed class SuiteFilesController(IDocumentService documents, SuiteData data, PlanDesk plans, IConfiguration config, IComplianceService compliance) : Controller
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(120) };
 
@@ -85,9 +85,9 @@ public sealed class SuiteFilesController(IDocumentService documents, SuiteData d
     private string Ai(string key) => (config["Ai:" + key] is { Length: > 0 } v ? v : (config["Ai:Url"] ?? "").Length > 0 ? "" : config["Pdf:Ai:" + key] ?? "").Trim();
 
     [HttpGet("write")]
-    public IActionResult WriteReady() => Json(new { on = Ai("Url").Length > 0 });
+    public async Task<IActionResult> WriteReady() => Json(new { on = Ai("Url").Length > 0 && (await plans.ForTenantAsync(User.TenantId())).HasAi });
 
-    [HttpPost("write"), ValidateAntiForgeryToken, RequestSizeLimit(400_000)]
+    [HttpPost("write"), NeedsPlan("ai"), ValidateAntiForgeryToken, RequestSizeLimit(400_000)]
     public async Task<IActionResult> Write([FromBody] WriteRequest r, CancellationToken ct)
     {
         if (Ai("Url").Length == 0) return Json(new { ok = false, setup = true, error = "Writing help isn't set up yet. Your admin can switch it on in appsettings (Ai: Url, Model and ApiKey)." });

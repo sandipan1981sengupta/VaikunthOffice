@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Assamese: "what the screen says in English": "what it says in Assamese". # stands for a number. */
 VKLang("as", {
+    "Restore": "আগৰ দৰে কৰক",
+    "Which AI": "কোনটো AI",
+    "Low-cost": "কম খৰচৰ",
+    "Best": "আটাইতকৈ ভাল",
+    "Show only your files, on the full screen": "গোটেই স্ক্ৰীনত কেৱল আপোনাৰ ফাইল দেখুৱাওক",
+    "Back to the normal page (Esc)": "সাধাৰণ পৃষ্ঠালৈ উভতি যাওক (Esc)",
     "File": "ফাইল",
     "Home": "হোম",
     "Insert": "সন্নিৱিষ্ট কৰক",

@@ -21,6 +21,8 @@
     // ---------------------------------------------------------------- what the label shows
     function paint() {
         var l = cur();
+        // a plan without Compliance: only a label that does something is shown, and it can't be changed
+        if (C.fixed && !(l && (l.blockDownload || l.blockCopy || l.blockPrint || l.blockShare || l.watermark || l.marking))) return;
         if (!chip) {
             var after = document.getElementById("saveState"); if (!after) return;
             chip = document.createElement("button"); chip.type = "button"; chip.className = "vkl-chip"; chip.setAttribute("aria-haspopup", "menu");
@@ -28,7 +30,7 @@
             after.parentNode.insertBefore(chip, after.nextSibling);
         }
         chip.style.setProperty("--c", l ? l.color : "#94A3B8");
-        chip.innerHTML = "<i class='fa fa-" + (l && (l.blockDownload || l.blockCopy) ? "lock" : "tag") + "'></i><span>" + esc(l ? l.name : "No label") + "</span><i class='fa fa-caret-down'></i>";
+        chip.innerHTML = "<i class='fa fa-" + (l && (l.blockDownload || l.blockCopy) ? "lock" : "tag") + "'></i><span>" + esc(l ? l.name : "No label") + "</span>" + (C.fixed ? "" : "<i class='fa fa-caret-down'></i>");
         chip.title = l ? "Sensitivity: " + l.name + (l.description ? " | " + l.description : "") : "Sensitivity: this file has no label. Click to pick one.";
         chip.classList.toggle("none", !l);
 
@@ -69,6 +71,7 @@
 
     // ---------------------------------------------------------------- choosing a label
     function menu() {
+        if (C.fixed) { VK.toast("This label was set by your company. Changing labels isn't in your plan now."); return; }
         var old = document.querySelector(".vkl-menu"); if (old) { old.remove(); return; }
         var m = document.createElement("div"); m.className = "vkl-menu"; m.setAttribute("role", "menu");
         var list = C.labels.slice().sort(function (a, b) { return a.rank - b.rank; });
@@ -136,7 +139,7 @@
         if (!VK.docId) return;
         fetch("/compliance/doc/" + VK.docId, { headers: { Accept: "application/json" } }).then(function (r) { return r.json(); }).then(function (j) {
             if (!j || !j.ok) return;
-            C.label = j.label; C.labels = j.labels || []; C.mandatory = j.mandatory; C.justify = j.justify; C.kept = j.kept;
+            C.label = j.label; C.labels = j.labels || []; C.mandatory = j.mandatory; C.fixed = !j.canPick; C.justify = j.justify; C.kept = j.kept;
             paint();
             if (!C.label && C.mandatory) setTimeout(function () { VK.toast("Your company asks for a label on every file. Pick one.", "info"); menu(); }, 900);
         }).catch(function () { });

@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Marathi: "what the screen says in English": "what it says in Marathi". # stands for a number. */
 VKLang("mr", {
+    "Restore": "पूर्ववत करा",
+    "Which AI": "कोणते AI",
+    "Low-cost": "कमी खर्चाचे",
+    "Best": "सर्वोत्तम",
+    "Show only your files, on the full screen": "पूर्ण स्क्रीनवर फक्त तुमच्या फायली दाखवा",
+    "Back to the normal page (Esc)": "नेहमीच्या पानावर परत (Esc)",
     "File": "फाइल",
     "Home": "होम",
     "Insert": "घाला",

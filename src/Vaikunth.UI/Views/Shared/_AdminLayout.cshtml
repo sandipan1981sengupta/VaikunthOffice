@@ -1,7 +1,9 @@
 @* The super admin's workspace frame, laid out like ShankhNaad: a glass side rail on the left, a glass header card
    (Vaikunth Desk name, theme, clock, the person's menu), and the page under it. Pages set Layout = "_AdminLayout". *@
+@inject Vaikunth.ServiceLibrary.PlanDesk Plans
 @{
     var section = ViewData["Section"] as string ?? "admin";
+    var plan = await Plans.ForTenantAsync(User.TenantId());   // what the company's plan has: the rest isn't shown
     var roleText = User.IsSuperAdmin() ? "Vaikunth Desk super admin" : User.IsInRole(AppRoles.TenantAdmin) ? "Client admin" : "Member";
 }
 <!DOCTYPE html>
@@ -55,21 +57,36 @@
                 {
                     <a class="vk-rail-item @(section == "inbox" ? "on" : "")" data-section="inbox" href="/inbox" title="Sudarshana Inbox" aria-current="@(section == "inbox" ? "page" : null)"><i class="fa fa-envelope-o" aria-hidden="true"></i><span>Inbox</span><b class="vk-rail-count" id="railUnread" hidden></b></a>
                 }
-                <a class="vk-rail-item @(section == "smart" ? "on" : "")" data-section="smart" href="/smart" title="Number Guard, Payment Chaser, Tender Desk, Bill Doctor, Speak" aria-current="@(section == "smart" ? "page" : null)"><i class="fa fa-bolt" aria-hidden="true"></i><span>Smart tools</span></a>
-                <a class="vk-rail-item @(section == "approvals" ? "on" : "")" data-section="approvals" href="/approvals" title="Files waiting for a yes or no" aria-current="@(section == "approvals" ? "page" : null)"><i class="fa fa-check-square-o" aria-hidden="true"></i><span>Approvals</span><b class="vk-rail-count" id="railApprovals" hidden></b></a>
+                @if (plan.Smart)
+                {
+                    <a class="vk-rail-item @(section == "smart" ? "on" : "")" data-section="smart" href="/smart" title="Number Guard, Payment Chaser, Tender Desk, Bill Doctor, Speak" aria-current="@(section == "smart" ? "page" : null)"><i class="fa fa-bolt" aria-hidden="true"></i><span>Smart tools</span></a>
+                }
+                @if (plan.Approvals)
+                {
+                    <a class="vk-rail-item @(section == "approvals" ? "on" : "")" data-section="approvals" href="/approvals" title="Files waiting for a yes or no" aria-current="@(section == "approvals" ? "page" : null)"><i class="fa fa-check-square-o" aria-hidden="true"></i><span>Approvals</span><b class="vk-rail-count" id="railApprovals" hidden></b></a>
+                }
                 @if (User.IsInRole(AppRoles.TenantAdmin))
                 {
                     <a class="vk-rail-item @(section == "team" ? "on" : "")" data-section="team" href="/team" aria-current="@(section == "team" ? "page" : null)">
                         <i class="fa fa-users" aria-hidden="true"></i><span>People</span>
                     </a>
-                    <a class="vk-rail-item vk-rail-long @(section == "compliance" ? "on" : "")" data-section="compliance" href="/compliance" title="Labels, retention, holds, eDiscovery, add-ins, audit" aria-current="@(section == "compliance" ? "page" : null)">
-                        <i class="fa fa-shield" aria-hidden="true"></i><span>Compliance</span>
-                    </a>
+                    @if (plan.Compliance)
+                    {
+                        <a class="vk-rail-item vk-rail-long @(section == "compliance" ? "on" : "")" data-section="compliance" href="/compliance" title="Labels, retention, holds, eDiscovery, add-ins, audit" aria-current="@(section == "compliance" ? "page" : null)">
+                            <i class="fa fa-shield" aria-hidden="true"></i><span>Compliance</span>
+                        </a>
+                    }
                 }
                 @if (User.IsInRole(AppRoles.TenantAdmin))
                 {
-                    <a class="vk-rail-item @(section == "brand" ? "on" : "")" data-section="brand" href="/brand" title="Logo, colours, fonts and letterhead for every new file" aria-current="@(section == "brand" ? "page" : null)"><i class="fa fa-paint-brush" aria-hidden="true"></i><span>Brand</span></a>
-                    <a class="vk-rail-item @(section == "aihelp" ? "on" : "")" data-section="aihelp" href="/ai" title="Switch AI help on or off for your company" aria-current="@(section == "aihelp" ? "page" : null)"><i class="fa fa-magic" aria-hidden="true"></i><span>AI help</span></a>
+                    @if (plan.Brand)
+                    {
+                        <a class="vk-rail-item @(section == "brand" ? "on" : "")" data-section="brand" href="/brand" title="Logo, colours, fonts and letterhead for every new file" aria-current="@(section == "brand" ? "page" : null)"><i class="fa fa-paint-brush" aria-hidden="true"></i><span>Brand</span></a>
+                    }
+                    @if (plan.HasAi)
+                    {
+                        <a class="vk-rail-item @(section == "aihelp" ? "on" : "")" data-section="aihelp" href="/ai" title="Switch AI help on or off for your company" aria-current="@(section == "aihelp" ? "page" : null)"><i class="fa fa-magic" aria-hidden="true"></i><span>AI help</span></a>
+                    }
                 }
             }
             <a class="vk-rail-item @(section == "help" ? "on" : "")" data-section="help" href="/help" aria-current="@(section == "help" ? "page" : null)"><i class="fa fa-life-ring" aria-hidden="true"></i><span>Help</span></a>
@@ -135,7 +152,7 @@
 
     @* jQuery, flatpickr, Chart.js, the ShankhNaad controls, toasts, message boxes and the suite scripts: one request *@
     <vk-bundle name="workspace.js" />
-    @if (!User.IsSuperAdmin())
+    @if (!User.IsSuperAdmin() && plan.Approvals)
     {
         <script>fetch("/approvals/count", { headers: { "Accept": "application/json" } }).then(function (r) { return r.json(); }).then(function (r) { var b = document.getElementById("railApprovals"); if (b && r.waiting) { b.textContent = r.waiting; b.hidden = false; } }).catch(function () { });</script>
     }

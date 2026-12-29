@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Konkani: "what the screen says in English": "what it says in Konkani". # stands for a number. */
 VKLang("kok", {
+    "Restore": "परत हाडात",
+    "Which AI": "खंयचें AI",
+    "Low-cost": "उण्या खर्चाचें",
+    "Best": "सगळ्यांत बरें",
+    "Show only your files, on the full screen": "पुराय स्क्रीनाचेर फकत तुमच्यो फायली दाखयात",
+    "Back to the normal page (Esc)": "सादारण पानाचेर परत (Esc)",
     "File": "फायल",
     "Home": "मुखेल",
     "Insert": "घाल",

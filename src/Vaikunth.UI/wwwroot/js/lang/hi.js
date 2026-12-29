@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Hindi: "what the screen says in English": "what it says in Hindi". # stands for a number. */
 VKLang("hi", {
+    "Restore": "वापस लाएँ",
+    "Which AI": "कौन-सा AI",
+    "Low-cost": "कम खर्च वाला",
+    "Best": "सबसे अच्छा",
+    "Show only your files, on the full screen": "पूरी स्क्रीन पर सिर्फ़ अपनी फ़ाइलें दिखाएँ",
+    "Back to the normal page (Esc)": "सामान्य पेज पर वापस (Esc)",
     "File": "फ़ाइल",
     "Home": "होम",
     "Insert": "डालें",

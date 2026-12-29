@@ -814,6 +814,9 @@ function initTable($wrapper) {
         }
     }
 
+    // the page made the table bigger or smaller: show that many rows on a page (home page › Maximize)
+    $wrapper.off("mt:pagesize").on("mt:pagesize", function (e, rows) { pageSize = rows; state.currentPage = 1; render(); });
+
     $search.off("input").on("input", function () {
         state.searchTerm = $(this).val().trim().toLowerCase();
         state.currentPage = 1;

@@ -13,7 +13,7 @@ public sealed class ApprovalAnswerRequest { public string Id { get; set; } = "";
 
 /// <summary>What every editor shares: people of the company, sharing a file, sending it for approval, and the Approvals page.</summary>
 [Authorize]
-public sealed class SuiteToolsController(IDocumentService documents, IUserService users, ApprovalDesk approvals, IOptions<SuiteOptions> suite, IComplianceService compliance) : Controller
+public sealed class SuiteToolsController(IDocumentService documents, IUserService users, ApprovalDesk approvals, PlanDesk plans, IOptions<SuiteOptions> suite, IComplianceService compliance) : Controller
 {
     private string BaseUrl => suite.Value.BaseUrl(Request);
     private static string UrlOf(SuiteApp app, Guid id) => CurrentApp.EditorUrl(app, id);
@@ -52,36 +52,38 @@ public sealed class SuiteToolsController(IDocumentService documents, IUserServic
     }
 
     // ---- approvals ----
-    [HttpGet("approvals")]
+    [HttpGet("approvals"), NeedsPlan("approvals")]
     public async Task<IActionResult> Index()
     {
         if (User.IsSuperAdmin()) return Redirect("/admin");
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
         return View("~/Views/Suite/Approvals.cshtml", await approvals.MineAsync(User.TenantId(), User.UserId()));
     }
+    private async Task<bool> On() => (await plans.ForTenantAsync(User.TenantId())).Approvals;
     [HttpGet("approvals/count")]
-    public async Task<IActionResult> Count() => Json(new { waiting = User.IsSuperAdmin() ? 0 : await approvals.WaitingForAsync(User.TenantId(), User.UserId()) });
+    public async Task<IActionResult> Count() => Json(new { waiting = User.IsSuperAdmin() || !await On() ? 0 : await approvals.WaitingForAsync(User.TenantId(), User.UserId()) });
 
     [HttpGet("approvals/file/{id:guid}")]
     public async Task<IActionResult> ForFile(Guid id)
     {
+        if (!await On()) return Json(new { none = true });
         var (it, changed) = await approvals.ForFileAsync(User.TenantId(), User.UserId(), id);
         if (it is null || (it.FromId != User.UserId() && it.ToId != User.UserId() && await documents.GetAsync(User.TenantId(), User.UserId(), id) is null)) return Json(new { none = true });
         return Json(new { id = it.Id, state = it.State, from = it.FromName, to = it.ToName, note = it.Note, answer = it.Answer, due = it.Due, sent = it.SentUtc, done = it.DoneUtc, changed, forMe = it.ToId == User.UserId() && it.State == "waiting", mine = it.FromId == User.UserId(), log = it.Log });
     }
-    [HttpPost("approvals/send"), ValidateAntiForgeryToken]
+    [HttpPost("approvals/send"), NeedsPlan("approvals"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Send([FromBody] ApprovalSendRequest r)
     {
         var why = await approvals.SendAsync(User.TenantId(), User.UserId(), User.DisplayName(), r.DocumentId, r.To, r.Note, r.Due, BaseUrl, UrlOf);
         return Json(new { ok = why is null, error = why });
     }
-    [HttpPost("approvals/answer"), ValidateAntiForgeryToken]
+    [HttpPost("approvals/answer"), NeedsPlan("approvals"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Answer([FromBody] ApprovalAnswerRequest r)
     {
         var (why, it) = await approvals.AnswerAsync(User.TenantId(), User.UserId(), User.DisplayName(), r.Id, r.Approve, r.Note, BaseUrl, UrlOf);
         return Json(new { ok = why is null, error = why, state = it?.State });
     }
-    [HttpPost("approvals/cancel"), ValidateAntiForgeryToken]
+    [HttpPost("approvals/cancel"), NeedsPlan("approvals"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel([FromBody] ApprovalAnswerRequest r) =>
         Json(new { ok = await approvals.CancelAsync(User.TenantId(), User.UserId(), User.DisplayName(), r.Id) });
 }
@@ -90,7 +92,7 @@ public sealed class SuiteToolsController(IDocumentService documents, IUserServic
 [Authorize]
 public sealed class BrandController(SuiteData data, BrandDesk brand) : Controller
 {
-    [HttpGet("brand"), Authorize(Roles = AppRoles.TenantAdmin)]
+    [HttpGet("brand"), NeedsPlan("brand"), Authorize(Roles = AppRoles.TenantAdmin)]
     public async Task<IActionResult> Index()
     {
         ViewData["Partial"] = Request.Headers["X-Partial"] == "1";
@@ -99,7 +101,7 @@ public sealed class BrandController(SuiteData data, BrandDesk brand) : Controlle
         return View("~/Views/Suite/Brand.cshtml", kit);
     }
 
-    [HttpPost("brand"), Authorize(Roles = AppRoles.TenantAdmin), ValidateAntiForgeryToken, RequestSizeLimit(2_000_000)]
+    [HttpPost("brand"), NeedsPlan("brand"), Authorize(Roles = AppRoles.TenantAdmin), ValidateAntiForgeryToken, RequestSizeLimit(2_000_000)]
     public async Task<IActionResult> Save([FromBody] BrandKit kit)
     {
         if (BrandDesk.Tidy(kit) is string wrong) return Json(new { ok = false, error = wrong });
@@ -119,6 +121,6 @@ public sealed class BrandController(SuiteData data, BrandDesk brand) : Controlle
         return Json(new { on = k.On, ready = k.SavedUtc is not null, kit = k, letterhead = k.SavedUtc is null ? "" : BrandDesk.LetterheadHtml(k) });
     }
     /// <summary>The letterhead of what is on the screen now, before it is saved.</summary>
-    [HttpPost("brand/preview"), Authorize(Roles = AppRoles.TenantAdmin), ValidateAntiForgeryToken, RequestSizeLimit(2_000_000)]
+    [HttpPost("brand/preview"), NeedsPlan("brand"), Authorize(Roles = AppRoles.TenantAdmin), ValidateAntiForgeryToken, RequestSizeLimit(2_000_000)]
     public IActionResult Preview([FromBody] BrandKit kit) => BrandDesk.Tidy(kit) is string wrong ? Json(new { ok = false, error = wrong }) : Json(new { ok = true, html = BrandDesk.LetterheadHtml(kit) });
 }

@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Odia: "what the screen says in English": "what it says in Odia". # stands for a number. */
 VKLang("or", {
+    "Restore": "ପୂର୍ବ ପରି କରନ୍ତୁ",
+    "Which AI": "କେଉଁ AI",
+    "Low-cost": "କମ୍ ଖର୍ଚ୍ଚର",
+    "Best": "ସର୍ବୋତ୍ତମ",
+    "Show only your files, on the full screen": "ପୂରା ସ୍କ୍ରିନରେ କେବଳ ଆପଣଙ୍କ ଫାଇଲ ଦେଖାନ୍ତୁ",
+    "Back to the normal page (Esc)": "ସାଧାରଣ ପୃଷ୍ଠାକୁ ଫେରନ୍ତୁ (Esc)",
     "File": "ଫାଇଲ",
     "Home": "ହୋମ",
     "Insert": "ଯୋଡ଼ନ୍ତୁ",

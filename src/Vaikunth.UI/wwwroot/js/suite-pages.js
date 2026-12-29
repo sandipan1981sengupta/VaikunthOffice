@@ -70,9 +70,13 @@ window.VKSuitePages = window.VKSuitePages || (function () {
     /** AI help (/ai): the switch saves by itself. */
     function aiHelp() {
         var box = $("aiOn"); if (!box) return;
+        function best() { var r = document.querySelector("#aiPage input[name=aiModel]:checked"); return !!r && r.value === "best"; }
+        [].forEach.call(document.querySelectorAll("#aiPage input[name=aiModel]"), function (r) {
+            r.addEventListener("change", function () { post("/ai", { on: box.checked, best: best() }).then(function (a) { VK.toast(a.ok ? "Saved." : a.error, a.ok ? "success" : "error"); }).catch(fail); });
+        });
         box.addEventListener("change", function () {
             var on = box.checked;
-            post("/ai", { on: on }).then(function (r) { if (!r.ok) box.checked = !on; VK.toast(r.ok ? on ? "AI help is on for your company." : "AI help is off for your company." : r.error, r.ok ? "success" : "error"); }).catch(function (e) { box.checked = !on; fail(e); });
+            post("/ai", { on: on, best: best() }).then(function (r) { if (!r.ok) box.checked = !on; VK.toast(r.ok ? on ? "AI help is on for your company." : "AI help is off for your company." : r.error, r.ok ? "success" : "error"); }).catch(function (e) { box.checked = !on; fail(e); });
         });
     }
     return { approvals: approvals, brand: brand, aiHelp: aiHelp };

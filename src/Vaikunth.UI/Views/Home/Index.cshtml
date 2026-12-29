@@ -61,7 +61,7 @@
     @if (ok is not null) { <div hidden data-toast="@ok"></div> }
     @if (TempData["Blocked"] is string blockedApp)
     {
-        <div class="vk-banner warn"><i class="fa fa-lock"></i><span>@blockedApp isn't part of your company's plan. Ask your admin to add it.</span></div>
+        <div class="vk-banner warn"><i class="fa fa-lock"></i><span>Your company's plan doesn't have @blockedApp. @(User.IsInRole(AppRoles.TenantAdmin) ? $"Ask {SuiteOptions.Maker} to add it." : "Ask your admin about it.")</span></div>
     }
     @if (Model.Bill is { } bill)
     {
@@ -155,6 +155,8 @@
             <vk-action-btn text="Delete" icon="trash" cmd="fileDelete" tone="red" tooltip="Delete the file" />
             <vk-action-btn text="Delete all" icon="trash-o" cmd="fileDeleteAll" tone="red" tooltip="Delete every file shown in the list (a search or filter narrows it)" />
             <vk-action-btn text="Refresh" icon="refresh" cmd="fileRefresh" tone="teal" tooltip="Load the list again (new files from other tabs show up)" />
+            <span class="vk-files-big"><vk-action-btn text="Maximize" icon="expand" cmd="filesMax" tone="slate" tooltip="Show only your files, on the full screen" /></span>
+            <span class="vk-files-small"><vk-action-btn text="Restore" icon="compress" cmd="filesMax" tone="slate" tooltip="Back to the normal page (Esc)" /></span>
         </div>
     </section>
 

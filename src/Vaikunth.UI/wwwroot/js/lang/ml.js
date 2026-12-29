@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Malayalam: "what the screen says in English": "what it says in Malayalam". # stands for a number. */
 VKLang("ml", {
+    "Restore": "പഴയപടിയാക്കുക",
+    "Which AI": "ഏത് AI",
+    "Low-cost": "ചെലവ് കുറഞ്ഞത്",
+    "Best": "ഏറ്റവും മികച്ചത്",
+    "Show only your files, on the full screen": "മുഴുവൻ സ്ക്രീനിൽ നിങ്ങളുടെ ഫയലുകൾ മാത്രം കാണിക്കുക",
+    "Back to the normal page (Esc)": "സാധാരണ പേജിലേക്ക് മടങ്ങുക (Esc)",
     "File": "ഫയൽ",
     "Home": "ഹോം",
     "Insert": "ചേർക്കുക",

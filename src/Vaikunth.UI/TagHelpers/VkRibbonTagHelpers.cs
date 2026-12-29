@@ -1,5 +1,9 @@
 using System.Text;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using Vaikunth.ServiceLibrary;
+using Vaikunth.UI.Infrastructure;
 using static Vaikunth.UI.TagHelpers.VkHtml;
 
 namespace Vaikunth.UI.TagHelpers;
@@ -77,6 +81,7 @@ public sealed class VkRibbonGroupTagHelper : TagHelper
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
         var inner = (await output.GetChildContentAsync()).GetContent();
+        if (string.IsNullOrWhiteSpace(inner)) { output.SuppressOutput(); return; }   // its only button isn't in the client's plan
         output.TagName = "div";
         output.Attributes.SetAttribute("class", "vk-ribbon-group");
         output.Content.SetHtmlContent($"<div class='vk-ribbon-group-items'>{inner}</div><div class='vk-ribbon-group-label'>{E(Label)}</div>");
@@ -85,8 +90,9 @@ public sealed class VkRibbonGroupTagHelper : TagHelper
 
 /// <summary>One ribbon command. Size="large" shows the icon above the text (like Paste or New slide).</summary>
 [HtmlTargetElement("vk-ribbon-btn", TagStructure = TagStructure.WithoutEndTag)]
-public sealed class VkRibbonBtnTagHelper : TagHelper
+public sealed class VkRibbonBtnTagHelper(PlanDesk plans) : TagHelper
 {
+    [ViewContext, HtmlAttributeNotBound] public ViewContext View { get; set; } = null!;
     public string Cmd { get; set; } = "";
     public string? Arg { get; set; }
     public string? Icon { get; set; }
@@ -96,8 +102,10 @@ public sealed class VkRibbonBtnTagHelper : TagHelper
     public bool Toggle { get; set; }
     public string? CssClass { get; set; }
 
-    public override void Process(TagHelperContext context, TagHelperOutput output)
+    public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
+        // two buttons belong to things a plan may not have
+        if (Cmd is "approvalSend" or "brandInsert" && !(await plans.ForTenantAsync(View.HttpContext.User.TenantId())).Has(Cmd == "brandInsert" ? "brand" : "approvals")) { output.SuppressOutput(); return; }
         output.TagName = "button";
         output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("type", "button");

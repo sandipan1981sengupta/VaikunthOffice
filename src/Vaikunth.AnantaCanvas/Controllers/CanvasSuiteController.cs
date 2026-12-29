@@ -130,8 +130,11 @@ public sealed class CanvasSuiteController(IDocumentService documents, IClaudeHel
 
     /// <summary>Is the AI on for this company, and what does a million words' parts cost in rupees.</summary>
     [HttpGet("photo")]
-    public async Task<IActionResult> PhotoReady() =>
-        Json(new { on = !User.IsSuperAdmin() && await ai.OnAsync(User.TenantId()), inPrice = ai.Rupees(1_000_000, 0), outPrice = ai.Rupees(0, 1_000_000), rupees = 1 });
+    public async Task<IActionResult> PhotoReady()
+    {
+        var model = (await ai.TermsAsync(User.TenantId())).Model;
+        return Json(new { on = !User.IsSuperAdmin() && await ai.OnAsync(User.TenantId()), inPrice = ai.Rupees(model, 1_000_000, 0), outPrice = ai.Rupees(model, 0, 1_000_000), rupees = 1 });
+    }
 
     [HttpPost("photo"), ValidateAntiForgeryToken, RequestSizeLimit(6_000_000), RequestFormLimits(MultipartBodyLengthLimit = 6_000_000)]
     public async Task<IActionResult> Photo(IFormFile? photo, CancellationToken ct)
@@ -143,7 +146,7 @@ public sealed class CanvasSuiteController(IDocumentService documents, IClaudeHel
         var r = await ai.AskAsync(new ClaudeAsk { TenantId = User.TenantId(), System = "You read hand-drawn diagrams for a drawing program.", Text = SketchAsk, Images = [new ClaudeImage("image/jpeg", b)], JsonSchema = SketchSchema, MaxTokens = 16000, Effort = "medium" }, ct);
         await compliance.AuditAsync(User.TenantId(), User.UserId(), "canvas-ai", null, "Sent a photo of a sketch to the AI");
         if (!r.Ok) return Json(new { ok = false, error = r.Error });
-        try { using var d = JsonDocument.Parse(r.Text); return Json(new { ok = true, read = d.RootElement.Clone(), rupees = Math.Max(1, Math.Round(ai.Rupees(r.InTokens, r.OutTokens))) }); }
+        try { using var d = JsonDocument.Parse(r.Text); return Json(new { ok = true, read = d.RootElement.Clone(), rupees = Math.Max(1, Math.Round(r.Rupees)) }); }
         catch (JsonException) { return Json(new { ok = false, error = "The AI's answer couldn't be read. Try again." }); }
     }
 

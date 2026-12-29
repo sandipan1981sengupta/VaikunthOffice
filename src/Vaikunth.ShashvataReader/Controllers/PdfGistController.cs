@@ -19,7 +19,7 @@ namespace Vaikunth.ShashvataReader.Controllers;
 /// OpenAI-style service in Pdf:Ai when Claude is off. With neither, everything here answers "off".
 /// </summary>
 [Area("reader"), Authorize, Route("reader/gist")]
-public sealed class PdfGistController(IClaudeHelp claude, IConfiguration config, IComplianceService compliance, ComplianceDesk desk) : Controller
+public sealed class PdfGistController(IClaudeHelp claude, PlanDesk plans, IConfiguration config, IComplianceService compliance, ComplianceDesk desk) : Controller
 {
     /// <summary>The most text one step takes, in letters. The browser cuts the PDF into pieces smaller than this.</summary>
     private const int MaxText = 160_000;
@@ -40,16 +40,17 @@ public sealed class PdfGistController(IClaudeHelp claude, IConfiguration config,
     public async Task<IActionResult> Settings(Guid? documentId)
     {
         var blocked = await BlockedBy(documentId) is not null;
+        var terms = await claude.TermsAsync(User.TenantId());
         var on = !blocked && await claude.OnAsync(User.TenantId());
         return Json(new
         {
             ok = true,
             copy = !blocked,   // the file's label may forbid taking its text out
-            via = on ? "claude" : !blocked && Old("Url").Length > 0 ? "other" : "",
-            hasKey = claude.HasKey && !blocked,
+            via = on ? "claude" : !blocked && terms.InPlan && Old("Url").Length > 0 ? "other" : "",
+            hasKey = claude.HasKey && terms.InPlan && !blocked,
             admin = User.IsInRole(AppRoles.TenantAdmin),
-            inPerMillion = on ? claude.Rupees(1_000_000, 0) : (decimal?)null,
-            outPerMillion = on ? claude.Rupees(0, 1_000_000) : (decimal?)null,
+            inPerMillion = on ? claude.Rupees(terms.Model, 1_000_000, 0) : (decimal?)null,
+            outPerMillion = on ? claude.Rupees(terms.Model, 0, 1_000_000) : (decimal?)null,
             // what is left of this month's limit, so a long PDF isn't started when it can't be finished
             left = on ? await claude.LeftAsync(User.TenantId()) : null
         });
@@ -127,12 +128,13 @@ public sealed class PdfGistController(IClaudeHelp claude, IConfiguration config,
         var ask = job + "\n" + (lang.Length > 0 ? $"Write in {lang}." : "Write in the language the document is written in.")
             + "\n\nPDF: " + Cut(s.Title, 200) + "\n<document>\n" + text + "\n</document>";
 
+        if (!(await plans.ForTenantAsync(User.TenantId())).HasAi) return No("AI help isn't in your company's plan. The free way still works.");
         if (s.First) await compliance.AuditAsync(User.TenantId(), User.UserId(), "pdf-ai", s.DocumentId, (s.Kind == "ask" ? "Asked the AI a question about a PDF" : s.Kind == "deep" ? "AI looked closer at a part of a PDF" : $"AI summary of a PDF ({s.Pages} pages)") + ": " + Cut(s.Title, 120));
 
         if (await claude.OnAsync(User.TenantId()))
         {
             var r = await claude.AskAsync(new ClaudeAsk { TenantId = User.TenantId(), System = system, Text = ask, JsonSchema = shape, Effort = effort, MaxTokens = max }, ct);
-            return r.Ok ? Answer(r.Text, claude.Rupees(r.InTokens, r.OutTokens)) : Json(new { ok = false, error = r.Error, rupees = claude.Rupees(r.InTokens, r.OutTokens) });
+            return r.Ok ? Answer(r.Text, r.Rupees) : Json(new { ok = false, error = r.Error, rupees = r.Rupees });
         }
         if (Old("Url").Length > 0) return await AskOld(system, ask + "\n\nAnswer with JSON only, in this shape: " + shape, ct);
         return No("AI help is switched off. The free way still works.");

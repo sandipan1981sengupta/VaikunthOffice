@@ -25,7 +25,7 @@ public sealed class CaseActionRequest
 /// </summary>
 [Authorize]
 [Route("compliance")]
-public sealed class ComplianceController(ComplianceDesk desk, IComplianceService store, IDocumentService documents, IUserService users) : Controller
+public sealed class ComplianceController(ComplianceDesk desk, PlanDesk plans, IComplianceService store, IDocumentService documents, IUserService users) : Controller
 {
     private bool IsAdmin => User.IsInRole(AppRoles.TenantAdmin) && !User.IsSuperAdmin();
     private Guid T => User.TenantId();
@@ -35,7 +35,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
     private IActionResult Fail(string error, int status = 400) => new JsonResult(new { ok = false, error }, Json) { StatusCode = status };
 
     // =========================================================== the admin screen
-    [HttpGet("")]
+    [HttpGet(""), NeedsPlan("compliance")]
     public IActionResult Index()
     {
         if (User.IsSuperAdmin()) return Redirect("/admin");
@@ -45,7 +45,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return View();
     }
 
-    [HttpGet("data")]
+    [HttpGet("data"), NeedsPlan("compliance")]
     public async Task<IActionResult> Data()
     {
         if (!IsAdmin) return Fail("Only admins can see this.", 403);
@@ -68,7 +68,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         });
     }
 
-    [HttpPost("labels"), ValidateAntiForgeryToken]
+    [HttpPost("labels"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveLabels([FromBody] LabelPolicy policy)
     {
         if (!IsAdmin) return Fail("Only admins can change labels.", 403);
@@ -76,7 +76,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return err is null ? Ok(new { ok = true, labels = await desk.LabelsAsync(T) }) : Fail(err);
     }
 
-    [HttpPost("retention"), ValidateAntiForgeryToken]
+    [HttpPost("retention"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveRetention([FromBody] RetentionPolicy policy)
     {
         if (!IsAdmin) return Fail("Only admins can change retention.", 403);
@@ -84,7 +84,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return err is null ? Ok(new { ok = true, retention = await desk.RetentionAsync(T), due = await desk.DueAsync(T) }) : Fail(err);
     }
 
-    [HttpPost("retention/dispose"), ValidateAntiForgeryToken]
+    [HttpPost("retention/dispose"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Dispose([FromBody] List<Guid> ids)
     {
         if (!IsAdmin) return Fail("Only admins can remove files.", 403);
@@ -92,7 +92,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return Ok(new { ok = true, removed = n, due = await desk.DueAsync(T) });
     }
 
-    [HttpPost("cases"), ValidateAntiForgeryToken]
+    [HttpPost("cases"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveCase([FromBody] ComplianceCase c)
     {
         if (!IsAdmin) return Fail("Only admins can run eDiscovery.", 403);
@@ -100,7 +100,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return saved is null ? Fail("Give the case a name.") : Ok(new { ok = true, @case = saved });
     }
 
-    [HttpPost("cases/{id}/search"), ValidateAntiForgeryToken]
+    [HttpPost("cases/{id}/search"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Search(string id, [FromBody] CaseQuery query)
     {
         if (!IsAdmin) return Fail("Only admins can run eDiscovery.", 403);
@@ -110,7 +110,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return Ok(new { ok = true, hits });
     }
 
-    [HttpPost("cases/{id}/action"), ValidateAntiForgeryToken]
+    [HttpPost("cases/{id}/action"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> CaseAction(string id, [FromBody] CaseActionRequest req)
     {
         if (!IsAdmin) return Fail("Only admins can run eDiscovery.", 403);
@@ -118,7 +118,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return err is null ? Ok(new { ok = true, cases = (await desk.CasesAsync(T)).Cases }) : Fail(err);
     }
 
-    [HttpGet("cases/{id}/export")]
+    [HttpGet("cases/{id}/export"), NeedsPlan("compliance")]
     public async Task<IActionResult> Export(string id)
     {
         if (!IsAdmin) return Forbid();
@@ -132,7 +132,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         catch (InvalidOperationException ex) { return NotFound(ex.Message); }
     }
 
-    [HttpPost("addins"), ValidateAntiForgeryToken]
+    [HttpPost("addins"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAddins([FromBody] AddinPolicy policy)
     {
         if (!IsAdmin) return Fail("Only admins can change add-ins.", 403);
@@ -140,7 +140,7 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         return err is null ? Ok(new { ok = true, addins = await desk.AddinsAsync(T) }) : Fail(err);
     }
 
-    [HttpGet("audit")]
+    [HttpGet("audit"), NeedsPlan("compliance")]
     public async Task<IActionResult> Audit(string? kind = null, Guid? doc = null, int take = 500)
     {
         if (!IsAdmin) return Fail("Only admins can see the audit log.", 403);
@@ -156,10 +156,12 @@ public sealed class ComplianceController(ComplianceDesk desk, IComplianceService
         if (await documents.GetAsync(T, User.UserId(), id) is null) return Fail("You can't open this file.", 404);
         var (label, policy) = await desk.LabelOfAsync(T, id);
         var hold = await desk.DeleteBlockAsync(T, id);
-        return Ok(new { ok = true, label = label?.Key, labels = policy.Labels, mandatory = policy.Mandatory, justify = policy.JustifyDowngrade, kept = hold });
+        // a plan without Compliance: a label that is on a file keeps protecting it, but nobody picks a new one
+        var canPick = (await plans.ForTenantAsync(T)).Compliance;
+        return Ok(new { ok = true, label = label?.Key, labels = policy.Labels, canPick, mandatory = canPick && policy.Mandatory, justify = policy.JustifyDowngrade, kept = hold });
     }
 
-    [HttpPost("doc/{id:guid}/label"), ValidateAntiForgeryToken]
+    [HttpPost("doc/{id:guid}/label"), NeedsPlan("compliance"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SetLabel(Guid id, [FromBody] LabelChange change)
     {
         if (await documents.GetAsync(T, User.UserId(), id) is null) return Fail("You can't open this file.", 404);

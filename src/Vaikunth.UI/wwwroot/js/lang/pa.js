@@ -1,5 +1,11 @@
 /* Vaikunth Desk screens in Punjabi: "what the screen says in English": "what it says in Punjabi". # stands for a number. */
 VKLang("pa", {
+    "Restore": "ਵਾਪਸ ਲਿਆਓ",
+    "Which AI": "ਕਿਹੜਾ AI",
+    "Low-cost": "ਘੱਟ ਖਰਚ ਵਾਲਾ",
+    "Best": "ਸਭ ਤੋਂ ਵਧੀਆ",
+    "Show only your files, on the full screen": "ਪੂਰੀ ਸਕ੍ਰੀਨ 'ਤੇ ਸਿਰਫ਼ ਆਪਣੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਖਾਓ",
+    "Back to the normal page (Esc)": "ਆਮ ਪੰਨੇ 'ਤੇ ਵਾਪਸ (Esc)",
     "File": "ਫ਼ਾਈਲ",
     "Home": "ਹੋਮ",
     "Insert": "ਪਾਓ",

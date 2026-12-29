@@ -48,7 +48,7 @@ public sealed class HomeController : Controller
     public async Task<IActionResult> Index(string? filter = null, string? blocked = null)
     {
         if (User.IsSuperAdmin()) return Redirect("/admin");
-        if (blocked is not null) TempData["Blocked"] = SuiteApps.For(blocked).Name;
+        if (blocked is not null) TempData["Blocked"] = PlanExtras.NameOf(blocked) is { Length: > 0 } extra ? extra : SuiteApps.For(blocked).Name;
         SuiteApp? app = SuiteApps.All.FirstOrDefault(a => a.Key == filter)?.App;
         var recent = await _documents.RecentAsync(User.TenantId(), User.UserId(), app, 60);
         ClientBillDto? bill = null;

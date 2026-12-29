@@ -22,6 +22,7 @@
     var firstPlan = plans.Skip(1).FirstOrDefault()?.PlanId ?? plans.FirstOrDefault()?.PlanId ?? 1;
     // storage is typed as a number and a unit (MB, GB or TB); a hidden field sends it in MB as before
     var sizeUnits = new List<(string, string)> { ("MB", "MB"), ("GB", "GB"), ("TB", "TB") };
+    var aiItems = new List<(string, string)> { ("none", "No AI"), ("low", "Low-cost model"), ("best", "Best model"), ("both", "Both, client picks") };
     (string Num, string Unit) SizeOf(long? mb)
     {
         if (mb is null) return ("", "GB");
@@ -432,6 +433,15 @@
                     </div>
                     <div class="vk-plan-label">Apps in this plan</div>
                     <vk-app-picker name="apps" value="@((int)p.Apps)" id-prefix="@($"plan{p.PlanId}")" />
+                    @{ var px = PlanDesk.Of(Model.Extras, p.PlanId); }
+                    <div class="vk-plan-label">Also in this plan</div>
+                    <vk-extras-picker value="px" id-prefix="@($"plan{p.PlanId}")" />
+                    <div class="vk-plan-label">AI</div>
+                    <div class="vk-form-2 vk-ai-row" data-vk-ai>
+                        <modern-dropdown-with-label id="@($"p{p.PlanId}_ai")" name="ai" label="AI help" items="aiItems" value="@px.Ai"></modern-dropdown-with-label>
+                        <modern-input id="@($"p{p.PlanId}_aiRs")" name="aiRupees" label="AI limit, ₹ a month" input-type="currency" value="@px.AiRupees.ToString(inv)" label-font-size="13.5px"></modern-input>
+                    </div>
+                    <p class="vk-plan-quota-note vk-ai-note">AI needs a key on the server. You pay for what the AI does; each client can use up to this limit, then it stops until the next month.</p>
                     <div class="vk-plan-foot">
                         <span>Changes apply to @count @(count == 1 ? "client" : "clients") straight away.</span>
                         @if (count == 0 && plans.Count > 1)
@@ -463,7 +473,7 @@
 </form>
 
 @* ---- New plan ---- *@
-<vk-dialog id="newPlan" title="New plan" subtitle="Users, storage, apps and price per user. Pick it for a client in New client or Edit client."
+<vk-dialog id="newPlan" title="New plan" subtitle="Users, storage, price, apps and AI. Pick it for a client in New client or Edit client."
            icon="sliders" ok-text="Add plan" ok-icon="check" cancel-text="Cancel" action="/admin/plans/new" width="640px">
     @Html.AntiForgeryToken()
     <vk-group title="Plan|details">
@@ -483,6 +493,14 @@
     </vk-group>
     <vk-group title="Apps|in this plan">
         <vk-app-picker name="apps" value="@((int)SuiteAppFlags.All)" id-prefix="np" />
+    </vk-group>
+    <vk-group title="Also|in this plan">
+        <vk-extras-picker value="new PlanExtras()" id-prefix="np" />
+        <div class="vk-form-2 vk-ai-row" data-vk-ai>
+            <modern-dropdown-with-label id="np_ai" name="ai" label="AI help" items="aiItems" value="none"></modern-dropdown-with-label>
+            <modern-input id="np_aiRs" name="aiRupees" label="AI limit, ₹ a month" input-type="currency" value="2000" label-font-size="13.5px"></modern-input>
+        </div>
+        <p class="vk-group-note">AI needs a key on the server. You pay for what the AI does; each client can use up to this limit, then it stops until the next month.</p>
     </vk-group>
 </vk-dialog>
 
