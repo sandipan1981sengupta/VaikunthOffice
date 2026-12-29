@@ -55,7 +55,7 @@ function initDropdownWithLabel($dropdown) {
             $search.val("");
             $options.show();
             $noResults.hide();
-            setTimeout(function () { $search.trigger("focus"); }, 50);
+            if (!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) setTimeout(function () { $search.trigger("focus"); }, 50);   // on a phone the keyboard would cover the list
         }
     });
 
@@ -104,9 +104,51 @@ function initDropdownWithLabel($dropdown) {
 
     $toggle.attr("tabindex", $dropdown.hasClass("ddwl-disabled") ? "-1" : "0");
 
+    floatWithLabel($dropdown[0], $menu[0]);
+
     // expose so setModernDropdownWithLabelData / disable / enable can
     // re-check the icon after they change the value programmatically
     $dropdown.data("ddwl-check-required", checkRequired);
+}
+
+// The open list lies above everything (the browser's top layer), so no window, side panel or footer cuts it off or
+// covers it. It opens upwards when there is more room above, and is never taller than the screen. Whoever opens or
+// closes the dropdown only changes its "open" class, so that class is what is watched. Browsers without popovers
+// keep the list in its old place, under the box.
+function floatWithLabel(dd, menu) {
+    if (!menu || !menu.showPopover || !window.MutationObserver || dd.vkFloat) return;
+    dd.vkFloat = true;
+    var on = false, list = menu.querySelector(".ddwl-options"), full = null;
+    function place() {
+        var r = dd.querySelector(".ddwl-toggle").getBoundingClientRect(), st = menu.style, gap = 6, edge = 8;
+        if (full === null) full = parseFloat(getComputedStyle(list).maxHeight) || 200;
+        list.style.maxHeight = full + "px";
+        st.setProperty("width", Math.min(Math.max(r.width, 120), window.innerWidth - 2 * edge) + "px", "important");
+        var h = menu.offsetHeight, below = window.innerHeight - r.bottom - gap - edge, above = r.top - gap - edge, up = h > below && above > below, room = up ? above : below;
+        if (h > room) { list.style.maxHeight = Math.max(90, list.offsetHeight - (h - room)) + "px"; h = menu.offsetHeight; }
+        st.setProperty("left", Math.max(edge, Math.min(r.left, window.innerWidth - menu.offsetWidth - edge)) + "px", "important");
+        st.setProperty("top", Math.max(edge, up ? r.top - gap - h : r.bottom + gap) + "px", "important");
+    }
+    // the page moved: the list goes along, and closes once its box is out of sight
+    function moved(e) {
+        if (e.target && e.target.nodeType && menu.contains(e.target)) return;
+        var r = dd.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) dd.classList.remove("open"); else place();
+    }
+    // Esc closes the list first; the window behind it needs a second Esc
+    function esc(e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); e.stopPropagation(); dd.classList.remove("open"); dd.querySelector(".ddwl-toggle").focus(); } }
+    function show() {
+        on = true; menu.setAttribute("popover", "manual"); menu.classList.add("ddwl-float");
+        try { menu.showPopover(); } catch (x) { menu.removeAttribute("popover"); menu.classList.remove("ddwl-float"); on = false; return; }
+        place(); document.addEventListener("scroll", moved, true); window.addEventListener("resize", place); document.addEventListener("keydown", esc, true);
+    }
+    function hide() {
+        on = false; document.removeEventListener("scroll", moved, true); window.removeEventListener("resize", place); document.removeEventListener("keydown", esc, true);
+        try { menu.hidePopover(); } catch (x) { /* it went away with its window */ }
+        menu.removeAttribute("popover"); menu.classList.remove("ddwl-float"); ["width", "left", "top"].forEach(function (k) { menu.style.removeProperty(k); }); if (full !== null) list.style.maxHeight = full + "px";
+    }
+    var win = dd.closest("dialog"); if (win) win.addEventListener("close", function () { dd.classList.remove("open"); });
+    new MutationObserver(function () { var open = dd.classList.contains("open") && document.contains(dd); if (open && !on) show(); else if (!open && on) hide(); })
+        .observe(dd, { attributes: true, attributeFilter: ["class"] });
 }
 
 window.ModernDropdownWithLabel.init = function (context) {

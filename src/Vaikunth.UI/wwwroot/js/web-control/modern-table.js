@@ -823,6 +823,7 @@ function initTable($wrapper) {
     function renderColumnPanel() {
         $colPanel.empty();
         columns.forEach(function (col) {
+            if (!String(col.header || "").trim()) return;   // a picture column has no name to show here
             var isVisible = columnVisibility[col.field];
             var checked = isVisible ? "checked" : "";
             var $item = $(

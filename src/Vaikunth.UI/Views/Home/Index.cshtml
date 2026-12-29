@@ -44,13 +44,13 @@
                 }
             </div>
         </div>
-        <div class="vk-hub-orbit" aria-hidden="true">
+        <div class="vk-hub-orbit" style="--n:@SuiteApps.All.Count" aria-hidden="true">
             <span class="vk-hub-ring r1"></span><span class="vk-hub-ring r2"></span>
             <span class="vk-hub-core"><vk-app-icon app="suite" size="86" /></span>
             @{ var i = 0; }
             @foreach (var a in SuiteApps.All)
             {
-                <img class="vk-hub-planet p@(i++)" src="@a.IconUrl" alt="" />
+                <img class="vk-hub-planet" style="--i:@(i++)" src="@a.IconUrl" alt="" />
             }
         </div>
     </section>

@@ -124,13 +124,18 @@ html[data-theme=dark] .vk-ws-body .mr-cbx input[type="radio"]:checked ~ .mr-indi
 .ddwl-toggle, .myp-input, .mdpwl-input, .modern-dropdown-with-label .ddwl-toggle { border-radius: 999px !important; }
 .ddwl-toggle { padding-left: 18px; padding-right: 16px; }
 
-/* calendars opened inside a pop-up window: solid, so the fields behind never show through */
-dialog .flatpickr-calendar, dialog .flatpickr-calendar .flatpickr-months, dialog .flatpickr-calendar .flatpickr-innerContainer,
-dialog .flatpickr-calendar .flatpickr-monthSelect-months { background: #fff !important; }
-dialog .flatpickr-calendar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; opacity: 1 !important;
+/* an open list is solid wherever it stands (a window, a side panel, a page), so what lies under it never shows through */
+.ddwl-menu, .dd-menu { background: #fff; border: 1px solid rgba(30, 32, 96, .1); box-sizing: border-box; }
+html[data-theme=dark] .ddwl-menu, html[data-theme=dark] .dd-menu, .vk-dark .ddwl-menu, .vk-dark .dd-menu { background: #171A3A; border-color: rgba(255, 255, 255, .12); box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .7); }
+
+/* a calendar is solid everywhere, so the fields behind never show through */
+.flatpickr-calendar, .flatpickr-calendar .flatpickr-months, .flatpickr-calendar .flatpickr-innerContainer,
+.flatpickr-calendar .flatpickr-monthSelect-months { background: #fff !important; }
+.flatpickr-calendar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
     box-shadow: 0 24px 50px -18px rgba(20, 22, 52, .45), 0 0 0 1px rgba(30, 32, 96, .08) !important; border-radius: 16px; }
-html[data-theme=dark] dialog .flatpickr-calendar, html[data-theme=dark] dialog .flatpickr-calendar .flatpickr-months,
-html[data-theme=dark] dialog .flatpickr-calendar .flatpickr-innerContainer, html[data-theme=dark] dialog .flatpickr-calendar .flatpickr-monthSelect-months { background: #1C1F42 !important; }
+dialog .flatpickr-calendar { opacity: 1 !important; }
+html[data-theme=dark] .flatpickr-calendar, html[data-theme=dark] .flatpickr-calendar .flatpickr-months,
+html[data-theme=dark] .flatpickr-calendar .flatpickr-innerContainer, html[data-theme=dark] .flatpickr-calendar .flatpickr-monthSelect-months { background: #1C1F42 !important; }
 
 /* a calendar opened in a small window may come out of it while it is open (no scroll bar, nothing cut off) */
 dialog.vk-cal-open, dialog.vk-cal-open .vk-dialog-inner, dialog.vk-cal-open .vk-dialog-body, dialog.vk-cal-open form { overflow: visible !important; }

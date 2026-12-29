@@ -129,6 +129,12 @@
     transition: opacity .3s ease, transform .3s ease, visibility 0s linear 0s;
 }
 
+/* a closed list takes no room, so short windows and panels get no stray scrollbar */
+.modern-dropdown-with-label:not(.open) .ddwl-menu { display: none; }
+
+/* while it is open the list floats above everything (see floatWithLabel in the script) */
+.ddwl-menu.ddwl-float { position: fixed; right: auto; bottom: auto; margin: 0; overflow: visible; z-index: 100000; color: inherit; transform: none !important; }
+
 /* Search box inside the popup */
 .ddwl-search-wrap {
     position: relative;

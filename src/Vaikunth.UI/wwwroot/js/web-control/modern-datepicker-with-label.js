@@ -1,10 +1,18 @@
 
 // ShankhNaad: a calendar opened inside a pop-up <dialog> is drawn in place (static), so a scrolling column
 // of the dialog could cut it off. While it is open it floats (position: fixed) next to its field, inside the
-// dialog's own box, and opens upwards when there is no room below.
+// browser window, and opens upwards when there is no room below.
+// A window that opens gives the focus to its first box. When that is a date box its calendar must wait for a tap.
+(function () {
+    var D = window.HTMLDialogElement, real = D && D.prototype.showModal;
+    if (!real || real.vkQuiet) return;
+    D.prototype.showModal = function () { window.vkWindowOpening = true; try { return real.apply(this, arguments); } finally { window.vkWindowOpening = false; } };
+    D.prototype.showModal.vkQuiet = true;
+})();
 function mdpwlFloat(selectedDates, dateStr, instance) {
     var cal = instance && instance.calendarContainer, input = instance && instance.input;
     if (!cal || !input || !input.closest("dialog")) return;
+    if (window.vkWindowOpening) { instance.close(); return; }
     function cbOf(el) {   // the box position: fixed is measured from (a transform / filter / backdrop-filter ancestor, else the window)
         for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
             var cs = getComputedStyle(a);
@@ -14,14 +22,21 @@ function mdpwlFloat(selectedDates, dateStr, instance) {
         }
         return null;
     }
+    // the browser's top layer: above every window, cut off by nothing, and a long window keeps its scroll position
+    function lift() {
+        if (!cal.showPopover) return false;
+        if (cal.getAttribute("popover")) return true;
+        cal.setAttribute("popover", "manual"); cal.style.margin = "0"; cal.style.overflow = "visible";
+        try { cal.showPopover(); return true; } catch (x) { cal.removeAttribute("popover"); return false; }
+    }
     function place() {
         if (!instance.isOpen) return;
         cal.style.position = "fixed"; cal.style.zIndex = "100"; cal.style.right = "auto"; cal.style.bottom = "auto";
-        var cb = cbOf(cal), r = input.getBoundingClientRect(), box = cb ? cb.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+        var up = lift(), cb = up ? null : cbOf(cal), r = input.getBoundingClientRect(), box = cb ? cb.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
         var ox = cb ? box.left + cb.clientLeft : 0, oy = cb ? box.top + cb.clientTop : 0;
         // Vaikunth: the calendar may come out of a small window (the window lets it show while it is open),
         // so it only has to stay inside the browser window
-        input.closest("dialog").classList.add("vk-cal-open");
+        if (!up) input.closest("dialog").classList.add("vk-cal-open");
         var w = cal.offsetWidth, h = cal.offsetHeight, gap = 6;
         var lim = { left: 8, right: innerWidth - 8, top: 8, bottom: innerHeight - 8 };
         var top = r.bottom + gap;
@@ -32,13 +47,15 @@ function mdpwlFloat(selectedDates, dateStr, instance) {
         cal.classList.toggle("arrowTop", top > r.top); cal.classList.toggle("arrowBottom", top < r.top);
     }
     place();
-    requestAnimationFrame(place);
+    requestAnimationFrame(place); setTimeout(place, 350);   // again once the window has finished sliding in
     if (!instance._snFloat) {   // follow the field while the dialog column scrolls or the window resizes
         instance._snFloat = place;
         document.addEventListener("scroll", function () { if (instance.isOpen) place(); }, true);
         window.addEventListener("resize", function () { if (instance.isOpen) place(); });
+        input.closest("dialog").addEventListener("close", function () { if (instance.isOpen) instance.close(); });
         instance.config.onClose.push(function () {
             cal.style.position = ""; cal.style.left = ""; cal.style.top = ""; cal.style.zIndex = "";
+            if (cal.getAttribute("popover")) { try { cal.hidePopover(); } catch (x) { /* it went away with its window */ } cal.removeAttribute("popover"); cal.style.margin = ""; cal.style.overflow = ""; }
             var d = input.closest("dialog"); if (d) d.classList.remove("vk-cal-open");
         });
     }

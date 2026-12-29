@@ -85,7 +85,7 @@ html[data-theme=dark] .vk-dialog .vk-field { color: #D5D8F0; }
 .vk-dark .vk-dialog .vk-field, .vk-dark .vk-dialog .mi-label, .vk-dark .vk-dialog .ddwl-label, .vk-dark .vk-dialog .mdpwl-label, .vk-dark .vk-dialog .mr-group-label, .vk-dark .vk-dialog .vk-checks label { color: #D5D8F0; background: none; border: 0; }
 .vk-dark .vk-dialog .mi-input, .vk-dark .vk-dialog .ddwl-toggle, .vk-dark .vk-dialog .mdpwl-input, .vk-dark .vk-dialog .vk-field > input, .vk-dark .vk-dialog .vk-field textarea { background-color: rgba(20, 22, 48, .8) !important; border-color: rgba(170, 176, 230, .24); color: #EEF0FF; }
 .vk-dark .vk-dialog .mr-indicator { background: rgba(20, 22, 48, .8); border-color: rgba(170, 176, 230, .4); }
-.vk-dark .flatpickr-calendar, .vk-dark dialog .flatpickr-calendar, .vk-dark dialog .flatpickr-calendar .flatpickr-months, .vk-dark dialog .flatpickr-calendar .flatpickr-innerContainer { background: #1C1F42 !important; }
+.vk-dark .flatpickr-calendar, .vk-dark .flatpickr-calendar .flatpickr-months, .vk-dark .flatpickr-calendar .flatpickr-innerContainer, .vk-dark .flatpickr-calendar .flatpickr-monthSelect-months { background: #1C1F42 !important; }
 .vk-dark .flatpickr-day, .vk-dark .flatpickr-weekday, .vk-dark .flatpickr-current-month, .vk-dark .flatpickr-current-month input.cur-year { color: #D5D8F0 !important; }
 .vk-dark .flatpickr-day.flatpickr-disabled, .vk-dark .flatpickr-day.prevMonthDay, .vk-dark .flatpickr-day.nextMonthDay { color: #4B4F72 !important; }
 .vk-dark .flatpickr-months .flatpickr-prev-month svg, .vk-dark .flatpickr-months .flatpickr-next-month svg { fill: #D5D8F0 !important; }

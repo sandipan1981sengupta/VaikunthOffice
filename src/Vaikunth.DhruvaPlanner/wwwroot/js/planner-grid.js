@@ -413,31 +413,6 @@
     }, true);
 
     // =====================================================================================
-    // windows grow to show an open list in full, instead of cutting it off behind a scrollbar
-    // =====================================================================================
-    function fitOpenList(dd) {
-        var body = dd.closest(".vk-dialog-body"); if (!body) return;
-        var menu = dd.querySelector(".ddwl-menu"); if (!menu) return;
-        if (!dd.classList.contains("open")) return;
-        var need = menu.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 50;   // room for the list and its soft shadow
-        if (need <= 0) return;
-        var room = window.innerHeight - body.closest("dialog").getBoundingClientRect().bottom - 8;   // what the screen still has below the window
-        if (!body.getAttribute("data-h0")) body.setAttribute("data-h0", "1");
-        body.style.minHeight = (body.clientHeight + Math.max(0, Math.min(need, room > 0 ? room + need : need))) + "px";
-        menu.scrollIntoView({ block: "nearest" });
-    }
-    if (window.MutationObserver) new MutationObserver(function (list) {
-        list.forEach(function (m) {
-            var el = m.target;
-            if (el.classList && el.classList.contains("modern-dropdown-with-label") && el.classList.contains("open") && el.closest(".vk-dialog")) setTimeout(function () { fitOpenList(el); }, 0);
-        });
-    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
-    document.addEventListener("close", function (e) {
-        var d = e.target; if (!d || !d.querySelectorAll) return;
-        [].forEach.call(d.querySelectorAll(".vk-dialog-body[data-h0]"), function (b) { b.style.minHeight = ""; b.removeAttribute("data-h0"); });
-    }, true);
-
-    // =====================================================================================
     // the task window: people on the task and how the work spreads
     // =====================================================================================
     var team = [], openOwner = "", openSum = 100, openW = 0, touched = false;

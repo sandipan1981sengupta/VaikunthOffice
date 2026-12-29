@@ -805,8 +805,6 @@ body.pl-col-resizing { cursor: col-resize; user-select: none; }
 .vk-dialog .vk-group-body > .modern-input-wrapper + .modern-input-wrapper,
 .vk-dialog .vk-group-body > .vk-form-3 + .modern-input-wrapper,
 .vk-dialog .vk-group-body > .vk-form-2 + .modern-input-wrapper { margin-top: 14px; }
-/* a closed list in a window takes no room, so short windows get no stray scrollbar */
-.vk-dialog .modern-dropdown-with-label:not(.open) .ddwl-menu { display: none; }
 .vk-dialog .pl-rate-add { margin-top: 14px; }
 #projName { cursor: text; }
 #projName:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
